@@ -20,7 +20,7 @@ class SettingsController extends Controller
         return Inertia::render('Settings/General', [
             'settings' => [
                 'app_name' => Settings::get('app_name', config('app.name')),
-                'timezone' => Settings::get('timezone'),
+                'timezone' => Settings::get('timezone', config('content.timezone')),
                 'allow_registration' => Settings::bool('allow_registration'),
             ],
             'timezones' => DateTimeZone::listIdentifiers(),

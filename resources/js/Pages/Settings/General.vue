@@ -21,7 +21,7 @@ const submit = () => form.post('/settings/general', { forceFormData: true, prese
         <form class="max-w-xl space-y-4 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
             <TextField v-model="form.app_name" label="App name" required :error="form.errors.app_name" />
             <label class="block">
-                <span class="mb-1 block text-sm font-medium text-slate-700">Timezone</span>
+                <span class="mb-1 block text-sm font-medium text-slate-700">Display timezone</span>
                 <select v-model="form.timezone" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
                     <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
                 </select>

@@ -19,7 +19,6 @@ class Settings
 
     public const DEFAULTS = [
         'allow_registration' => '1',
-        'timezone' => 'Asia/Jakarta',
         'mail_encryption' => 'tls',
     ];
 
@@ -84,9 +83,9 @@ class Settings
             config(['app.name' => $name]);
         }
 
+        // Display timezone only: the app keeps storing times in UTC (config app.timezone).
         if ($tz = self::get('timezone')) {
-            config(['app.timezone' => $tz]);
-            date_default_timezone_set($tz);
+            config(['content.timezone' => $tz]);
         }
 
         if (self::get('mail_host')) {

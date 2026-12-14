@@ -39,7 +39,8 @@ class SettingsTest extends TestCase
         $this->assertSame('Candra Planner', Settings::get('app_name'));
         Settings::apply();
         $this->assertSame('Candra Planner', config('app.name'));
-        $this->assertSame('Asia/Makassar', config('app.timezone'));
+        $this->assertSame('Asia/Makassar', config('content.timezone'));
+        $this->assertSame('UTC', config('app.timezone')); // storage stays UTC
         $this->post('/settings/general', ['app_name' => 'x', 'timezone' => 'Mars/Base', 'allow_registration' => true])
             ->assertSessionHasErrors('timezone');
     }
