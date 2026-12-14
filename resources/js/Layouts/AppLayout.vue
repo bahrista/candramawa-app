@@ -33,6 +33,14 @@ const rawGroups = computed(() => {
     const groups = [
         { key: 'main', title: null, items: [{ label: 'Dashboard', href: '/', icon: 'dashboard', match: '/' }] },
         { key: 'workspace', title: 'Workspace', items: [{ label: 'Brands', href: '/brands', icon: 'brands', match: '/brands' }] },
+        {
+            key: 'content',
+            title: 'Content Plan',
+            items: [
+                { label: 'Add Content Plan', href: '/content-plans/create', icon: 'content', active: (u) => u === '/content-plans/create' },
+                { label: 'All Content', href: '/content-plans', icon: 'list', active: (u) => u === '/content-plans' || /^\/content-plans\/\d+/.test(u) },
+            ],
+        },
     ];
     if (user.value.role === 'superadmin') {
         groups.push({ key: 'system', title: 'System', items: [{ label: 'Settings', href: '/settings/general', icon: 'settings', match: '/settings', also: '/users' }] });
@@ -42,6 +50,7 @@ const rawGroups = computed(() => {
 
 const isActive = (item) => {
     const url = page.url.split('?')[0];
+    if (item.active) return item.active(url);
     if (item.match === '/') return url === '/';
     return [item.match, item.also].filter(Boolean).some((m) => url === m || url.startsWith(m + '/'));
 };
