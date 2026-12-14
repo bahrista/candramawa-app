@@ -6,6 +6,7 @@ use App\Http\Controllers\BrandController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -22,6 +23,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 });
+
+Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
 
 Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::get('/', fn () => Inertia::render('Home'))->name('home');
@@ -43,6 +46,15 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/{brand}/edit', [BrandController::class, 'edit'])->name('edit');
         Route::put('/{brand}', [BrandController::class, 'update'])->name('update');
         Route::get('/{brand}/logo', [BrandController::class, 'logo'])->name('logo');
+    });
+
+    Route::middleware('superadmin')->prefix('settings')->name('settings.')->group(function () {
+        Route::redirect('/', '/settings/general')->name('index');
+        Route::get('/general', [SettingsController::class, 'general'])->name('general');
+        Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
+        Route::get('/email', [SettingsController::class, 'email'])->name('email');
+        Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
+        Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');
     });
 
     Route::middleware('superadmin')->prefix('users')->name('users.')->group(function () {

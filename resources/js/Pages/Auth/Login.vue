@@ -10,7 +10,8 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
     <Head title="Log in" />
     <div class="flex min-h-screen items-center justify-center px-4">
         <form class="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm" @submit.prevent="submit">
-            <h1 class="text-xl font-semibold text-indigo-700">Candramawa App</h1>
+            <img v-if="$page.props.logoUrl" :src="$page.props.logoUrl" alt="" class="h-12 w-auto" />
+            <h1 class="text-xl font-semibold text-indigo-700">{{ $page.props.appName }}</h1>
             <p class="text-sm text-slate-500">Log in with your username and password.</p>
             <div v-if="$page.props.flash?.success" class="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{{ $page.props.flash.success }}</div>
             <TextField v-model="form.username" label="Username" autocomplete="username" required :error="form.errors.username" />
@@ -23,7 +24,7 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
             </button>
             <div class="flex justify-between text-sm">
                 <Link href="/forgot-password" class="text-indigo-600 hover:underline">Forgot password?</Link>
-                <Link href="/register" class="text-indigo-600 hover:underline">Register</Link>
+                <Link v-if="$page.props.allowRegistration" href="/register" class="text-indigo-600 hover:underline">Register</Link>
             </div>
         </form>
     </div>

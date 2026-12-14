@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import AppLayout from '../../Layouts/AppLayout.vue';
+import SettingsLayout from '../../Layouts/SettingsLayout.vue';
 import Avatar from '../../Components/Avatar.vue';
 
 const props = defineProps({ users: Object, filters: Object });
@@ -22,9 +22,9 @@ const reject = (u) => {
 
 <template>
     <Head title="Users" />
-    <AppLayout>
+    <SettingsLayout>
         <div class="mb-4 flex items-center justify-between">
-            <h1 class="text-2xl font-semibold">Users</h1>
+            <h2 class="text-lg font-semibold">User Management</h2>
             <Link href="/users/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">New user</Link>
         </div>
         <div v-if="errors.user" class="mb-4 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">{{ errors.user }}</div>
@@ -78,5 +78,5 @@ const reject = (u) => {
                 <span v-else v-html="l.label" class="rounded border border-slate-200 px-3 py-1 text-sm text-slate-400" />
             </template>
         </div>
-    </AppLayout>
+    </SettingsLayout>
 </template>
