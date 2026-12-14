@@ -22,8 +22,8 @@ const setPassword = () => pw.put(`/users/${t.id}/password`, { onSuccess: () => p
                 <TextField v-model="form.email" label="Email (optional)" type="email" :error="form.errors.email" />
                 <label class="block">
                     <span class="mb-1 block text-sm font-medium text-slate-700">Role</span>
-                    <select v-model="form.role" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm capitalize">
-                        <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
+                    <select v-model="form.role" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <option v-for="r in roles" :key="r.slug" :value="r.slug">{{ r.name }}</option>
                     </select>
                     <span v-if="form.errors.role" class="text-xs text-red-600">{{ form.errors.role }}</span>
                 </label>

@@ -4,12 +4,15 @@ import { Link, usePage } from '@inertiajs/vue3';
 import AppLayout from './AppLayout.vue';
 
 const page = usePage();
-const tabs = [
-    { label: 'Branding & General', href: '/settings/general' },
-    { label: 'Email', href: '/settings/email' },
-    { label: 'User Management', href: '/users', badge: true },
-    { label: 'Activity log', href: '/settings/activity' },
+const me = computed(() => page.props.auth.user);
+const allTabs = [
+    { label: 'Branding & General', href: '/settings/general', needs: 'settings.manage' },
+    { label: 'Email', href: '/settings/email', needs: 'settings.manage' },
+    { label: 'User Management', href: '/users', badge: true, needs: 'users.manage' },
+    { label: 'Roles', href: '/settings/roles', needs: 'superadmin' },
+    { label: 'Activity log', href: '/settings/activity', needs: 'activity.view' },
 ];
+const tabs = allTabs.filter((t) => (t.needs === 'superadmin' ? me.value.is_superadmin : me.value.permissions.includes(t.needs)));
 const isActive = (t) => page.url.split('?')[0].startsWith(t.href);
 const pending = computed(() => page.props.pendingRegistrations || 0);
 const current = computed(() => tabs.find(isActive)?.href);

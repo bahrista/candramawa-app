@@ -19,7 +19,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'appName' => config('app.name'),
             'logoUrl' => Settings::has('logo_path') ? route('branding.logo').'?v='.md5((string) Settings::get('logo_path')) : null,
-            'pendingRegistrations' => fn () => $user?->isSuperadmin()
+            'pendingRegistrations' => fn () => $user?->hasPermission('users.manage')
                 ? User::query()->where('approval_status', User::STATUS_PENDING)->count()
                 : 0,
             'allowRegistration' => Settings::bool('allow_registration'),
@@ -30,6 +30,9 @@ class HandleInertiaRequests extends Middleware
                     'username' => $user->username,
                     'email' => $user->email,
                     'role' => $user->role,
+                    'role_name' => $user->roleName(),
+                    'permissions' => $user->permissions(),
+                    'is_superadmin' => $user->isSuperadmin(),
                     'job_title' => $user->job_title,
                     'avatar_url' => $user->avatarUrl(),
                     'must_change_password' => $user->must_change_password,

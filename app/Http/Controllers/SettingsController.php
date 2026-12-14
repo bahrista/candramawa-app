@@ -16,6 +16,22 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SettingsController extends Controller
 {
+    /** /settings opens the first tab this person is allowed to use. */
+    public function index(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $target = match (true) {
+            $user->hasPermission('settings.manage') => '/settings/general',
+            $user->hasPermission('users.manage') => '/users',
+            $user->hasPermission('activity.view') => '/settings/activity',
+            $user->isSuperadmin() => '/settings/roles',
+            default => abort(403),
+        };
+
+        return redirect($target);
+    }
+
     public function general(): Response
     {
         return Inertia::render('Settings/General', [

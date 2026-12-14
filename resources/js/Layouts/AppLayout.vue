@@ -42,8 +42,8 @@ const rawGroups = computed(() => {
             ],
         },
     ];
-    if (user.value.role === 'superadmin') {
-        groups.push({ key: 'system', title: 'System', items: [{ label: 'Settings', href: '/settings/general', icon: 'settings', match: '/settings', also: '/users', badge: page.props.pendingRegistrations || 0 }] });
+    if (user.value.is_superadmin || user.value.permissions.length) {
+        groups.push({ key: 'system', title: 'System', items: [{ label: 'Settings', href: '/settings', icon: 'settings', match: '/settings', also: '/users', badge: page.props.pendingRegistrations || 0 }] });
     }
     return groups;
 });
@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
             <div class="shell-acct">
                 <span class="shell-acct-dot" aria-hidden="true" />
                 <div>
-                    <b class="shell-acct-role capitalize">{{ user.role }}</b>
+                    <b class="shell-acct-role">{{ user.role_name }}</b>
                     <span class="shell-acct-note">{{ user.job_title || '@' + user.username }}</span>
                 </div>
             </div>
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
                             <Avatar :name="user.name" :url="user.avatar_url" :size="40" />
                             <div class="min-w-0">
                                 <b class="truncate">{{ user.name }}</b>
-                                <span class="capitalize">{{ user.job_title || user.role }}</span>
+                                <span>{{ user.job_title || user.role_name }}</span>
                             </div>
                         </div>
                         <Link href="/profile" role="menuitem" class="account-item"><Icon name="user" />Account profile</Link>

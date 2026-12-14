@@ -48,7 +48,7 @@ const reject = (u) => {
                             </div>
                         </td>
                         <td class="px-4 py-2 font-mono">{{ u.username }}</td>
-                        <td class="px-4 py-2 capitalize">{{ u.role }}</td>
+                        <td class="px-4 py-2">{{ u.role_name }}</td>
                         <td class="px-4 py-2">
                             <span v-if="u.approval_status === 'pending'" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Pending approval</span>
                             <span v-else :class="u.is_active ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-600'" class="rounded-full px-2 py-0.5 text-xs">

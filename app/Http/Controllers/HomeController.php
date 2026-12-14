@@ -39,8 +39,6 @@ class HomeController extends Controller
                 'publish_label' => LocalTime::label($p->publish_at),
             ])->all();
 
-        $isAdmin = $user->isSuperadmin();
-
         return Inertia::render('Home', [
             'stats' => [
                 'brands' => Brand::query()->visibleTo($user)->count(),
@@ -52,13 +50,16 @@ class HomeController extends Controller
                 ])->all(),
             ],
             'upcoming' => $upcoming,
-            'admin' => $isAdmin ? [
-                'pending' => User::query()->where('approval_status', User::STATUS_PENDING)->count(),
-                'recent' => ActivityLog::query()->with('user:id,name')->orderByDesc('id')->limit(5)->get()
-                    ->map(fn (ActivityLog $a) => [
-                        'id' => $a->id, 'when' => LocalTime::label($a->created_at),
-                        'user' => $a->user?->name, 'description' => $a->description,
-                    ])->all(),
+            'admin' => $user->hasPermission('users.manage') || $user->hasPermission('activity.view') ? [
+                'pending' => $user->hasPermission('users.manage')
+                    ? User::query()->where('approval_status', User::STATUS_PENDING)->count() : 0,
+                'recent' => $user->hasPermission('activity.view')
+                    ? ActivityLog::query()->with('user:id,name')->orderByDesc('id')->limit(5)->get()
+                        ->map(fn (ActivityLog $a) => [
+                            'id' => $a->id, 'when' => LocalTime::label($a->created_at),
+                            'user' => $a->user?->name, 'description' => $a->description,
+                        ])->all()
+                    : null,
             ] : null,
         ]);
     }

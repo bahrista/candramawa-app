@@ -37,7 +37,7 @@ class RegisterController extends Controller
 
         // A mail problem must never stop someone from registering.
         try {
-            $admins = User::query()->where('role', User::ROLE_SUPERADMIN)->where('is_active', true)->whereNotNull('email')->get();
+            $admins = User::query()->withPermission('users.manage')->where('is_active', true)->whereNotNull('email')->get();
             Notification::send($admins, new NewRegistration($user));
         } catch (\Throwable $e) {
             report($e);

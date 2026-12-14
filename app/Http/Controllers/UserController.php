@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\ActivityLog;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ class UserController extends Controller
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString()
-            ->through(fn (User $u) => $u->only(['id', 'name', 'username', 'email', 'job_title', 'role', 'is_active', 'approval_status']) + ['avatar_url' => $u->avatarUrl()]);
+            ->through(fn (User $u) => $u->only(['id', 'name', 'username', 'email', 'job_title', 'role', 'is_active', 'approval_status']) + ['role_name' => $u->roleName(), 'avatar_url' => $u->avatarUrl()]);
 
         return Inertia::render('Users/Index', [
             'users' => $users,
@@ -37,9 +38,9 @@ class UserController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Users/Create', ['roles' => User::ROLES]);
+        return Inertia::render('Users/Create', ['roles' => $this->roleChoices($request)]);
     }
 
     public function store(StoreUserRequest $request): RedirectResponse
@@ -58,16 +59,25 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', "User {$user->username} created.");
     }
 
-    public function edit(User $user): Response
+    public function edit(Request $request, User $user): Response
     {
+        $this->guardTarget($request, $user);
+
+        $roles = $this->roleChoices($request);
+        // Keep the account's current role in the list even if this person could not hand it out.
+        if (! collect($roles)->contains('slug', $user->role)) {
+            $roles[] = ['slug' => $user->role, 'name' => $user->roleName()];
+        }
+
         return Inertia::render('Users/Edit', [
-            'roles' => User::ROLES,
+            'roles' => $roles,
             'target' => $user->only(['id', 'name', 'username', 'email', 'role', 'is_active']),
         ]);
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
+        $this->guardTarget($request, $user);
         $data = $request->validated();
 
         if ($user->isSuperadmin() && $user->is_active
@@ -89,6 +99,7 @@ class UserController extends Controller
     /** Set a new temporary password; ends all of the user's sessions. */
     public function updatePassword(Request $request, User $user): RedirectResponse
     {
+        $this->guardTarget($request, $user);
         $data = $request->validate([
             'password' => ['required', 'string', Password::min(8)],
         ]);
@@ -104,6 +115,7 @@ class UserController extends Controller
 
     public function toggleActive(Request $request, User $user): RedirectResponse
     {
+        $this->guardTarget($request, $user);
         if ($user->is($request->user())) {
             return back()->withErrors(['user' => 'You cannot deactivate your own account.']);
         }
@@ -150,5 +162,17 @@ class UserController extends Controller
         ActivityLog::record('user.rejected', "Rejected registration of {$username}");
 
         return back()->with('success', "Registration of {$username} rejected.");
+    }
+
+    /** @return list<array{slug: string, name: string}> */
+    private function roleChoices(Request $request): array
+    {
+        return Role::assignableBy($request->user())->map(fn (Role $r) => ['slug' => $r->slug, 'name' => $r->name])->all();
+    }
+
+    /** Only a Superadmin may touch a Superadmin account. */
+    private function guardTarget(Request $request, User $target): void
+    {
+        abort_if($target->isSuperadmin() && ! $request->user()->isSuperadmin(), 403);
     }
 }

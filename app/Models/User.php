@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -24,7 +25,12 @@ class User extends Authenticatable
 
     public const ROLE_USER = 'user';
 
-    public const ROLES = [self::ROLE_SUPERADMIN, self::ROLE_USER];
+    /** Admin permissions a role can grant. */
+    public const PERMISSIONS = [
+        'users.manage' => 'Manage users (create, edit, approve, deactivate)',
+        'settings.manage' => 'Change general and email settings',
+        'activity.view' => 'View the activity log',
+    ];
 
     public const STATUS_APPROVED = 'approved';
 
@@ -47,6 +53,40 @@ class User extends Authenticatable
     public function isPending(): bool
     {
         return $this->approval_status === self::STATUS_PENDING;
+    }
+
+    private ?Role $roleModel = null;
+
+    public function roleRecord(): ?Role
+    {
+        return $this->roleModel ??= Role::query()->where('slug', $this->role)->first();
+    }
+
+    public function roleName(): string
+    {
+        return $this->roleRecord()?->name ?? ucfirst((string) $this->role);
+    }
+
+    /** @return list<string> */
+    public function permissions(): array
+    {
+        if ($this->isSuperadmin()) {
+            return array_keys(self::PERMISSIONS);
+        }
+
+        return $this->roleRecord()?->grants() ?? [];
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        return in_array($permission, $this->permissions(), true);
+    }
+
+    /** Superadmins plus anyone whose role grants the permission. */
+    public function scopeWithPermission(Builder $query, string $permission): Builder
+    {
+        return $query->where(fn ($q) => $q->where('role', self::ROLE_SUPERADMIN)
+            ->orWhereIn('role', Role::query()->whereJsonContains('permissions', $permission)->select('slug')));
     }
 
     public function isSuperadmin(): bool

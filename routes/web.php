@@ -12,6 +12,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -87,17 +88,28 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::delete('/{contentPlan}', [ContentPlanController::class, 'destroy'])->name('destroy');
     });
 
-    Route::middleware('superadmin')->prefix('settings')->name('settings.')->group(function () {
-        Route::redirect('/', '/settings/general')->name('index');
-        Route::get('/general', [SettingsController::class, 'general'])->name('general');
-        Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
-        Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity');
-        Route::get('/email', [SettingsController::class, 'email'])->name('email');
-        Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
-        Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [SettingsController::class, 'index'])->name('index');
+
+        Route::middleware('permission:settings.manage')->group(function () {
+            Route::get('/general', [SettingsController::class, 'general'])->name('general');
+            Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
+            Route::get('/email', [SettingsController::class, 'email'])->name('email');
+            Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
+            Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');
+        });
+
+        Route::get('/activity', [ActivityLogController::class, 'index'])->middleware('permission:activity.view')->name('activity');
+
+        Route::middleware('superadmin')->prefix('roles')->name('roles.')->group(function () {
+            Route::get('/', [RoleController::class, 'index'])->name('index');
+            Route::post('/', [RoleController::class, 'store'])->name('store');
+            Route::put('/{role}', [RoleController::class, 'update'])->name('update');
+            Route::delete('/{role}', [RoleController::class, 'destroy'])->name('destroy');
+        });
     });
 
-    Route::middleware('superadmin')->prefix('users')->name('users.')->group(function () {
+    Route::middleware('permission:users.manage')->prefix('users')->name('users.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');
         Route::get('/create', [UserController::class, 'create'])->name('create');
         Route::post('/', [UserController::class, 'store'])->name('store');
