@@ -50,6 +50,18 @@ class AuthController extends Controller
                 ->onlyInput('username');
         }
 
+        // Accounts with two-factor authentication prove the password first, then answer a code challenge.
+        if ($pending && $pending->is_active && $pending->hasTwoFactor() && Hash::check($data['password'], $pending->password)) {
+            RateLimiter::clear($key);
+            $request->session()->put([
+                'two_factor.id' => $pending->id,
+                'two_factor.remember' => $request->boolean('remember'),
+                'two_factor.expires' => time() + 600,
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
 

@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import TextField from '../../Components/TextField.vue';
 
@@ -8,6 +8,9 @@ const t = props.target;
 
 const form = useForm({ name: t.name, username: t.username, email: t.email ?? '', role: t.role });
 const pw = useForm({ password: '' });
+const resetTwoFactor = () => {
+    if (confirm(`Turn off two-factor authentication for ${t.username}?`)) router.delete(`/users/${t.id}/two-factor`, { preserveScroll: true });
+};
 const setPassword = () => pw.put(`/users/${t.id}/password`, { onSuccess: () => pw.reset(), preserveScroll: true });
 </script>
 
@@ -38,6 +41,11 @@ const setPassword = () => pw.put(`/users/${t.id}/password`, { onSuccess: () => p
                 <TextField v-model="pw.password" label="New temporary password" type="text" required autocomplete="off" :error="pw.errors.password" />
                 <button class="rounded-md bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-900" :disabled="pw.processing">Set password</button>
             </form>
+            <section v-if="t.two_factor" class="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+                <h2 class="font-medium">Two-factor authentication</h2>
+                <p class="text-sm text-slate-500">This user has two-factor on. Turn it off only if they lost their phone and recovery codes.</p>
+                <button type="button" class="rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700" @click="resetTwoFactor">Turn off two-factor</button>
+            </section>
         </div>
     </AppLayout>
 </template>

@@ -71,7 +71,7 @@ class UserController extends Controller
 
         return Inertia::render('Users/Edit', [
             'roles' => $roles,
-            'target' => $user->only(['id', 'name', 'username', 'email', 'role', 'is_active']),
+            'target' => $user->only(['id', 'name', 'username', 'email', 'role', 'is_active']) + ['two_factor' => $user->hasTwoFactor()],
         ]);
     }
 

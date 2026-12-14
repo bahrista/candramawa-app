@@ -40,6 +40,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
+                'recovery_codes' => fn () => $request->session()->get('recovery_codes'),
             ],
         ];
     }

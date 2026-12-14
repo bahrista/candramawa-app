@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Totp;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,14 @@ class ProfileController extends Controller
                 'avatar_url' => $user->avatarUrl(),
             ],
             'sessions' => $sessions,
+            'twoFactor' => [
+                'enabled' => $user->hasTwoFactor(),
+                'pending' => $user->two_factor_secret && ! $user->hasTwoFactor() ? [
+                    'secret' => $user->two_factor_secret,
+                    'uri' => Totp::uri($user->two_factor_secret, $user->username, config('app.name')),
+                ] : null,
+                'codes_left' => $user->hasTwoFactor() ? count(json_decode((string) $user->two_factor_recovery_codes, true) ?: []) : 0,
+            ],
         ]);
     }
 

@@ -4,8 +4,9 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import Avatar from '../../Components/Avatar.vue';
 import TextField from '../../Components/TextField.vue';
+import TwoFactorCard from '../../Components/TwoFactorCard.vue';
 
-const props = defineProps({ profile: Object, sessions: Array });
+const props = defineProps({ profile: Object, sessions: Array, twoFactor: Object });
 const locked = usePage().props.auth.user.must_change_password;
 
 const info = useForm({
@@ -92,6 +93,8 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
                     <TextField v-model="pw.password_confirmation" label="Confirm new password" type="password" autocomplete="new-password" required />
                     <button class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700" :disabled="pw.processing">Change password</button>
                 </form>
+
+                <TwoFactorCard v-if="!locked" :two-factor="twoFactor" />
 
                 <!-- Sessions -->
                 <section v-if="!locked" class="rounded-lg border border-[#dcdcde] bg-white p-5">

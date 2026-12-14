@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 // role, is_active, approval_status, must_change_password, created_by and avatar_path are intentionally NOT
 // mass assignable. They must be set explicitly by authorised code.
 #[Fillable(['name', 'username', 'email', 'password', 'job_title', 'whatsapp'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -42,12 +42,19 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(self::class, 'created_by');
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
     }
 
     public function isPending(): bool
