@@ -7,9 +7,11 @@ const page = usePage();
 const tabs = [
     { label: 'Branding & General', href: '/settings/general' },
     { label: 'Email', href: '/settings/email' },
-    { label: 'User Management', href: '/users' },
+    { label: 'User Management', href: '/users', badge: true },
+    { label: 'Activity log', href: '/settings/activity' },
 ];
 const isActive = (t) => page.url.split('?')[0].startsWith(t.href);
+const pending = computed(() => page.props.pendingRegistrations || 0);
 const current = computed(() => tabs.find(isActive)?.href);
 </script>
 
@@ -23,7 +25,7 @@ const current = computed(() => tabs.find(isActive)?.href);
                 :href="t.href"
                 class="-mb-px border-b-2 px-4 py-2 text-sm"
                 :class="current === t.href ? 'border-indigo-600 font-semibold text-indigo-700' : 'border-transparent text-slate-600 hover:text-indigo-600'"
-            >{{ t.label }}</Link>
+            >{{ t.label }}<span v-if="t.badge && pending" class="ml-2 rounded-full bg-crimson px-1.5 py-0.5 text-[11px] font-bold text-white">{{ pending }}</span></Link>
         </nav>
         <slot />
     </AppLayout>

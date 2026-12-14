@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ActivityLog;
 use App\Support\Settings;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,8 @@ class SettingsController extends Controller
             Storage::disk('local')->delete($old);
         }
 
+        ActivityLog::record('settings.updated', 'Updated general settings');
+
         return back()->with('success', 'General settings saved.');
     }
 
@@ -97,6 +100,8 @@ class SettingsController extends Controller
         if (filled($data['mail_password'] ?? null)) {
             Settings::set('mail_password', $data['mail_password']);
         }
+
+        ActivityLog::record('settings.updated', 'Updated email settings');
 
         return back()->with('success', 'Email settings saved.');
     }

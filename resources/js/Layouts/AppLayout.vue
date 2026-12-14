@@ -43,7 +43,7 @@ const rawGroups = computed(() => {
         },
     ];
     if (user.value.role === 'superadmin') {
-        groups.push({ key: 'system', title: 'System', items: [{ label: 'Settings', href: '/settings/general', icon: 'settings', match: '/settings', also: '/users' }] });
+        groups.push({ key: 'system', title: 'System', items: [{ label: 'Settings', href: '/settings/general', icon: 'settings', match: '/settings', also: '/users', badge: page.props.pendingRegistrations || 0 }] });
     }
     return groups;
 });
@@ -124,6 +124,7 @@ onBeforeUnmount(() => {
                         <Link v-for="item in g.items" :key="item.href" :href="item.href" class="nav-item" :title="item.label" :aria-current="isActive(item) ? 'page' : null">
                             <Icon :name="item.icon" />
                             <span class="shell-label">{{ item.label }}</span>
+                            <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
                         </Link>
                     </div>
                 </div>

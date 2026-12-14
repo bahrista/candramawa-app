@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\BrandController;
@@ -7,13 +8,13 @@ use App\Http\Controllers\BrandKnowledgeController;
 use App\Http\Controllers\BrandPillarController;
 use App\Http\Controllers\BrandProductController;
 use App\Http\Controllers\ContentPlanController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
@@ -32,7 +33,7 @@ Route::middleware('guest')->group(function () {
 Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
 
 Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
-    Route::get('/', fn () => Inertia::render('Home'))->name('home');
+    Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
@@ -90,6 +91,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::redirect('/', '/settings/general')->name('index');
         Route::get('/general', [SettingsController::class, 'general'])->name('general');
         Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
+        Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity');
         Route::get('/email', [SettingsController::class, 'email'])->name('email');
         Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
         Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');

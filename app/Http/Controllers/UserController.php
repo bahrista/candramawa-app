@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
+use App\Support\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -52,6 +53,7 @@ class UserController extends Controller
         $user->must_change_password = true;
         $user->created_by = $request->user()->id;
         $user->save();
+        ActivityLog::record('user.created', "Created user {$user->username}", $user);
 
         return redirect()->route('users.index')->with('success', "User {$user->username} created.");
     }
@@ -79,6 +81,7 @@ class UserController extends Controller
         $user->fill($request->safe()->only(['name', 'username', 'email']));
         $user->role = $data['role'];
         $user->save();
+        ActivityLog::record('user.updated', "Updated user {$user->username}", $user);
 
         return redirect()->route('users.index')->with('success', 'User updated.');
     }
@@ -94,6 +97,7 @@ class UserController extends Controller
         $user->must_change_password = true;
         $user->save();
         $user->endAllSessions();
+        ActivityLog::record('user.password_set', "Set a temporary password for {$user->username}", $user);
 
         return back()->with('success', 'Temporary password set. The user must change it at next login.');
     }
@@ -111,6 +115,7 @@ class UserController extends Controller
             $user->is_active = false;
             $user->save();
             $user->endAllSessions();
+            ActivityLog::record('user.deactivated', "Deactivated user {$user->username}", $user);
 
             return back()->with('success', "{$user->username} deactivated.");
         }
@@ -118,6 +123,7 @@ class UserController extends Controller
         $user->is_active = true;
         $user->approval_status = User::STATUS_APPROVED;
         $user->save();
+        ActivityLog::record('user.activated', "Activated user {$user->username}", $user);
 
         return back()->with('success', "{$user->username} activated.");
     }
@@ -129,6 +135,7 @@ class UserController extends Controller
         $user->is_active = true;
         $user->approval_status = User::STATUS_APPROVED;
         $user->save();
+        ActivityLog::record('user.approved', "Approved registration of {$user->username}", $user);
 
         return back()->with('success', "{$user->username} approved.");
     }
@@ -140,6 +147,7 @@ class UserController extends Controller
 
         $username = $user->username;
         $user->delete();
+        ActivityLog::record('user.rejected', "Rejected registration of {$username}");
 
         return back()->with('success', "Registration of {$username} rejected.");
     }
