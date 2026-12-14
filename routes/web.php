@@ -3,15 +3,33 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\BrandKnowledgeController;
+use App\Http\Controllers\BrandPillarController;
+use App\Http\Controllers\BrandProductController;
+use App\Http\Controllers\ContentPlanController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
-    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1');
+    // A loose limit per IP address; the real brute-force protection is per username inside the controller.
+    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:120,1');
+
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'forgot'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 });
+
+Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
 
 Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::get('/', fn () => Inertia::render('Home'))->name('home');
@@ -30,9 +48,51 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/', [BrandController::class, 'index'])->name('index');
         Route::get('/create', [BrandController::class, 'create'])->name('create');
         Route::post('/', [BrandController::class, 'store'])->name('store');
+        Route::get('/{brand}', [BrandController::class, 'show'])->name('show');
         Route::get('/{brand}/edit', [BrandController::class, 'edit'])->name('edit');
         Route::put('/{brand}', [BrandController::class, 'update'])->name('update');
         Route::get('/{brand}/logo', [BrandController::class, 'logo'])->name('logo');
+        Route::put('/{brand}/team', [BrandController::class, 'updateTeam'])->name('team.update');
+
+        // Everything below belongs to one brand; scoped bindings return 404 for another brand's entry.
+        Route::scopeBindings()->group(function () {
+            Route::post('/{brand}/pillars', [BrandPillarController::class, 'store'])->name('pillars.store');
+            Route::put('/{brand}/pillars/{pillar}', [BrandPillarController::class, 'update'])->name('pillars.update');
+            Route::patch('/{brand}/pillars/{pillar}/archive', [BrandPillarController::class, 'archive'])->name('pillars.archive');
+            Route::delete('/{brand}/pillars/{pillar}', [BrandPillarController::class, 'destroy'])->name('pillars.destroy');
+
+            Route::get('/{brand}/knowledge/create', [BrandKnowledgeController::class, 'create'])->name('knowledge.create');
+            Route::post('/{brand}/knowledge', [BrandKnowledgeController::class, 'store'])->name('knowledge.store');
+            Route::get('/{brand}/knowledge/{knowledgeItem}', [BrandKnowledgeController::class, 'show'])->name('knowledge.show');
+            Route::get('/{brand}/knowledge/{knowledgeItem}/edit', [BrandKnowledgeController::class, 'edit'])->name('knowledge.edit');
+            Route::put('/{brand}/knowledge/{knowledgeItem}', [BrandKnowledgeController::class, 'update'])->name('knowledge.update');
+            Route::delete('/{brand}/knowledge/{knowledgeItem}', [BrandKnowledgeController::class, 'destroy'])->name('knowledge.destroy');
+
+            Route::get('/{brand}/products/create', [BrandProductController::class, 'create'])->name('products.create');
+            Route::post('/{brand}/products', [BrandProductController::class, 'store'])->name('products.store');
+            Route::get('/{brand}/products/{product}', [BrandProductController::class, 'show'])->name('products.show');
+            Route::get('/{brand}/products/{product}/edit', [BrandProductController::class, 'edit'])->name('products.edit');
+            Route::put('/{brand}/products/{product}', [BrandProductController::class, 'update'])->name('products.update');
+            Route::delete('/{brand}/products/{product}', [BrandProductController::class, 'destroy'])->name('products.destroy');
+        });
+    });
+
+    Route::prefix('content-plans')->name('content-plans.')->group(function () {
+        Route::get('/', [ContentPlanController::class, 'index'])->name('index');
+        Route::get('/create', [ContentPlanController::class, 'create'])->name('create');
+        Route::post('/', [ContentPlanController::class, 'store'])->name('store');
+        Route::get('/{contentPlan}', [ContentPlanController::class, 'show'])->name('show');
+        Route::put('/{contentPlan}', [ContentPlanController::class, 'update'])->name('update');
+        Route::delete('/{contentPlan}', [ContentPlanController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::middleware('superadmin')->prefix('settings')->name('settings.')->group(function () {
+        Route::redirect('/', '/settings/general')->name('index');
+        Route::get('/general', [SettingsController::class, 'general'])->name('general');
+        Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
+        Route::get('/email', [SettingsController::class, 'email'])->name('email');
+        Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
+        Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');
     });
 
     Route::middleware('superadmin')->prefix('users')->name('users.')->group(function () {
@@ -42,6 +102,8 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
         Route::put('/{user}', [UserController::class, 'update'])->name('update');
         Route::put('/{user}/password', [UserController::class, 'updatePassword'])->name('password');
+        Route::patch('/{user}/approve', [UserController::class, 'approve'])->name('approve');
+        Route::delete('/{user}/reject', [UserController::class, 'reject'])->name('reject');
         Route::patch('/{user}/active', [UserController::class, 'toggleActive'])->name('active');
     });
 });

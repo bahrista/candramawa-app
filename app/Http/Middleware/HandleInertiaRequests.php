@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -16,6 +17,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'appName' => config('app.name'),
+            'logoUrl' => Settings::has('logo_path') ? route('branding.logo').'?v='.md5((string) Settings::get('logo_path')) : null,
+            'allowRegistration' => Settings::bool('allow_registration'),
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,
