@@ -10,16 +10,16 @@ use App\Models\BrandMember;
 use App\Models\ContentPlan;
 use App\Models\User;
 use App\Support\LocalTime;
+use App\Support\Media;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BrandController extends Controller
 {
@@ -61,7 +61,7 @@ class BrandController extends Controller
         $brand->created_by = $request->user()->id;
 
         if ($request->hasFile('logo')) {
-            $brand->logo_path = $request->file('logo')->store('brand-logos', 'local');
+            $brand->logo_path = $request->file('logo')->store('brand-logos', Media::DISK);
         }
 
         DB::transaction(function () use ($brand, $request) {
@@ -165,7 +165,7 @@ class BrandController extends Controller
         $old = $brand->logo_path;
 
         if ($request->hasFile('logo')) {
-            $brand->logo_path = $request->file('logo')->store('brand-logos', 'local');
+            $brand->logo_path = $request->file('logo')->store('brand-logos', Media::DISK);
         } elseif ($request->boolean('remove_logo')) {
             $brand->logo_path = null;
         }
@@ -173,7 +173,7 @@ class BrandController extends Controller
         $brand->save();
 
         if ($old && $old !== $brand->logo_path) {
-            Storage::disk('local')->delete($old);
+            Media::disk()->delete($old);
         }
 
         return redirect()->route('brands.show', $brand)->with('success', 'Brand updated.');
@@ -222,12 +222,12 @@ class BrandController extends Controller
     }
 
     /** Logos are private: only people who may view the brand can load its logo. */
-    public function logo(Brand $brand): BinaryFileResponse
+    public function logo(Brand $brand): StreamedResponse
     {
         $this->authorize('view', $brand);
-        abort_unless($brand->logo_path && Storage::disk('local')->exists($brand->logo_path), 404);
+        abort_unless($brand->logo_path && Media::disk()->exists($brand->logo_path), 404);
 
-        return response()->file(Storage::disk('local')->path($brand->logo_path), [
+        return Media::response($brand->logo_path, [
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);

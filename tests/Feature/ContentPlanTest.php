@@ -577,8 +577,8 @@ class ContentPlanTest extends TestCase
 
     public function test_brand_logo_opens_for_the_team_and_people_in_a_plan_but_the_brand_stays_private(): void
     {
-        Storage::fake('local');
-        Storage::disk('local')->put('brand-logos/l.png', 'png');
+        Storage::fake('media');
+        Storage::disk('media')->put('brand-logos/l.png', 'png');
         $owner = User::factory()->create();
         $brand = Brand::factory()->create(['created_by' => $owner->id, 'logo_path' => 'brand-logos/l.png']);
         $teammate = $this->join($brand, User::factory()->create(), BrandRole::Publisher);

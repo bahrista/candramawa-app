@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        // Uploads (avatars, logos). Same folder as "local" until Settings > Media Storage switches it to S3.
+        'media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

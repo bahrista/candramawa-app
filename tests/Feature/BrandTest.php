@@ -90,7 +90,7 @@ class BrandTest extends TestCase
 
     public function test_other_user_cannot_edit_update_or_view_logo_but_owner_and_superadmin_can(): void
     {
-        Storage::fake('local');
+        Storage::fake('media');
         $owner = User::factory()->create();
         $stranger = User::factory()->create();
         $brand = $this->brandFor($owner);
@@ -113,26 +113,26 @@ class BrandTest extends TestCase
 
     public function test_logo_replace_and_remove_delete_old_files(): void
     {
-        Storage::fake('local');
+        Storage::fake('media');
         $u = User::factory()->create();
         $this->actingAs($u)->post('/brands', ['name' => 'A', 'logo' => UploadedFile::fake()->image('1.png')]);
         $brand = Brand::first();
         $first = $brand->logo_path;
-        Storage::disk('local')->assertExists($first);
+        Storage::disk('media')->assertExists($first);
 
         $this->post("/brands/{$brand->id}", ['_method' => 'put', 'name' => 'A', 'logo' => UploadedFile::fake()->image('2.jpg')]);
-        Storage::disk('local')->assertMissing($first);
+        Storage::disk('media')->assertMissing($first);
         $second = $brand->fresh()->logo_path;
-        Storage::disk('local')->assertExists($second);
+        Storage::disk('media')->assertExists($second);
 
         $this->post("/brands/{$brand->id}", ['_method' => 'put', 'name' => 'A', 'remove_logo' => '1']);
         $this->assertNull($brand->fresh()->logo_path);
-        Storage::disk('local')->assertMissing($second);
+        Storage::disk('media')->assertMissing($second);
     }
 
     public function test_logo_rejects_non_images_and_oversize(): void
     {
-        Storage::fake('local');
+        Storage::fake('media');
         $this->actingAs(User::factory()->create());
 
         $this->post('/brands', ['name' => 'A', 'logo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])

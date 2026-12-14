@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\Media;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -61,13 +62,13 @@ class SettingsTest extends TestCase
 
     public function test_logo_upload_is_public_and_can_be_removed(): void
     {
-        Storage::fake('local');
+        Storage::fake('media');
         $this->actingAs($this->admin())->post('/settings/general', [
             'app_name' => 'App', 'timezone' => 'Asia/Jakarta', 'allow_registration' => true,
             'logo' => UploadedFile::fake()->image('logo.png'),
         ])->assertSessionHasNoErrors();
         $path = Settings::get('logo_path');
-        Storage::disk('local')->assertExists($path);
+        Storage::disk('media')->assertExists($path);
 
         auth()->logout();
         $this->get('/branding/logo')->assertOk();
@@ -75,7 +76,7 @@ class SettingsTest extends TestCase
         $this->actingAs($this->admin())->post('/settings/general', [
             'app_name' => 'App', 'timezone' => 'Asia/Jakarta', 'allow_registration' => true, 'remove_logo' => true,
         ]);
-        Storage::disk('local')->assertMissing($path);
+        Storage::disk('media')->assertMissing($path);
     }
 
     public function test_email_settings_encrypt_password_and_blank_keeps_it(): void
@@ -107,5 +108,62 @@ class SettingsTest extends TestCase
 
         Mail::shouldReceive('raw')->andThrow(new \RuntimeException('boom'));
         $this->post('/settings/email/test', ['to' => 'me@candramawa.co.id'])->assertSessionHasErrors('to');
+    }
+
+    public function test_media_settings_validate_encrypt_the_secret_and_switch_the_disk(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->put('/settings/media', ['media_driver' => 's3', 'media_max_mb' => 2])
+            ->assertSessionHasErrors(['media_s3_key', 'media_s3_bucket', 'media_s3_secret']);
+        $this->put('/settings/media', ['media_driver' => 'local', 'media_max_mb' => 99])->assertSessionHasErrors('media_max_mb');
+
+        $this->put('/settings/media', [
+            'media_driver' => 's3', 'media_max_mb' => 5, 'media_s3_key' => 'AKIA123', 'media_s3_secret' => 's3-secret-value',
+            'media_s3_bucket' => 'candra', 'media_s3_region' => 'auto', 'media_s3_endpoint' => 'https://acc.r2.cloudflarestorage.com',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNotSame('s3-secret-value', DB::table('settings')->where('key', 'media_s3_secret')->value('value'));
+        Settings::apply();
+        $this->assertSame('s3', config('filesystems.disks.media.driver'));
+        $this->assertSame('candra', config('filesystems.disks.media.bucket'));
+        $this->assertSame(5, Media::maxMb());
+
+        $this->get('/settings/media')->assertOk()->assertDontSee('s3-secret-value');
+
+        // a blank secret keeps the saved one; back to local drops the S3 disk
+        $this->put('/settings/media', ['media_driver' => 's3', 'media_max_mb' => 5, 'media_s3_key' => 'AKIA123', 'media_s3_bucket' => 'candra'])->assertSessionHasNoErrors();
+        $this->assertSame('s3-secret-value', Settings::get('media_s3_secret'));
+        $this->put('/settings/media', ['media_driver' => 'local', 'media_max_mb' => 2]);
+        $this->assertNull(Settings::mediaDisk());
+    }
+
+    public function test_media_settings_need_the_settings_permission(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/settings/media')->assertForbidden();
+    }
+
+    public function test_upload_limit_follows_the_setting(): void
+    {
+        Storage::fake('media');
+        Settings::set('media_max_mb', '1');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('a.png')->size(1500)])->assertSessionHasErrors('avatar');
+        $this->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('a.png')->size(500)])->assertSessionHasNoErrors();
+    }
+
+    public function test_copy_command_copies_missing_files_to_the_media_disk(): void
+    {
+        Storage::fake('local');
+        Storage::fake('media');
+        Storage::disk('local')->put('avatars/a.png', 'a');
+        Storage::disk('local')->put('brand-logos/b.png', 'b');
+        Storage::disk('media')->put('brand-logos/b.png', 'already');
+
+        $this->artisan('media:copy')->assertSuccessful();
+
+        Storage::disk('media')->assertExists('avatars/a.png');
+        $this->assertSame('already', Storage::disk('media')->get('brand-logos/b.png'));
     }
 }

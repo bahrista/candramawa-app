@@ -103,6 +103,9 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::middleware('permission:settings.manage')->group(function () {
             Route::get('/general', [SettingsController::class, 'general'])->name('general');
             Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
+            Route::get('/media', [SettingsController::class, 'media'])->name('media');
+            Route::put('/media', [SettingsController::class, 'updateMedia'])->name('media.update');
+            Route::post('/media/test', [SettingsController::class, 'testMedia'])->middleware('throttle:5,1')->name('media.test');
             Route::get('/email', [SettingsController::class, 'email'])->name('email');
             Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
             Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');

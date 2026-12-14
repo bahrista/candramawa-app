@@ -8,6 +8,7 @@ const me = computed(() => page.props.auth.user);
 const allTabs = [
     { label: 'Branding & General', href: '/settings/general', needs: 'settings.manage' },
     { label: 'Email', href: '/settings/email', needs: 'settings.manage' },
+    { label: 'Media Storage', href: '/settings/media', needs: 'settings.manage' },
     { label: 'User Management', href: '/users', badge: true, needs: 'users.manage' },
     { label: 'Roles', href: '/settings/roles', needs: 'superadmin' },
     { label: 'Activity log', href: '/settings/activity', needs: 'activity.view' },
