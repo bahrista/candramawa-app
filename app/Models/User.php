@@ -8,22 +8,27 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 
-// role, is_active, must_change_password, created_by and avatar_path are intentionally NOT
+// role, is_active, approval_status, must_change_password, created_by and avatar_path are intentionally NOT
 // mass assignable. They must be set explicitly by authorised code.
 #[Fillable(['name', 'username', 'email', 'password', 'job_title', 'whatsapp'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory;
+    use HasFactory, Notifiable;
 
     public const ROLE_SUPERADMIN = 'superadmin';
 
     public const ROLE_USER = 'user';
 
     public const ROLES = [self::ROLE_SUPERADMIN, self::ROLE_USER];
+
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_PENDING = 'pending';
 
     protected function casts(): array
     {
@@ -37,6 +42,11 @@ class User extends Authenticatable
     public function creator(): BelongsTo
     {
         return $this->belongsTo(self::class, 'created_by');
+    }
+
+    public function isPending(): bool
+    {
+        return $this->approval_status === self::STATUS_PENDING;
     }
 
     public function isSuperadmin(): bool

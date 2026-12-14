@@ -21,6 +21,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'role' => User::ROLE_USER,
             'is_active' => true,
+            'approval_status' => User::STATUS_APPROVED,
             'must_change_password' => false,
             'remember_token' => Str::random(10),
         ];
@@ -34,6 +35,11 @@ class UserFactory extends Factory
     public function inactive(): static
     {
         return $this->state(fn () => ['is_active' => false]);
+    }
+
+    public function pending(): static
+    {
+        return $this->state(fn () => ['is_active' => false, 'approval_status' => User::STATUS_PENDING]);
     }
 
     public function mustChangePassword(): static

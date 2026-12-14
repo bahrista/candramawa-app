@@ -28,7 +28,7 @@ class UserController extends Controller
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString()
-            ->through(fn (User $u) => $u->only(['id', 'name', 'username', 'email', 'job_title', 'role', 'is_active']) + ['avatar_url' => $u->avatarUrl()]);
+            ->through(fn (User $u) => $u->only(['id', 'name', 'username', 'email', 'job_title', 'role', 'is_active', 'approval_status']) + ['avatar_url' => $u->avatarUrl()]);
 
         return Inertia::render('Users/Index', [
             'users' => $users,
@@ -116,8 +116,31 @@ class UserController extends Controller
         }
 
         $user->is_active = true;
+        $user->approval_status = User::STATUS_APPROVED;
         $user->save();
 
         return back()->with('success', "{$user->username} activated.");
+    }
+
+    public function approve(User $user): RedirectResponse
+    {
+        abort_unless($user->isPending(), 404);
+
+        $user->is_active = true;
+        $user->approval_status = User::STATUS_APPROVED;
+        $user->save();
+
+        return back()->with('success', "{$user->username} approved.");
+    }
+
+    /** Rejecting removes the pending registration (only pending accounts can be rejected). */
+    public function reject(User $user): RedirectResponse
+    {
+        abort_unless($user->isPending(), 404);
+
+        $username = $user->username;
+        $user->delete();
+
+        return back()->with('success', "Registration of {$username} rejected.");
     }
 }
