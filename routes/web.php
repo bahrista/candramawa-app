@@ -7,6 +7,7 @@ use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BrandKnowledgeController;
 use App\Http\Controllers\BrandPillarController;
 use App\Http\Controllers\BrandProductController;
+use App\Http\Controllers\ContentMediaController;
 use App\Http\Controllers\ContentPlanController;
 use App\Http\Controllers\EditorImageController;
 use App\Http\Controllers\HomeController;
@@ -58,6 +59,8 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
 
     // Pictures inside the text editor
     Route::post('/editor-images', [EditorImageController::class, 'store'])->middleware('throttle:30,1')->name('editor-images.store');
+    Route::post('/content-media', [ContentMediaController::class, 'store'])->middleware('throttle:30,1')->name('content-media.store');
+    Route::get('/content-media/{name}', [ContentMediaController::class, 'show'])->name('content-media.show');
     Route::get('/editor-images/{name}', [EditorImageController::class, 'show'])->name('editor-images.show');
 
     Route::prefix('brands')->name('brands.')->group(function () {

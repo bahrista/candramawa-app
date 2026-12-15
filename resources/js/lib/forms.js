@@ -15,3 +15,17 @@ export const isBlankReference = (r) => r.kind === 'link' && isBlank(r.url);
 
 /** Same idea as cleanedIndex, for the brief's references. */
 export const cleanedRefIndex = (list, i) => list.slice(0, i).filter((r) => !isBlankReference(r)).length;
+
+// Puts picked media values (uploads or Drive links) into a media list: blank boxes are filled first,
+// then new ones are added, never going past `max`. A single-media type simply replaces its value.
+export function addPickedMedia(list, values, max) {
+    if (max <= 1) {
+        list.splice(0, list.length, values[0]);
+        return;
+    }
+    for (const value of values) {
+        const blank = list.findIndex((m) => isBlank(m));
+        if (blank !== -1) list[blank] = value;
+        else if (list.length < max) list.push(value);
+    }
+}

@@ -17,7 +17,7 @@ final class Media
     public const DEFAULT_MAX_MB = 2;
 
     /** Folders that hold uploads, copied by `php artisan media:copy`. */
-    public const FOLDERS = ['avatars', 'brand-logos', 'branding', 'editor-images', 'product-photos'];
+    public const FOLDERS = ['avatars', 'brand-logos', 'branding', 'editor-images', 'product-photos', 'content-media'];
 
     public static function disk(): Filesystem
     {

@@ -1,13 +1,15 @@
 <script setup>
+import { computed, ref } from 'vue';
 import CopyButton from '../CopyButton.vue';
 import TagInput from '../TagInput.vue';
 import TextAreaField from '../TextAreaField.vue';
+import MediaPicker from './MediaPicker.vue';
 import ThreadEntry from './ThreadEntry.vue';
 import TypeIcon from './TypeIcon.vue';
 import { captionWithTags, tagsText } from '../../lib/captions';
 import { longLabel } from '../../lib/dates';
 import { parseDriveLink } from '../../lib/drive';
-import { cleanedEntryIndex, cleanedIndex } from '../../lib/forms';
+import { addPickedMedia, cleanedEntryIndex, cleanedIndex, isBlank } from '../../lib/forms';
 
 // The details of ONE content type. Each type gets its own instance (keyed by the type) that holds on to
 // that type's own `post`, so a late event (such as a field losing focus while you switch types) can
@@ -27,6 +29,13 @@ const linkError = (i) => err(`media_links.${cleanedIndex(props.post.media_links,
 
 const linkInfo = (value) => (String(value ?? '').trim() === '' ? null : (parseDriveLink(value) ?? 'invalid'));
 
+const picking = ref(false);
+const room = computed(() => Math.max(props.type.max_media - props.post.media_links.filter((m) => !isBlank(m)).length, props.type.max_media > 1 ? 0 : 1));
+const onPick = (values) => {
+    addPickedMedia(props.post.media_links, values, props.type.max_media);
+    picking.value = false;
+    emit('focus-media');
+};
 const addLink = () => props.post.media_links.push('');
 const removeLink = (i) => {
     props.post.media_links.splice(i, 1);
@@ -68,7 +77,7 @@ const move = (i, step) => {
 
         <div>
             <span class="mb-1 block text-sm font-medium text-slate-700">
-                Media <span class="font-normal text-slate-400">({{ type.min_media === 0 ? `Google Drive links, optional, up to ${type.max_media}` : type.multiple ? `Google Drive links, ${type.min_media} to ${type.max_media}` : 'Google Drive link' }})</span>
+                Media <span class="font-normal text-slate-400">({{ type.min_media === 0 ? `upload or Google Drive link, optional, up to ${type.max_media}` : type.multiple ? `upload or Google Drive link, ${type.min_media} to ${type.max_media}` : 'upload or Google Drive link' }})</span>
             </span>
 
             <div v-for="(link, i) in post.media_links" :key="i" class="mb-2">
@@ -76,7 +85,7 @@ const move = (i, step) => {
                     <span v-if="type.multiple" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-medium text-slate-600">{{ i + 1 }}</span>
                     <input
                         v-model="post.media_links[i]"
-                        type="url"
+                        type="text"
                         placeholder="https://drive.google.com/file/d/…"
                         :disabled="disabled"
                         :aria-label="`Media link ${i + 1}`"
@@ -92,12 +101,17 @@ const move = (i, step) => {
                     </template>
                 </div>
                 <p v-if="linkError(i)" class="mt-1 text-xs text-red-600">{{ linkError(i) }}</p>
-                <p v-else-if="linkInfo(link) === 'invalid'" class="mt-1 text-xs text-red-600">This is not a Google Drive file or folder link.</p>
+                <p v-else-if="linkInfo(link) === 'invalid'" class="mt-1 text-xs text-red-600">This is not an uploaded photo or a Google Drive file or folder link.</p>
                 <p v-else-if="linkInfo(link)?.kind === 'folder'" class="mt-1 text-xs text-slate-500">Folder link. The preview shows the folder contents.</p>
+                <p v-else-if="linkInfo(link)?.kind === 'upload'" class="mt-1 text-xs text-green-700">Uploaded photo.</p>
                 <p v-else-if="linkInfo(link)?.kind === 'file'" class="mt-1 text-xs text-green-700">Google Drive file recognised.</p>
             </div>
 
-            <button v-if="type.multiple && !disabled && post.media_links.length < type.max_media" type="button" class="text-sm text-indigo-600 hover:underline" @click="addLink">+ Add link</button>
+            <div v-if="!disabled" class="flex flex-wrap items-center gap-3">
+                <button type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="picking = true">Upload / choose media</button>
+                <button v-if="type.multiple && post.media_links.length < type.max_media" type="button" class="text-sm text-indigo-600 hover:underline" @click="addLink">+ Add link</button>
+            </div>
+            <MediaPicker :open="picking" :multiple="type.multiple" :max="Math.max(room, 1)" :max-mb="limits.media_mb" @close="picking = false" @pick="onPick" />
             <p v-if="err('media_links')" class="mt-1 text-xs text-red-600">{{ err('media_links') }}</p>
         </div>
 
@@ -125,6 +139,7 @@ const move = (i, step) => {
                 :first="i === 0"
                 :last="i === post.thread.length - 1"
                 :disabled="disabled"
+                :max-mb="limits.media_mb"
                 @remove="removeEntry(i)"
                 @move="moveEntry(i, $event)"
                 @focus-media="emit('focus-media')"

@@ -10,7 +10,7 @@ use App\Models\BrandKnowledgeItem;
 use App\Models\BrandMember;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
-use App\Rules\GoogleDriveUrl;
+use App\Rules\MediaLink;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
 use App\Support\RichText;
@@ -179,7 +179,7 @@ class ContentPlanRequest extends FormRequest
             $media[] = 'max:'.$type['max_media'];
 
             $rules["$p.media_links"] = $media;
-            $rules["$p.media_links.*"] = ['string', 'max:500', new GoogleDriveUrl];
+            $rules["$p.media_links.*"] = ['string', 'max:500', new MediaLink];
             if (! $type['has_text']) {
                 // no caption or tags for this type: anything sent is ignored when saving
                 $rules["$p.note"] = ['nullable', 'string', 'max:2000'];
@@ -195,7 +195,7 @@ class ContentPlanRequest extends FormRequest
                 $rules["$p.thread"] = ['nullable', 'array', 'max:'.($type['thread_max'] - 1)];
                 $rules["$p.thread.*.caption"] = [$reviewStrict ? 'required' : 'nullable', 'string', 'max:'.$type['caption_limit']];
                 $rules["$p.thread.*.media_links"] = ['nullable', 'array', 'max:'.$type['max_media']];
-                $rules["$p.thread.*.media_links.*"] = ['string', 'max:500', new GoogleDriveUrl];
+                $rules["$p.thread.*.media_links.*"] = ['string', 'max:500', new MediaLink];
             }
             $rules["$p.tags"] = ['nullable', 'array', 'max:'.config('content.max_tags')];
             $rules["$p.tags.*"] = ['string', 'max:100', 'regex:/^[#@][\p{L}\p{N}_.]+$/u'];
@@ -388,7 +388,7 @@ class ContentPlanRequest extends FormRequest
             'brief.required' => 'Write the brief.',
             'brief_references.*.url.required_if' => 'Enter a link.',
             'brief_references.*.url.url' => 'Enter a valid link starting with http:// or https://.',
-            'posts.*.media_links.required' => 'Add at least one Google Drive link.',
+            'posts.*.media_links.required' => 'Add at least one media (upload a photo or paste a Google Drive link).',
             'posts.*.media_links.min' => 'This content type needs at least :min media links.',
             'posts.*.media_links.max' => 'Too many media links (maximum :max).',
             'posts.*.caption.required' => 'Write a caption.',

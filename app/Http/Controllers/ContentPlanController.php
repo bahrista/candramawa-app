@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\ActivityLog;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
+use App\Support\Media;
 use App\Support\Present;
 use App\Support\RichText;
 use Carbon\CarbonImmutable;
@@ -429,7 +430,7 @@ class ContentPlanController extends Controller
             'contentTypes' => ContentTypes::tree(),
             'abilities' => $abilities,
             'view' => $view,
-            'limits' => ['tags' => config('content.max_tags'), 'references' => config('content.max_references')],
+            'limits' => ['tags' => config('content.max_tags'), 'references' => config('content.max_references'), 'media_mb' => Media::maxMb()],
             'timezone' => ['name' => config('content.timezone'), 'abbr' => LocalTime::abbreviation()],
             'deadlineHours' => config('content.deadline_hours'),
         ];

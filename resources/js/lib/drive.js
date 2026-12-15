@@ -21,7 +21,17 @@ function build(kind, id) {
     };
 }
 
+// A photo uploaded through the app (see ContentMediaController): same shape, served by this app.
+const UPLOAD = /^\/content-media\/[A-Za-z0-9]{40}\.(jpg|png|webp)$/;
+
+export const isUpload = (raw) => typeof raw === 'string' && UPLOAD.test(raw.trim());
+
 export function parseDriveLink(raw) {
+    if (isUpload(raw)) {
+        const url = raw.trim();
+        return { kind: 'upload', id: url, previewUrl: url, thumbUrl: url, downloadUrl: url, openUrl: url };
+    }
+
     if (typeof raw !== 'string') return null;
     const text = raw.trim();
     if (!text || /[\\\s\u0000-\u001f]/.test(text)) return null;
