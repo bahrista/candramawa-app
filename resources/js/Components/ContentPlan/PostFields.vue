@@ -54,7 +54,7 @@ const move = (i, step) => {
 
         <div>
             <span class="mb-1 block text-sm font-medium text-slate-700">
-                Media <span class="font-normal text-slate-400">({{ type.multiple ? `Google Drive links, ${type.min_media} to ${type.max_media}` : 'Google Drive link' }})</span>
+                Media <span class="font-normal text-slate-400">({{ type.min_media === 0 ? `Google Drive links, optional, up to ${type.max_media}` : type.multiple ? `Google Drive links, ${type.min_media} to ${type.max_media}` : 'Google Drive link' }})</span>
             </span>
 
             <div v-for="(link, i) in post.media_links" :key="i" class="mb-2">

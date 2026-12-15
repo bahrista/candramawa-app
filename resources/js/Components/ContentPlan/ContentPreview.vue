@@ -7,7 +7,7 @@ import { dayMonth } from '../../lib/dates';
 import { parseDriveLink } from '../../lib/drive';
 
 // A rough picture of how the content will look. The layout follows the content type's `preview`
-// (feed | vertical | story | document) and the look follows its platform.
+// (feed | vertical | story | text | landscape | document) and the look follows its platform.
 const props = defineProps({
     type: { type: Object, required: true }, // an entry of the content type tree
     brand: { type: Object, default: null },
@@ -131,7 +131,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                 <span class="opacity-70">Following</span><span class="border-b-2 border-white pb-0.5">For You</span>
             </div>
             <div v-else class="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 text-sm font-semibold">
-                <span>Reels</span>
+                <span>{{ platform === 'youtube' ? 'Shorts' : 'Reels' }}</span>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.2" /></svg>
             </div>
 
@@ -173,6 +173,51 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
             <div class="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-3 bg-linear-to-t from-black/55 to-transparent p-3">
                 <div class="flex-1 rounded-full border border-white/70 px-3 py-1.5 text-[12px] text-white/90">{{ platform === 'facebook' ? 'Reply…' : 'Send message' }}</div>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ICON.heart" /></svg>
+            </div>
+        </div>
+
+        <!-- Text first: Threads, Twitter, YouTube community post -->
+        <div v-else-if="kind === 'text'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 shadow-sm">
+            <div class="flex gap-2.5 px-3 pb-2 pt-3">
+                <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="36" round />
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 leading-tight">
+                        <span class="truncate font-semibold">{{ platform === 'youtube' ? name : handle }}</span>
+                        <span v-if="platform !== 'youtube'" class="text-slate-500">· {{ date || 'now' }}</span>
+                        <span v-else class="text-[11px] text-slate-500">{{ date || 'Just now' }}</span>
+                    </div>
+                    <p v-if="caption" class="mt-1 whitespace-pre-wrap break-words" :class="expanded ? '' : 'line-clamp-6'">{{ caption }}</p>
+                    <button v-if="longCaption" type="button" class="text-slate-500" @click="expanded = !expanded">{{ expanded ? 'Show less' : 'Show more' }}</button>
+                    <p v-if="hashtags" class="mt-1 break-words text-[#1d6fbd]">{{ hashtags }}</p>
+                    <p v-if="mentions.length" class="mt-1 text-xs text-slate-500">With {{ mentions.join(', ') }}</p>
+                    <div v-if="links.length" class="relative mt-2 aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                        <DriveMedia v-model:mode="mode" :url="current" />
+                        <template v-if="many">
+                            <span class="absolute right-3 top-3 rounded-full bg-black/65 px-2 py-0.5 text-[11px] text-white">{{ index + 1 }}/{{ links.length }}</span>
+                            <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Previous photo" @click="go(-1)">‹</button>
+                            <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Next photo" @click="go(1)">›</button>
+                        </template>
+                    </div>
+                    <div class="mt-2 flex items-center gap-5 text-slate-500">
+                        <svg v-for="k in ['heart', 'comment', 'send']" :key="k" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ICON[k]" /></svg>
+                    </div>
+                </div>
+            </div>
+            <p v-if="!links.length && !caption" class="px-3 pb-3 text-xs text-slate-500">Write the caption in Post detail to preview it here.</p>
+        </div>
+
+        <!-- Landscape video: YouTube -->
+        <div v-else-if="kind === 'landscape'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 shadow-sm">
+            <div class="relative aspect-video w-full bg-black">
+                <DriveMedia v-model:mode="mode" :url="current" />
+            </div>
+            <div class="flex gap-2.5 px-3 py-2.5">
+                <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="36" round />
+                <div class="min-w-0 flex-1">
+                    <p class="line-clamp-2 font-semibold leading-snug">{{ caption ? caption.split('\n')[0] : 'Video title' }}</p>
+                    <p class="mt-0.5 text-[11px] text-slate-500">{{ name }} · {{ date || 'Just now' }}</p>
+                    <p v-if="hashtags" class="mt-1 break-words text-[11px] text-[#1d6fbd]">{{ hashtags }}</p>
+                </div>
             </div>
         </div>
 

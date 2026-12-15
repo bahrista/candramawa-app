@@ -130,7 +130,7 @@ class ContentPlanTest extends TestCase
             ->has('brands.0.products', 1)
             ->where('brands.1.id', $theirs->id)
             ->where('abilities.actions', ['save', 'production', 'review'])
-            ->has('contentTypes', 4));
+            ->has('contentTypes', 7));
 
         $this->actingAs(User::factory()->superadmin()->create())->get('/content-plans/create')
             ->assertInertia(fn ($page) => $page->has('brands', 4));
@@ -348,6 +348,25 @@ class ContentPlanTest extends TestCase
             ->assertSessionDoesntHaveErrors('posts.instagram_story.caption');
     }
 
+    public function test_text_posts_need_no_media_but_still_respect_the_character_limit(): void
+    {
+        $me = User::factory()->create();
+        $brand = $this->brandOf($me);
+        $text = fn (string $caption) => $this->reviewPayload($brand, [
+            'content_types' => ['threads_post', 'twitter_post'],
+            'posts' => [
+                'threads_post' => ['media_links' => [], 'caption' => $caption, 'tags' => [], 'note' => null],
+                'twitter_post' => ['media_links' => [], 'caption' => $caption, 'tags' => [], 'note' => null],
+            ],
+        ]);
+
+        $this->actingAs($me)->post('/content-plans', $text(str_repeat('a', 281)))
+            ->assertSessionHasErrors('posts.twitter_post.caption')
+            ->assertSessionDoesntHaveErrors(['posts.threads_post.caption', 'posts.threads_post.media_links', 'posts.twitter_post.media_links']);
+
+        $this->post('/content-plans', $text('Hello'))->assertSessionHasNoErrors();
+    }
+
     public function test_media_rules_follow_the_content_type(): void
     {
         $me = User::factory()->create();
@@ -420,7 +439,7 @@ class ContentPlanTest extends TestCase
         $me = User::factory()->create();
         $brand = $this->brandOf($me);
 
-        foreach (['instagram_feed', 'youtube_short', 'x'] as $unknown) {
+        foreach (['instagram_feed', 'youtube_clip', 'x'] as $unknown) {
             $this->actingAs($me)->post('/content-plans', $this->payload($brand, ['content_types' => [$unknown]]))
                 ->assertSessionHasErrors('content_types.0');
         }
@@ -791,7 +810,7 @@ class ContentPlanTest extends TestCase
             ->where('counts', ['all' => 3, 'approved' => 0, 'draft' => 1, 'in_production' => 1, 'in_review' => 1])
             ->where('plans.data.0.title', 'Alpha reel')   // newest publish date first, no date last
             ->where('plans.data.2.title', 'Gamma')
-            ->has('contentTypes', 4));
+            ->has('contentTypes', 7));
 
         $this->get('/content-plans?sort=publish&dir=asc')->assertInertia(fn ($p) => $p
             ->where('plans.data.0.title', 'Beta post')->where('plans.data.2.title', 'Gamma'));

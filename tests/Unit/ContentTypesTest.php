@@ -20,10 +20,10 @@ class ContentTypesTest extends TestCase
                 $this->assertNotContains($key, $keys, "duplicate key $key");
                 $keys[] = $key;
 
-                $this->assertContains($type['icon'], ['image', 'carousel', 'reel', 'story', 'feed', 'video', 'flyer', 'kit'], "$key icon");
-                $this->assertContains($type['preview'], ['feed', 'vertical', 'story', 'document'], "$key preview");
+                $this->assertContains($type['icon'], ['image', 'carousel', 'reel', 'story', 'feed', 'video', 'text', 'flyer', 'kit'], "$key icon");
+                $this->assertContains($type['preview'], ['feed', 'vertical', 'story', 'text', 'landscape', 'document'], "$key preview");
                 [$min, $max] = $type['media'];
-                $this->assertTrue($min >= 1 && $min <= $max, "$key media range");
+                $this->assertTrue($min >= 0 && $min <= $max && $max >= 1, "$key media range");
                 $this->assertIsBool($type['caption']['required']);
                 $this->assertGreaterThan(0, $type['caption']['limit']);
             }
@@ -36,14 +36,17 @@ class ContentTypesTest extends TestCase
     {
         $tree = ContentTypes::tree();
 
-        $this->assertSame(['instagram', 'facebook', 'tiktok', 'other'], array_column($tree, 'key'));
+        $this->assertSame(['instagram', 'facebook', 'tiktok', 'threads', 'twitter', 'youtube', 'other'], array_column($tree, 'key'));
         $this->assertSame(
             ['instagram_single', 'instagram_carousel', 'instagram_reel', 'instagram_story'],
             array_column($tree[0]['types'], 'key'),
         );
         $this->assertSame(['facebook_feed', 'facebook_reel', 'facebook_story'], array_column($tree[1]['types'], 'key'));
         $this->assertSame(['tiktok_video', 'tiktok_carousel'], array_column($tree[2]['types'], 'key'));
-        $this->assertSame(['other_flyer', 'other_sales_kit'], array_column($tree[3]['types'], 'key'));
+        $this->assertSame(['threads_post'], array_column($tree[3]['types'], 'key'));
+        $this->assertSame(['twitter_post'], array_column($tree[4]['types'], 'key'));
+        $this->assertSame(['youtube_video', 'youtube_short', 'youtube_community'], array_column($tree[5]['types'], 'key'));
+        $this->assertSame(['other_flyer', 'other_sales_kit'], array_column($tree[6]['types'], 'key'));
     }
 
     public function test_labels_and_rules(): void

@@ -172,7 +172,7 @@ class ContentPlanRequest extends FormRequest
             $type = ContentTypes::find($key);
             $p = "posts.$key";
 
-            $media = $reviewStrict ? ['required', 'array', 'min:'.$type['min_media']] : ['nullable', 'array'];
+            $media = $reviewStrict && $type['min_media'] > 0 ? ['required', 'array', 'min:'.$type['min_media']] : ['nullable', 'array'];
             $media[] = 'max:'.$type['max_media'];
 
             $rules["$p.media_links"] = $media;

@@ -30,6 +30,10 @@ defineProps({ icon: String, size: { type: Number, default: 20 } });
             <rect x="3" y="5" width="18" height="14" rx="3" />
             <path d="M10 9.5v5l4.5-2.5z" />
         </template>
+        <template v-else-if="icon === 'text'">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M7 9h10M7 13h10M7 17h5" />
+        </template>
         <template v-else-if="icon === 'flyer'">
             <path d="M6 3h9l4 4v14H6z" />
             <path d="M15 3v4h4" />
