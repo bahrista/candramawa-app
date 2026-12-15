@@ -231,6 +231,7 @@ class ContentPlanController extends Controller
                     $post->caption = $input['caption'] ?? null;
                     $post->tags = $input['tags'] ?? [];
                     $post->note = $input['note'] ?? null;
+                    $post->thread = ContentTypes::find($key)['thread_max'] > 0 ? ($input['thread'] ?? []) : [];
                 }
 
                 $post->save();
@@ -414,6 +415,7 @@ class ContentPlanController extends Controller
                 'caption' => $post->caption ?? '',
                 'tags' => $post->tags ?? [],
                 'note' => $post->note ?? '',
+                'thread' => $post->thread ?? [],
             ];
         }
 

@@ -367,6 +367,60 @@ class ContentPlanTest extends TestCase
         $this->post('/content-plans', $text('Hello'))->assertSessionHasNoErrors();
     }
 
+    public function test_threads_and_twitter_posts_can_be_threads_of_entries_with_their_own_media(): void
+    {
+        $me = User::factory()->create();
+        $brand = $this->brandOf($me);
+        $payload = $this->reviewPayload($brand, [
+            'content_types' => ['twitter_post', 'instagram_single'],
+            'posts' => [
+                'twitter_post' => ['media_links' => [], 'caption' => 'First', 'tags' => [], 'note' => null, 'thread' => [
+                    ['caption' => 'Second', 'media_links' => [self::FILE_A]],
+                    ['caption' => '', 'media_links' => ['']], // blank: dropped
+                    ['caption' => 'Third', 'media_links' => []],
+                ]],
+                'instagram_single' => ['media_links' => [self::FILE_B], 'caption' => 'Hi', 'tags' => [], 'note' => null, 'thread' => [['caption' => 'ignored', 'media_links' => []]]],
+            ],
+        ]);
+
+        $this->actingAs($me)->post('/content-plans', $payload)->assertSessionHasNoErrors();
+
+        $plan = ContentPlan::query()->latest('id')->first();
+        $this->assertSame([
+            ['caption' => 'Second', 'media_links' => [self::FILE_A]],
+            ['caption' => 'Third', 'media_links' => []],
+        ], $plan->posts->firstWhere('content_type', 'twitter_post')->thread);
+        $this->assertSame([], $plan->posts->firstWhere('content_type', 'instagram_single')->thread); // not a thread type
+
+        $this->get("/content-plans/{$plan->id}")->assertInertia(fn ($p) => $p
+            ->where('plan.posts.twitter_post.thread.0.caption', 'Second')
+            ->where('plan.posts.twitter_post.thread.0.media_links', [self::FILE_A]));
+    }
+
+    public function test_thread_entries_respect_the_text_media_and_length_limits(): void
+    {
+        $me = User::factory()->create();
+        $brand = $this->brandOf($me);
+        $thread = fn (array $entries) => $this->reviewPayload($brand, [
+            'content_types' => ['twitter_post'],
+            'posts' => ['twitter_post' => ['media_links' => [], 'caption' => 'First', 'tags' => [], 'note' => null, 'thread' => $entries]],
+        ]);
+
+        $this->actingAs($me);
+        $this->post('/content-plans', $thread([['caption' => str_repeat('a', 281), 'media_links' => []]]))
+            ->assertSessionHasErrors('posts.twitter_post.thread.0.caption');
+        $this->post('/content-plans', $thread([['caption' => 'x', 'media_links' => [self::FILE_A, self::FILE_B, self::FILE_A, self::FILE_B, self::FILE_A]]]))
+            ->assertSessionHasErrors('posts.twitter_post.thread.0.media_links');
+        $this->post('/content-plans', $thread([['caption' => 'x', 'media_links' => ['https://example.com/a.png']]]))
+            ->assertSessionHasErrors('posts.twitter_post.thread.0.media_links.0');
+        $this->post('/content-plans', $thread([['caption' => '', 'media_links' => [self::FILE_A]]]))
+            ->assertSessionHasErrors('posts.twitter_post.thread.0.caption'); // needed for review
+        $this->post('/content-plans', $thread(array_fill(0, 20, ['caption' => 'x', 'media_links' => []])))
+            ->assertSessionHasErrors('posts.twitter_post.thread');
+        $this->post('/content-plans', $thread(array_fill(0, 19, ['caption' => 'x', 'media_links' => []])))
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_media_rules_follow_the_content_type(): void
     {
         $me = User::factory()->create();

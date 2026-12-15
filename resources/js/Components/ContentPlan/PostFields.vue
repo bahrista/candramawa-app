@@ -2,11 +2,12 @@
 import CopyButton from '../CopyButton.vue';
 import TagInput from '../TagInput.vue';
 import TextAreaField from '../TextAreaField.vue';
+import ThreadEntry from './ThreadEntry.vue';
 import TypeIcon from './TypeIcon.vue';
 import { captionWithTags, tagsText } from '../../lib/captions';
 import { longLabel } from '../../lib/dates';
 import { parseDriveLink } from '../../lib/drive';
-import { cleanedIndex } from '../../lib/forms';
+import { cleanedEntryIndex, cleanedIndex } from '../../lib/forms';
 
 // The details of ONE content type. Each type gets its own instance (keyed by the type) that holds on to
 // that type's own `post`, so a late event (such as a field losing focus while you switch types) can
@@ -31,6 +32,19 @@ const removeLink = (i) => {
     props.post.media_links.splice(i, 1);
     if (!props.post.media_links.length) props.post.media_links.push('');
 };
+
+// Threads and Twitter: more entries after the main post, each with its own text and media.
+const canThread = props.type.thread_max > 0;
+const addEntry = () => props.post.thread.push({ caption: '', media_links: [] });
+const removeEntry = (i) => props.post.thread.splice(i, 1);
+const moveEntry = (i, step) => {
+    const list = props.post.thread;
+    const j = i + step;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+};
+const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(props.post.thread, i)}`;
+
 const move = (i, step) => {
     const list = props.post.media_links;
     const j = i + step;
@@ -93,6 +107,27 @@ const move = (i, step) => {
                 <CopyButton v-if="post.caption.trim() || post.tags.length" :text="() => captionWithTags(post)" label="Copy caption" variant="link" />
                 <CopyButton v-if="post.tags.length" :text="() => tagsText(post)" label="Copy tags" variant="link" />
             </div>
+        </div>
+
+        <div v-if="canThread" class="space-y-3">
+            <span class="block text-sm font-medium text-slate-700">Thread <span class="font-normal text-slate-400">(optional, up to {{ type.thread_max }} entries including the post above)</span></span>
+            <ThreadEntry
+                v-for="(entry, i) in post.thread"
+                :key="`thread-${i}`"
+                :entry="entry"
+                :number="i + 2"
+                :type="type"
+                :errors="form.errors"
+                :prefix="entryPrefix(i)"
+                :first="i === 0"
+                :last="i === post.thread.length - 1"
+                :disabled="disabled"
+                @remove="removeEntry(i)"
+                @move="moveEntry(i, $event)"
+                @focus-media="emit('focus-media')"
+            />
+            <p v-if="err('thread')" class="text-xs text-red-600">{{ err('thread') }}</p>
+            <button v-if="!disabled && post.thread.length < type.thread_max - 1" type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="addEntry">+ Add to thread</button>
         </div>
 
         <TagInput v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />

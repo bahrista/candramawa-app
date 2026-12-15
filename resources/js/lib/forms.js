@@ -6,6 +6,10 @@ export const isBlank = (v) => String(v ?? '').trim() === '';
  */
 export const cleanedIndex = (list, i) => list.slice(0, i).filter((v) => !isBlank(v)).length;
 
+/** A thread entry with no text and no media is dropped by the server before validating. */
+export const isBlankEntry = (e) => isBlank(e.caption) && !(e.media_links ?? []).some((m) => !isBlank(m));
+export const cleanedEntryIndex = (list, i) => list.slice(0, i).filter((e) => !isBlankEntry(e)).length;
+
 /** A reference row that is just an empty link box (dropped before saving). */
 export const isBlankReference = (r) => r.kind === 'link' && isBlank(r.url);
 

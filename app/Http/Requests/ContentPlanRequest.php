@@ -78,6 +78,7 @@ class ContentPlanRequest extends FormRequest
                 'caption' => is_string($post['caption'] ?? null) ? $post['caption'] : null,
                 'tags' => $this->cleanTags($post['tags'] ?? []),
                 'note' => is_string($post['note'] ?? null) ? $post['note'] : null,
+                'thread' => $this->cleanThread($post['thread'] ?? []),
             ];
         }
 
@@ -182,6 +183,12 @@ class ContentPlanRequest extends FormRequest
                 'string',
                 'max:'.$type['caption_limit'],
             ];
+            if ($type['thread_max'] > 0) {
+                $rules["$p.thread"] = ['nullable', 'array', 'max:'.($type['thread_max'] - 1)];
+                $rules["$p.thread.*.caption"] = [$reviewStrict ? 'required' : 'nullable', 'string', 'max:'.$type['caption_limit']];
+                $rules["$p.thread.*.media_links"] = ['nullable', 'array', 'max:'.$type['max_media']];
+                $rules["$p.thread.*.media_links.*"] = ['string', 'max:500', new GoogleDriveUrl];
+            }
             $rules["$p.tags"] = ['nullable', 'array', 'max:'.config('content.max_tags')];
             $rules["$p.tags.*"] = ['string', 'max:100', 'regex:/^[#@][\p{L}\p{N}_.]+$/u'];
             $rules["$p.note"] = ['nullable', 'string', 'max:2000'];
@@ -271,6 +278,32 @@ class ContentPlanRequest extends FormRequest
     }
 
     /** @return list<string> */
+    /** Thread entries: blank ones (no text and no media) are dropped, like blank link boxes. */
+    private function cleanThread(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $entries = [];
+        foreach ($value as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $caption = is_string($entry['caption'] ?? null) ? $entry['caption'] : null;
+            $media = $this->cleanList($entry['media_links'] ?? []);
+
+            if (trim((string) $caption) === '' && $media === []) {
+                continue;
+            }
+
+            $entries[] = ['caption' => $caption, 'media_links' => $media];
+        }
+
+        return $entries;
+    }
+
     private function cleanList(mixed $value): array
     {
         if (! is_array($value)) {
@@ -372,6 +405,8 @@ class ContentPlanRequest extends FormRequest
             $attributes["posts.$key.media_links.*"] = $type['full_label'].' media link';
             $attributes["posts.$key.tags.*"] = 'tag';
             $attributes["posts.$key.note"] = 'note';
+            $attributes["posts.$key.thread.*.caption"] = 'thread caption';
+            $attributes["posts.$key.thread.*.media_links.*"] = $type['full_label'].' thread media link';
         }
 
         return $attributes;

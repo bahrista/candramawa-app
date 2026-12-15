@@ -21,6 +21,8 @@ const filesOf = (key) => (props.posts[key]?.media_links ?? []).filter((m) => !is
 
 const hasCaption = (key) => !isBlank(props.posts[key]?.caption) || (props.posts[key]?.tags ?? []).length > 0;
 const tagsOf = (key) => props.posts[key]?.tags ?? [];
+const threadOf = (key) => (props.posts[key]?.thread ?? []).filter((e) => !isBlank(e.caption) || (e.media_links ?? []).some((m) => !isBlank(m)));
+const entryFiles = (e) => (e.media_links ?? []).filter((m) => !isBlank(m)).map((url) => ({ url, link: parseDriveLink(url) }));
 const captionLength = (key) => (props.posts[key]?.caption ?? '').length;
 
 // Opens every downloadable file. Browsers may allow only the first window: they then offer to allow pop-ups.
@@ -101,6 +103,28 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
                 </div>
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">{{ t.caption_required ? 'No caption yet.' : 'No caption (optional for this content type).' }}</p>
                 <p v-if="hashtagsOf(posts[t.key]?.tags).length" class="mt-1 text-xs text-slate-500">Copy caption also adds the hashtags below.</p>
+            </div>
+
+            <!-- thread: the entries after the first post -->
+            <div v-if="threadOf(t.key).length" class="mt-5">
+                <span class="mb-2 block text-sm font-medium text-slate-700">Thread <span class="font-normal text-slate-400">({{ threadOf(t.key).length }} more after the first post)</span></span>
+                <ol class="space-y-3">
+                    <li v-for="(e, n) in threadOf(t.key)" :key="n" class="rounded-md border border-slate-200 p-3 text-sm">
+                        <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-medium text-slate-700">{{ n + 2 }}/{{ threadOf(t.key).length + 1 }}</span>
+                            <CopyButton v-if="!isBlank(e.caption)" :text="() => e.caption" label="Copy text" />
+                        </div>
+                        <p v-if="!isBlank(e.caption)" class="whitespace-pre-wrap break-words">{{ e.caption }}</p>
+                        <ul v-if="entryFiles(e).length" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            <li v-for="(f, i) in entryFiles(e)" :key="i" class="flex gap-2">
+                                <span class="text-slate-500">File {{ i + 1 }}</span>
+                                <a v-if="f.link?.downloadUrl" :href="f.link.downloadUrl" target="_blank" rel="noopener noreferrer" class="font-medium text-indigo-600 hover:underline">Download</a>
+                                <a v-if="f.link" :href="f.link.openUrl" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Open in Drive ↗</a>
+                                <span v-else class="text-xs text-red-600">Not a Google Drive link</span>
+                            </li>
+                        </ul>
+                    </li>
+                </ol>
             </div>
 
             <!-- hashtags and accounts to tag -->

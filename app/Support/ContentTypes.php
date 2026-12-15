@@ -27,6 +27,7 @@ final class ContentTypes
                     'multiple' => $max > 1,
                     'caption_required' => $type['caption']['required'],
                     'caption_limit' => $type['caption']['limit'],
+                    'thread_max' => (int) ($type['thread'] ?? 0),
                 ];
             }
         }

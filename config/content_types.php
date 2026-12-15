@@ -17,6 +17,7 @@
 |   preview  feed | vertical | story | text | landscape | document   (layout of the live preview)
 |   media    [minimum, maximum] number of Google Drive links (a minimum of 0 makes media optional)
 |   caption  required? and the character limit
+|   thread   optional: the most entries a thread may have (the first post plus the ones added after it)
 |
 | A platform with 'prefix' => false shows type labels on their own ("Flyer").
 |
@@ -56,14 +57,14 @@ return [
         'threads' => [
             'label' => 'Threads',
             'types' => [
-                'threads_post' => ['label' => 'Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 20], 'caption' => ['required' => true, 'limit' => 500]],
+                'threads_post' => ['label' => 'Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 20], 'caption' => ['required' => true, 'limit' => 500], 'thread' => 20],
             ],
         ],
 
         'twitter' => [
             'label' => 'Twitter',
             'types' => [
-                'twitter_post' => ['label' => 'Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 4], 'caption' => ['required' => true, 'limit' => 280]],
+                'twitter_post' => ['label' => 'Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 4], 'caption' => ['required' => true, 'limit' => 280], 'thread' => 20],
             ],
         ],
 

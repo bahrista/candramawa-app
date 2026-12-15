@@ -15,6 +15,7 @@ const props = defineProps({
     caption: { type: String, default: '' },
     tags: { type: Array, default: () => [] },
     publishAt: { type: String, default: '' },
+    thread: { type: Array, default: () => [] }, // entries after the first one (Threads, Twitter)
 });
 
 const platform = computed(() => props.type.platform);
@@ -39,6 +40,9 @@ const handle = computed(() => name.value.toLowerCase().replace(/[^a-z0-9._]+/g, 
 const hashtags = computed(() => props.tags.filter((t) => t.startsWith('#')).join(' '));
 const mentions = computed(() => props.tags.filter((t) => t.startsWith('@')));
 const date = computed(() => dayMonth(props.publishAt));
+
+const entries = computed(() => props.thread.filter((t) => (t.caption ?? '').trim() !== '' || (t.media_links ?? []).some((m) => m && m.trim() !== '')));
+const firstMedia = (t) => (t.media_links ?? []).find((m) => m && m.trim() !== '') ?? '';
 
 const expanded = ref(false);
 const longCaption = computed(() => props.caption.length > 110 || props.caption.includes('\n'));
@@ -200,6 +204,17 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                     </div>
                     <div class="mt-2 flex items-center gap-5 text-slate-500">
                         <svg v-for="k in ['heart', 'comment', 'send']" :key="k" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ICON[k]" /></svg>
+                    </div>
+                </div>
+            </div>
+            <div v-for="(t, n) in entries" :key="n" class="flex gap-2.5 border-t border-slate-100 px-3 py-2.5">
+                <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="28" round />
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 text-[12px] leading-tight text-slate-500"><span class="font-semibold text-slate-900">{{ handle }}</span> · {{ n + 2 }}/{{ entries.length + 1 }}</div>
+                    <p v-if="t.caption" class="mt-1 line-clamp-6 whitespace-pre-wrap break-words">{{ t.caption }}</p>
+                    <div v-if="firstMedia(t)" class="relative mt-2 aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                        <DriveMedia :url="firstMedia(t)" />
+                        <span v-if="t.media_links.filter((m) => m && m.trim()).length > 1" class="absolute right-3 top-3 rounded-full bg-black/65 px-2 py-0.5 text-[11px] text-white">1/{{ t.media_links.filter((m) => m && m.trim()).length }}</span>
                     </div>
                 </div>
             </div>
