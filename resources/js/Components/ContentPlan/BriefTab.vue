@@ -4,9 +4,9 @@ import { Link } from '@inertiajs/vue3';
 import Avatar from '../Avatar.vue';
 import DateTimeField from '../DateTimeField.vue';
 import SelectField from '../SelectField.vue';
-import TextAreaField from '../TextAreaField.vue';
 import TextField from '../TextField.vue';
 import ContentTypePicker from './ContentTypePicker.vue';
+import RichEditor from '../RichEditor.vue';
 import ReferencePicker from './ReferencePicker.vue';
 import { longLabel, minusHours } from '../../lib/dates';
 
@@ -134,7 +134,7 @@ const panel = 'rounded-lg border border-[#dcdcde] bg-white p-5';
         <section :class="panel">
             <h2 class="mb-4 font-medium">Brief</h2>
             <div class="space-y-5">
-                <TextAreaField v-model="form.brief" label="Brief" :rows="7" maxlength="10000" placeholder="What is this content about? Key message, tone, do's and don'ts…" :disabled="disabled" :error="err('brief')" />
+                <RichEditor v-model="form.brief" label="Brief" :max-chars="10000" min-height="10rem" placeholder="What is this content about? Key message, tone, do's and don'ts…" :disabled="disabled" :error="err('brief')" />
 
                 <div>
                     <span class="mb-1 block text-sm font-medium text-slate-700">Reference <span class="font-normal text-slate-400">(optional)</span></span>

@@ -8,6 +8,7 @@ use App\Http\Controllers\BrandKnowledgeController;
 use App\Http\Controllers\BrandPillarController;
 use App\Http\Controllers\BrandProductController;
 use App\Http\Controllers\ContentPlanController;
+use App\Http\Controllers\EditorImageController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
@@ -55,6 +56,10 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
 
     Route::get('/avatars/{user}', [AvatarController::class, 'show'])->name('avatars.show');
 
+    // Pictures inside the text editor
+    Route::post('/editor-images', [EditorImageController::class, 'store'])->middleware('throttle:30,1')->name('editor-images.store');
+    Route::get('/editor-images/{name}', [EditorImageController::class, 'show'])->name('editor-images.show');
+
     Route::prefix('brands')->name('brands.')->group(function () {
         Route::get('/', [BrandController::class, 'index'])->name('index');
         Route::get('/create', [BrandController::class, 'create'])->name('create');
@@ -84,6 +89,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
             Route::get('/{brand}/products/{product}', [BrandProductController::class, 'show'])->name('products.show');
             Route::get('/{brand}/products/{product}/edit', [BrandProductController::class, 'edit'])->name('products.edit');
             Route::put('/{brand}/products/{product}', [BrandProductController::class, 'update'])->name('products.update');
+            Route::get('/{brand}/products/{product}/photo', [BrandProductController::class, 'photo'])->name('products.photo');
             Route::delete('/{brand}/products/{product}', [BrandProductController::class, 'destroy'])->name('products.destroy');
         });
     });

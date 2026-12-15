@@ -12,10 +12,10 @@ use App\Models\User;
 use App\Support\LocalTime;
 use App\Support\Media;
 use App\Support\Present;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -128,7 +128,7 @@ class BrandController extends Controller
                 'id' => $k->id,
                 'title' => $k->title,
                 'category' => $k->category,
-                'excerpt' => Str::limit(trim(preg_replace('/\s+/', ' ', $k->content)), 160),
+                'excerpt' => RichText::excerpt($k->content),
                 'links' => count($k->links ?? []),
                 'updated_label' => LocalTime::label($k->updated_at),
                 'share_url' => $k->shareUrl(),
@@ -138,7 +138,8 @@ class BrandController extends Controller
                 'type' => $p->type,
                 'name' => $p->name,
                 'price' => $p->price,
-                'excerpt' => Str::limit(trim(preg_replace('/\s+/', ' ', (string) $p->description)), 160),
+                'excerpt' => RichText::excerpt($p->description),
+                'photo_url' => $p->photoUrl(),
                 'is_active' => $p->is_active,
                 'share_url' => $p->shareUrl(),
             ])->values()->all(),

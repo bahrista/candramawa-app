@@ -3,7 +3,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import Breadcrumb from '../../../Components/Breadcrumb.vue';
 import LinksField from '../../../Components/LinksField.vue';
-import TextAreaField from '../../../Components/TextAreaField.vue';
+import RichEditor from '../../../Components/RichEditor.vue';
 import TextField from '../../../Components/TextField.vue';
 
 const props = defineProps({ brand: Object, item: { type: Object, default: null }, categories: Array });
@@ -35,7 +35,7 @@ const destroy = () => {
             <TextField v-model="form.title" label="Title" star maxlength="255" :error="form.errors.title" />
             <TextField v-model="form.category" label="Category (optional)" list="knowledge-categories" placeholder="e.g. Tone of voice" maxlength="100" :error="form.errors.category" />
             <datalist id="knowledge-categories"><option v-for="c in categories" :key="c" :value="c" /></datalist>
-            <TextAreaField v-model="form.content" label="Content" star :rows="14" maxlength="20000" counter placeholder="Write it so a new team member (or an AI assistant) understands the brand from this alone." :error="form.errors.content" />
+            <RichEditor v-model="form.content" label="Content" star :max-chars="20000" min-height="20rem" placeholder="Write it so a new team member (or an AI assistant) understands the brand from this alone." :error="form.errors.content" />
             <div>
                 <span class="mb-1 block text-sm font-medium text-slate-700">Links <span class="font-normal text-slate-400">(optional, e.g. brand book on Google Drive)</span></span>
                 <LinksField v-model="form.links" :errors="form.errors" />

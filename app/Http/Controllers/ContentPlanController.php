@@ -14,6 +14,7 @@ use App\Support\ActivityLog;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
 use App\Support\Present;
+use App\Support\RichText;
 use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -439,7 +440,7 @@ class ContentPlanController extends Controller
                 'copywriter_id' => Present::person($plan->copywriter),
                 'publisher_id' => Present::person($plan->publisher),
             ],
-            'brief' => $plan->brief ?? '',
+            'brief' => RichText::toEditable($plan->brief) ?? '',
             'brief_references' => $this->resolveReferences($plan),
             'status' => $plan->status->value,
             'status_label' => $plan->status->label(),

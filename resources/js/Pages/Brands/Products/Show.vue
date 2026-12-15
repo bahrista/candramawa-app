@@ -4,6 +4,7 @@ import AppLayout from '../../../Layouts/AppLayout.vue';
 import Breadcrumb from '../../../Components/Breadcrumb.vue';
 import BrandLogo from '../../../Components/BrandLogo.vue';
 import CopyButton from '../../../Components/CopyButton.vue';
+import RichContent from '../../../Components/RichContent.vue';
 import { absoluteUrl } from '../../../lib/clipboard';
 
 defineProps({ brand: Object, item: Object, canManage: Boolean });
@@ -29,16 +30,17 @@ defineProps({ brand: Object, item: Object, canManage: Boolean });
         </div>
 
         <article class="max-w-3xl space-y-6 rounded-lg border border-[#dcdcde] bg-white p-6">
+            <img v-if="item.photo_url" :src="item.photo_url" :alt="item.name" class="max-h-80 w-full rounded-lg border border-[#dcdcde] object-cover" />
             <p v-if="item.price" class="text-lg font-semibold">{{ item.price }}</p>
 
             <section v-if="item.description">
                 <h2 class="mb-1 text-sm font-medium text-slate-700">Description</h2>
-                <p class="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-800">{{ item.description }}</p>
+                <RichContent :html="item.description" />
             </section>
 
             <section v-if="item.key_benefits">
                 <h2 class="mb-1 text-sm font-medium text-slate-700">Key benefits</h2>
-                <p class="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-800">{{ item.key_benefits }}</p>
+                <RichContent :html="item.key_benefits" />
             </section>
 
             <section v-if="item.links.length">

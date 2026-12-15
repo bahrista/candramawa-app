@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
+import RichContent from '../RichContent.vue';
 import StatusBadge from '../StatusBadge.vue';
 import PreviewPane from './PreviewPane.vue';
 import PublishKit from './PublishKit.vue';
@@ -103,7 +104,7 @@ const toneClass = { green: 'border-green-500', amber: 'border-amber-500', slate:
 
                 <section class="mb-4 rounded-lg border border-[#dcdcde] bg-white p-5">
                     <h3 class="mb-2 font-medium">The brief</h3>
-                    <p v-if="plan.brief" class="whitespace-pre-wrap break-words text-sm">{{ plan.brief }}</p>
+                    <RichContent v-if="plan.brief" :html="plan.brief" />
                     <p v-else class="text-sm text-slate-500">No brief written.</p>
                     <ul v-if="plan.brief_references?.length" class="mt-3 space-y-1 text-sm">
                         <li v-for="(r, i) in plan.brief_references" :key="i">

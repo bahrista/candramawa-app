@@ -1,10 +1,11 @@
 <script setup>
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import Breadcrumb from '../../../Components/Breadcrumb.vue';
 import LinksField from '../../../Components/LinksField.vue';
 import SelectField from '../../../Components/SelectField.vue';
-import TextAreaField from '../../../Components/TextAreaField.vue';
+import RichEditor from '../../../Components/RichEditor.vue';
 import TextField from '../../../Components/TextField.vue';
 
 const props = defineProps({ brand: Object, item: { type: Object, default: null } });
@@ -12,6 +13,9 @@ const props = defineProps({ brand: Object, item: { type: Object, default: null }
 const form = useForm({
     type: props.item?.type ?? 'product',
     name: props.item?.name ?? '',
+    _method: props.item ? 'put' : 'post',
+    photo: null,
+    remove_photo: false,
     description: props.item?.description ?? '',
     key_benefits: props.item?.key_benefits ?? '',
     price: props.item?.price ?? '',
@@ -19,7 +23,29 @@ const form = useForm({
     links: (props.item?.links ?? []).map((l) => ({ url: l.url, label: l.label ?? '' })),
 });
 
-const submit = () => (props.item ? form.put(`/brands/${props.brand.id}/products/${props.item.id}`) : form.post(`/brands/${props.brand.id}/products`));
+const submit = () => form.post(props.item ? `/brands/${props.brand.id}/products/${props.item.id}` : `/brands/${props.brand.id}/products`);
+
+// the photo: a new file is previewed at once; the old one can be removed
+const fileInput = ref(null);
+const preview = ref(null);
+const shownPhoto = computed(() => preview.value ?? (form.remove_photo ? null : props.item?.photo_url ?? null));
+const revoke = () => preview.value && URL.revokeObjectURL(preview.value);
+onBeforeUnmount(revoke);
+const pick = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    revoke();
+    form.photo = file;
+    form.remove_photo = false;
+    preview.value = URL.createObjectURL(file);
+};
+const clearPhoto = () => {
+    revoke();
+    preview.value = null;
+    form.photo = null;
+    form.remove_photo = true;
+    if (fileInput.value) fileInput.value.value = '';
+};
 const destroy = () => {
     if (window.confirm(`Delete "${props.item.name}"? Content briefs that reference it will show "Removed entry".`)) router.delete(`/brands/${props.brand.id}/products/${props.item.id}`);
 };
@@ -40,8 +66,26 @@ const destroy = () => {
                 <SelectField v-model="form.type" label="Type" star :options="[{ value: 'product', label: 'Product' }, { value: 'service', label: 'Service' }]" :error="form.errors.type" />
                 <TextField v-model="form.name" label="Name" star maxlength="255" :error="form.errors.name" />
             </div>
-            <TextAreaField v-model="form.description" label="Description" :rows="5" maxlength="5000" counter placeholder="What is it, and who is it for?" :error="form.errors.description" />
-            <TextAreaField v-model="form.key_benefits" label="Key benefits (optional)" :rows="4" maxlength="3000" placeholder="One benefit per line." :error="form.errors.key_benefits" />
+            <div>
+                <span class="mb-2 block text-sm font-medium text-slate-700">Photo <span class="font-normal text-slate-400">(optional)</span></span>
+                <div class="flex items-center gap-4">
+                    <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-400">
+                        <img v-if="shownPhoto" :src="shownPhoto" alt="" class="h-full w-full object-cover" />
+                        <span v-else>No photo</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex gap-2">
+                            <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" @click="fileInput.click()">{{ shownPhoto ? 'Change photo' : 'Upload photo' }}</button>
+                            <button v-if="shownPhoto" type="button" class="rounded-md px-3 py-1.5 text-sm text-red-600 hover:bg-red-50" @click="clearPhoto">Remove</button>
+                        </div>
+                        <p class="text-xs text-slate-500">JPG, PNG or WebP. Max 2 MB.</p>
+                        <p v-if="form.errors.photo" class="text-xs text-red-600">{{ form.errors.photo }}</p>
+                    </div>
+                    <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="pick" />
+                </div>
+            </div>
+            <RichEditor v-model="form.description" label="Description" :max-chars="5000" min-height="10rem" placeholder="What is it, and who is it for?" :error="form.errors.description" />
+            <RichEditor v-model="form.key_benefits" label="Key benefits (optional)" :max-chars="3000" min-height="7rem" placeholder="What does the customer get? A bulleted list works well." :error="form.errors.key_benefits" />
             <TextField v-model="form.price" label="Price (optional)" maxlength="100" placeholder="e.g. Rp 32.000, or from Rp 500.000 / month" :error="form.errors.price" />
             <div>
                 <span class="mb-1 block text-sm font-medium text-slate-700">Links <span class="font-normal text-slate-400">(optional, e.g. photos or the online shop)</span></span>

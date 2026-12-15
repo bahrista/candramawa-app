@@ -4,6 +4,7 @@ import AppLayout from '../../../Layouts/AppLayout.vue';
 import Breadcrumb from '../../../Components/Breadcrumb.vue';
 import BrandLogo from '../../../Components/BrandLogo.vue';
 import CopyButton from '../../../Components/CopyButton.vue';
+import RichContent from '../../../Components/RichContent.vue';
 import { absoluteUrl } from '../../../lib/clipboard';
 
 const props = defineProps({ brand: Object, item: Object, canManage: Boolean });
@@ -31,7 +32,7 @@ const props = defineProps({ brand: Object, item: Object, canManage: Boolean });
         </div>
 
         <article class="max-w-3xl space-y-6 rounded-lg border border-[#dcdcde] bg-white p-6">
-            <p class="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-800">{{ item.content }}</p>
+            <RichContent :html="item.content" />
 
             <section v-if="item.links.length">
                 <h2 class="mb-2 text-sm font-medium text-slate-700">Links</h2>

@@ -13,6 +13,7 @@ use App\Models\ContentPlan;
 use App\Rules\GoogleDriveUrl;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
+use App\Support\RichText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -84,6 +85,7 @@ class ContentPlanRequest extends FormRequest
 
         $this->merge([
             'content_types' => $this->cleanList($this->input('content_types', [])),
+            'brief' => RichText::clean(is_string($this->input('brief')) ? $this->input('brief') : null),
             'brief_references' => $this->cleanReferences($this->input('brief_references', [])),
             'posts' => $posts,
         ]);
@@ -136,7 +138,7 @@ class ContentPlanRequest extends FormRequest
             'multimedia_creator_id' => $this->assigneeRules('multimedia_creator_id', BrandRole::MultimediaCreator),
             'copywriter_id' => $this->assigneeRules('copywriter_id', BrandRole::Copywriter),
             'publisher_id' => $this->assigneeRules('publisher_id', BrandRole::Publisher),
-            'brief' => [$required, 'string', 'max:10000'],
+            'brief' => [$required, 'string', 'max:60000', RichText::maxLength(10000)],
             'brief_references' => ['nullable', 'array', 'max:'.config('content.max_references')],
             'brief_references.*.kind' => ['required', Rule::in(['link', 'knowledge', 'product'])],
             'brief_references.*.url' => ['required_if:brief_references.*.kind,link', 'nullable', 'url:http,https', 'max:500'],
