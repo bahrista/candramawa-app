@@ -4,7 +4,7 @@ import CopyButton from '../CopyButton.vue';
 import StatusBadge from '../StatusBadge.vue';
 import DriveMedia from './DriveMedia.vue';
 import TypeIcon from './TypeIcon.vue';
-import { captionWithTags, tagsText } from '../../lib/captions';
+import { captionWithTags, hashtagsOf, tagsText } from '../../lib/captions';
 import { parseDriveLink } from '../../lib/drive';
 import { isBlank } from '../../lib/forms';
 
@@ -20,6 +20,7 @@ const props = defineProps({
 const filesOf = (key) => (props.posts[key]?.media_links ?? []).filter((m) => !isBlank(m)).map((url) => ({ url, link: parseDriveLink(url) }));
 
 const hasCaption = (key) => !isBlank(props.posts[key]?.caption) || (props.posts[key]?.tags ?? []).length > 0;
+const tagsOf = (key) => props.posts[key]?.tags ?? [];
 const captionLength = (key) => (props.posts[key]?.caption ?? '').length;
 
 // Opens every downloadable file. Browsers may allow only the first window: they then offer to allow pop-ups.
@@ -93,21 +94,39 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
             <div>
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-sm font-medium text-slate-700">Caption <span v-if="captionLength(t.key)" class="font-normal text-slate-400">({{ captionLength(t.key) }}/{{ t.caption_limit }})</span></span>
-                    <div v-if="hasCaption(t.key)" class="flex gap-2">
-                        <CopyButton :text="() => captionWithTags(posts[t.key])" label="Copy caption" />
-                        <CopyButton v-if="(posts[t.key].tags ?? []).length" :text="() => tagsText(posts[t.key])" label="Copy tags" />
-                    </div>
+                    <CopyButton v-if="hasCaption(t.key)" :text="() => captionWithTags(posts[t.key])" label="Copy caption" />
                 </div>
-                <div v-if="hasCaption(t.key)" class="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
-                    <p v-if="!isBlank(posts[t.key].caption)" class="whitespace-pre-wrap break-words">{{ posts[t.key].caption }}</p>
-                    <ul v-if="(posts[t.key].tags ?? []).length" class="mt-2 flex flex-wrap gap-1.5">
-                        <li v-for="tag in posts[t.key].tags" :key="tag" class="rounded-full px-2 py-0.5 text-xs" :class="tag.startsWith('@') ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700'">{{ tag }}</li>
-                    </ul>
+                <div v-if="!isBlank(posts[t.key]?.caption)" class="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+                    <p class="whitespace-pre-wrap break-words">{{ posts[t.key].caption }}</p>
                 </div>
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">{{ t.caption_required ? 'No caption yet.' : 'No caption (optional for this content type).' }}</p>
+                <p v-if="hashtagsOf(posts[t.key]?.tags).length" class="mt-1 text-xs text-slate-500">Copy caption also adds the hashtags below.</p>
             </div>
 
-            <p v-if="!isBlank(posts[t.key]?.note)" class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Note:</b> {{ posts[t.key].note }}</p>
+            <!-- hashtags and accounts to tag -->
+            <div class="mt-5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-slate-700">Hashtags &amp; tags <span class="font-normal text-slate-400">({{ tagsOf(t.key).length }})</span></span>
+                    <div v-if="tagsOf(t.key).length" class="flex gap-2">
+                        <CopyButton v-if="hashtagsOf(tagsOf(t.key)).length" :text="() => hashtagsOf(tagsOf(t.key)).join(' ')" label="Copy hashtags" />
+                        <CopyButton :text="() => tagsText(posts[t.key])" label="Copy all tags" />
+                    </div>
+                </div>
+                <ul v-if="tagsOf(t.key).length" class="flex flex-wrap gap-1.5 rounded-md border border-slate-200 bg-slate-50 p-3">
+                    <li v-for="tag in tagsOf(t.key)" :key="tag" class="rounded-full px-2.5 py-0.5 text-sm" :class="tag.startsWith('@') ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700'">{{ tag }}</li>
+                </ul>
+                <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No hashtags or accounts to tag yet.</p>
+            </div>
+
+            <!-- note -->
+            <div class="mt-5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-slate-700">Note</span>
+                    <CopyButton v-if="!isBlank(posts[t.key]?.note)" :text="() => posts[t.key].note" label="Copy note" />
+                </div>
+                <p v-if="!isBlank(posts[t.key]?.note)" class="whitespace-pre-wrap break-words rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{{ posts[t.key].note }}</p>
+                <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No note.</p>
+            </div>
         </section>
     </div>
 </template>
