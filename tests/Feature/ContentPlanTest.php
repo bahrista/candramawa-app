@@ -802,6 +802,9 @@ class ContentPlanTest extends TestCase
         $this->get('/content-plans?content_type=instagram_reel')->assertInertia(fn ($p) => $p
             ->has('plans.data', 1)->where('plans.data.0.id', $mine->id)->where('plans.data.0.content_types', ['instagram_reel']));
         $this->get('/content-plans?content_type=tiktok_video')->assertInertia(fn ($p) => $p->has('plans.data', 1)->where('plans.data.0.title', 'Beta post'));
+        $this->get('/content-plans?content_type=platform:instagram')->assertInertia(fn ($p) => $p
+            ->has('plans.data', 1)->where('plans.data.0.id', $mine->id)->where('filters.content_type', 'platform:instagram'));
+        $this->get('/content-plans?content_type=platform:nope')->assertInertia(fn ($p) => $p->has('plans.data', 3)->where('filters.content_type', null));
         $this->get('/content-plans?search=beta')->assertInertia(fn ($p) => $p->has('plans.data', 1));
         $this->get('/content-plans?from=2026-12-02&to=2026-12-31')->assertInertia(fn ($p) => $p
             ->has('plans.data', 1)->where('plans.data.0.title', 'Alpha reel'));

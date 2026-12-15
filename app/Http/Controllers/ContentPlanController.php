@@ -262,13 +262,31 @@ class ContentPlanController extends Controller
             'search' => $text('search'),
             'brand' => ctype_digit($text('brand')) ? (int) $text('brand') : null,
             'status' => ContentStatus::tryFrom($text('status'))?->value,
-            'content_type' => ContentTypes::find($text('content_type'))['key'] ?? null,
+            'content_type' => $this->typeFilter($text('content_type')),
             'from' => $this->ymd($text('from')),
             'to' => $this->ymd($text('to')),
             'mine' => $request->boolean('mine'),
             'sort' => array_key_exists($sort, self::SORTS) ? $sort : 'publish',
             'dir' => $dir === 'asc' ? 'asc' : 'desc',
         ];
+    }
+
+    /** A content type key, or "platform:instagram" for every type of that platform. */
+    private function typeFilter(string $value): ?string
+    {
+        if (str_starts_with($value, 'platform:')) {
+            return array_key_exists(substr($value, 9), config('content_types.platforms')) ? $value : null;
+        }
+
+        return ContentTypes::find($value)['key'] ?? null;
+    }
+
+    /** @return list<string> */
+    private function typeKeys(string $filter): array
+    {
+        return str_starts_with($filter, 'platform:')
+            ? array_keys(config('content_types.platforms.'.substr($filter, 9).'.types'))
+            : [$filter];
     }
 
     private function ymd(string $value): ?string
@@ -289,7 +307,7 @@ class ContentPlanController extends Controller
                     ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', $like)));
             })
             ->when($f['brand'], fn ($q, $id) => $q->where('brand_id', $id))
-            ->when($f['content_type'], fn ($q, $type) => $q->whereHas('posts', fn ($p) => $p->where('content_type', $type)))
+            ->when($f['content_type'], fn ($q, $type) => $q->whereHas('posts', fn ($p) => $p->whereIn('content_type', $this->typeKeys($type))))
             ->when($f['from'], fn ($q, $day) => $q->where('publish_at', '>=', LocalTime::startOfDay($day)))
             ->when($f['to'], fn ($q, $day) => $q->where('publish_at', '<=', LocalTime::endOfDay($day)))
             ->when($f['mine'], fn ($q) => $q->involving($user));

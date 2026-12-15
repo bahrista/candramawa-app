@@ -105,6 +105,7 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
             <select v-model="f.content_type" :class="input" aria-label="Content type" @change="visit()">
                 <option value="">All content types</option>
                 <optgroup v-for="p in contentTypes" :key="p.key" :label="p.label">
+                    <option :value="`platform:${p.key}`">All {{ p.label }}</option>
                     <option v-for="t in p.types" :key="t.key" :value="t.key">{{ t.full_label }}</option>
                 </optgroup>
             </select>
@@ -148,15 +149,17 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
                         </td>
                         <td class="px-3 py-3">
                             <div v-if="p.content_types.length" class="flex flex-wrap items-center gap-1.5">
-                                <span
+                                <button
                                     v-for="g in byPlatform(p.content_types)"
                                     :key="g.platform"
-                                    :title="`${g.label}: ${g.types.map((t) => t.label).join(', ')}`"
-                                    class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+                                    type="button"
+                                    :title="`${g.label}: ${g.types.map((t) => t.label).join(', ')}. Click to show all ${g.label} content.`"
+                                    class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                                    @click="visit({ content_type: `platform:${g.platform}` })"
                                 >
                                     <PlatformIcon :platform="g.platform" :size="14" />
                                     {{ g.types.length === 1 ? g.types[0].label : g.types.length }}
-                                </span>
+                                </button>
                             </div>
                             <span v-else class="text-slate-400">—</span>
                         </td>
