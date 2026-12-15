@@ -86,8 +86,8 @@ class DemoContentSeeder extends Seeder
         $plan->forceFill([
             'content_manager_id' => $owner->id,
             'status' => $status,
-            'publish_at' => now()->addDays($days)->setTime(9, 0),
-            'deadline_at' => now()->addDays($days)->setTime(9, 0)->subHours(config('content.deadline_hours')),
+            'publish_at' => now(config('content.timezone'))->addDays($days)->setTime(9, 0), // 09:00 in the content time zone
+            'deadline_at' => now(config('content.timezone'))->addDays($days)->setTime(9, 0)->subHours(config('content.deadline_hours')),
             'production_started_at' => now()->subDay(),
             'review_submitted_at' => $status === ContentStatus::InProduction ? null : now()->subHours(3),
             'approved_at' => $status === ContentStatus::Approved ? now()->subHour() : null,

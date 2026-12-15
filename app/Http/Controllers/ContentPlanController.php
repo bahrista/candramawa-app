@@ -15,6 +15,7 @@ use App\Support\ContentTypes;
 use App\Support\LocalTime;
 use App\Support\Present;
 use App\Support\RichText;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,17 @@ class ContentPlanController extends Controller
     /** Share links open the plan on the tab that suits whoever it was shared with. */
     private const VIEWS = ['production', 'approval', 'publisher'];
 
+    /** Everything a row of the list or a chip of the calendar needs. */
+    private const ROW_RELATIONS = [
+        'brand',
+        'contentPillar:id,name',
+        'posts:id,content_plan_id,content_type',
+        'contentManager:id,name,avatar_path,updated_at',
+        'multimediaCreator:id,name,avatar_path,updated_at',
+        'copywriter:id,name,avatar_path,updated_at',
+        'publisher:id,name,avatar_path,updated_at',
+    ];
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -46,26 +58,28 @@ class ContentPlanController extends Controller
 
         $column = self::SORTS[$filters['sort']];
 
-        $plans = (clone $base)
+        $listed = (clone $base)
             ->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
-            ->with([
-                'brand',
-                'contentPillar:id,name',
-                'posts:id,content_plan_id,content_type',
-                'contentManager:id,name,avatar_path,updated_at',
-                'multimediaCreator:id,name,avatar_path,updated_at',
-                'copywriter:id,name,avatar_path,updated_at',
-                'publisher:id,name,avatar_path,updated_at',
-            ])
-            ->orderByRaw("($column IS NULL) asc") // empty dates always last
-            ->orderBy($column, $filters['dir'])
-            ->orderByDesc('id')
-            ->paginate(15)
-            ->withQueryString()
-            ->through(fn (ContentPlan $p) => $this->row($p, $user));
+            ->with(self::ROW_RELATIONS);
+
+        $calendar = null;
+        $plans = null;
+
+        if ($filters['view'] === 'calendar') {
+            $calendar = $this->calendar($listed, $filters['month'], $user);
+        } else {
+            $plans = (clone $listed)
+                ->orderByRaw("($column IS NULL) asc") // empty dates always last
+                ->orderBy($column, $filters['dir'])
+                ->orderByDesc('id')
+                ->paginate(15)
+                ->withQueryString()
+                ->through(fn (ContentPlan $p) => $this->row($p, $user));
+        }
 
         return Inertia::render('ContentPlans/Index', [
             'plans' => $plans,
+            'calendar' => $calendar,
             'filters' => $filters,
             'counts' => [
                 'all' => (int) $counts->sum(),
@@ -271,6 +285,45 @@ class ContentPlanController extends Controller
             'mine' => $request->boolean('mine'),
             'sort' => array_key_exists($sort, self::SORTS) ? $sort : 'publish',
             'dir' => $dir === 'asc' ? 'asc' : 'desc',
+            'view' => $text('view') === 'calendar' ? 'calendar' : 'list',
+            'month' => preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $text('month')) ? $text('month') : CarbonImmutable::now(LocalTime::zone())->format('Y-m'),
+        ];
+    }
+
+    /**
+     * One month of the calendar (in the content time zone) plus the plans that have no publish date yet.
+     *
+     * @return array<string, mixed>
+     */
+    private function calendar(BuilderContract $query, string $month, User $user): array
+    {
+        $start = CarbonImmutable::createFromFormat('!Y-m', $month, LocalTime::zone());
+        $end = $start->addMonth();
+
+        $inMonth = (clone $query)
+            ->where('publish_at', '>=', $start->setTimezone(config('app.timezone')))
+            ->where('publish_at', '<', $end->setTimezone(config('app.timezone')))
+            ->orderBy('publish_at')->orderBy('id')
+            ->get()
+            ->map(fn (ContentPlan $p) => $this->row($p, $user))
+            ->values()
+            ->all();
+
+        $undated = (clone $query)->whereNull('publish_at')->orderByDesc('id')->limit(30)
+            ->get()
+            ->map(fn (ContentPlan $p) => $this->row($p, $user))
+            ->values()
+            ->all();
+
+        return [
+            'month' => $month,
+            'label' => $start->format('F Y'),
+            'prev' => $start->subMonth()->format('Y-m'),
+            'next' => $end->format('Y-m'),
+            'current' => CarbonImmutable::now(LocalTime::zone())->format('Y-m'),
+            'today' => CarbonImmutable::now(LocalTime::zone())->format('Y-m-d'),
+            'plans' => $inMonth,
+            'undated' => $undated,
         ];
     }
 
@@ -328,6 +381,8 @@ class ContentPlanController extends Controller
             'brand' => Present::brand($plan->brand),
             'content_types' => $plan->contentTypeKeys(),
             'publish_label' => LocalTime::label($plan->publish_at),
+            'publish_date' => $plan->publish_at?->copy()->setTimezone(LocalTime::zone())->format('Y-m-d'),
+            'publish_time' => $plan->publish_at?->copy()->setTimezone(LocalTime::zone())->format('H:i'),
             'deadline_label' => LocalTime::label($plan->deadline_at),
             'is_overdue' => $plan->isOverdue(),
             'team' => array_filter([

@@ -1,15 +1,17 @@
 <script setup>
-import { reactive, watch } from 'vue';
+import { computed, onMounted, reactive, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import Avatar from '../../Components/Avatar.vue';
 import BrandLogo from '../../Components/BrandLogo.vue';
 import StatusBadge from '../../Components/StatusBadge.vue';
+import ContentCalendar from '../../Components/ContentPlan/ContentCalendar.vue';
 import PlatformIcon from '../../Components/ContentPlan/PlatformIcon.vue';
 import { flattenTypes } from '../../lib/contentTypes';
 
 const props = defineProps({
-    plans: Object,
+    plans: { type: Object, default: null }, // paginated, only in the list view
+    calendar: { type: Object, default: null }, // one month, only in the calendar view
     filters: Object,
     counts: Object,
     statuses: Array,
@@ -30,8 +32,29 @@ watch(
     (n) => Object.assign(f, { search: n.search, brand: n.brand ?? '', content_type: n.content_type ?? '', from: n.from ?? '', to: n.to ?? '', mine: n.mine }),
 );
 
+const isCalendar = computed(() => props.filters.view === 'calendar');
+const VIEW_KEY = 'content-plans-view';
+
+function setView(view) {
+    try {
+        localStorage.setItem(VIEW_KEY, view);
+    } catch {
+        /* the choice just is not remembered */
+    }
+    visit(view === 'calendar' ? { view: 'calendar', month: props.filters.month } : { view: undefined, month: undefined });
+}
+// Reopening All Content shows the view you used last
+onMounted(() => {
+    if (new URLSearchParams(window.location.search).has('view')) return;
+    try {
+        if (localStorage.getItem(VIEW_KEY) === 'calendar') visit({ view: 'calendar', month: props.filters.month });
+    } catch {
+        /* storage may be unavailable */
+    }
+});
+
 function visit(extra = {}) {
-    const params = { ...f, status: props.filters.status, sort: props.filters.sort, dir: props.filters.dir, ...extra };
+    const params = { ...f, status: props.filters.status, sort: props.filters.sort, dir: props.filters.dir, ...(isCalendar.value ? { view: 'calendar', month: props.filters.month } : {}), ...extra };
     const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined && v !== false));
     router.get('/content-plans', clean, { preserveState: true, preserveScroll: true, replace: true });
 }
@@ -45,7 +68,7 @@ const searchLater = () => {
 const sortBy = (key) => visit({ sort: key, dir: props.filters.sort === key && props.filters.dir === 'asc' ? 'desc' : key === 'title' ? 'asc' : props.filters.sort === key ? 'asc' : 'desc' });
 const arrow = (key) => (props.filters.sort === key ? (props.filters.dir === 'asc' ? ' ▲' : ' ▼') : '');
 
-const hasFilters = () => f.search || f.brand || f.content_type || f.from || f.to || f.mine || props.filters.status;
+const hasFilters = () => f.search || f.brand || f.content_type || (!isCalendar.value && (f.from || f.to)) || f.mine || props.filters.status;
 
 const remove = (plan) => {
     if (window.confirm(`Delete the draft "${plan.title}"? This cannot be undone.`)) router.delete(`/content-plans/${plan.id}`, { preserveScroll: true });
@@ -77,7 +100,13 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
     <AppLayout>
         <div class="mb-3 flex items-center justify-between">
             <h1 class="text-2xl font-semibold">All Content</h1>
-            <Link href="/content-plans/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Add Content Plan</Link>
+            <div class="flex items-center gap-3">
+                <div class="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white text-sm" role="group" aria-label="View">
+                    <button type="button" class="px-3 py-2 font-medium" :class="!isCalendar ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="!isCalendar" @click="setView('list')">List</button>
+                    <button type="button" class="border-l border-slate-300 px-3 py-2 font-medium" :class="isCalendar ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="isCalendar" @click="setView('calendar')">Calendar</button>
+                </div>
+                <Link href="/content-plans/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Add Content Plan</Link>
+            </div>
         </div>
 
         <!-- Status links, WordPress style -->
@@ -109,18 +138,21 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
                     <option v-for="t in p.types" :key="t.key" :value="t.key">{{ t.full_label }}</option>
                 </optgroup>
             </select>
-            <label class="flex items-center gap-1.5 text-sm text-slate-600">
+            <label v-if="!isCalendar" class="flex items-center gap-1.5 text-sm text-slate-600">
                 Publish from <input v-model="f.from" type="date" :class="input" @change="visit()" />
             </label>
-            <label class="flex items-center gap-1.5 text-sm text-slate-600">
+            <label v-if="!isCalendar" class="flex items-center gap-1.5 text-sm text-slate-600">
                 to <input v-model="f.to" type="date" :class="input" @change="visit()" />
             </label>
             <label class="flex items-center gap-1.5 text-sm text-slate-700">
                 <input v-model="f.mine" type="checkbox" @change="visit()" /> Assigned to me
             </label>
-            <Link v-if="hasFilters()" href="/content-plans" class="text-sm text-indigo-600 hover:underline">Reset</Link>
+            <Link v-if="hasFilters()" :href="isCalendar ? `/content-plans?view=calendar&month=${filters.month}` : '/content-plans'" class="text-sm text-indigo-600 hover:underline">Reset</Link>
         </div>
 
+        <ContentCalendar v-if="isCalendar && calendar" :calendar="calendar" :type-of="typeOf" @go="(month) => visit({ month })" />
+
+        <template v-else-if="plans">
         <div class="overflow-x-auto rounded-lg border border-[#dcdcde] bg-white">
             <table class="w-full min-w-[980px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -206,5 +238,6 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
                 <span v-else v-html="l.label" class="rounded border border-slate-200 px-3 py-1 text-sm text-slate-400" />
             </template>
         </div>
+        </template>
     </AppLayout>
 </template>
