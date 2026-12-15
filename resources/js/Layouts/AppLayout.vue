@@ -43,9 +43,17 @@ const rawGroups = computed(() => {
             ],
         },
     ];
-    if (user.value.is_superadmin || user.value.permissions.length) {
-        groups.push({ key: 'system', title: 'System', items: [{ label: 'Settings', href: '/settings', icon: 'settings', match: '/settings', also: '/users', badge: page.props.pendingRegistrations || 0 }] });
-    }
+    // Every settings page is its own item in the System group (what the person may open depends on the role).
+    const can = (needs) => (needs === 'superadmin' ? user.value.is_superadmin : user.value.permissions.includes(needs));
+    const system = [
+        { label: 'Branding & General', href: '/settings/general', icon: 'sliders', match: '/settings/general', needs: 'settings.manage' },
+        { label: 'Email', href: '/settings/email', icon: 'mail', match: '/settings/email', needs: 'settings.manage' },
+        { label: 'Media Storage', href: '/settings/media', icon: 'image', match: '/settings/media', needs: 'settings.manage' },
+        { label: 'User Management', href: '/users', icon: 'users', match: '/users', needs: 'users.manage', badge: page.props.pendingRegistrations || 0 },
+        { label: 'Roles', href: '/settings/roles', icon: 'shield', match: '/settings/roles', needs: 'superadmin' },
+        { label: 'Activity log', href: '/settings/activity', icon: 'activity', match: '/settings/activity', needs: 'activity.view' },
+    ].filter((i) => can(i.needs));
+    if (system.length) groups.push({ key: 'system', title: 'System', items: system });
     return groups;
 });
 
