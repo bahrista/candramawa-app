@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\ActivityLog;
+use App\Support\Appearance;
 use App\Support\Media;
 use App\Support\Settings;
 use DateTimeZone;
@@ -42,7 +43,11 @@ class SettingsController extends Controller
                 'app_name' => Settings::get('app_name', config('app.name')),
                 'timezone' => Settings::get('timezone', config('content.timezone')),
                 'allow_registration' => Settings::bool('allow_registration'),
+                'accent_color' => Appearance::accent(),
+                'font_style' => Appearance::fontKey(),
             ],
+            'accent_presets' => Appearance::PRESETS,
+            'fonts' => collect(Appearance::FONTS)->map(fn ($f, $k) => ['key' => $k, 'label' => $f['label'], 'sans' => $f['sans'], 'display' => $f['display']])->values(),
             'timezones' => DateTimeZone::listIdentifiers(),
         ]);
     }
@@ -55,7 +60,20 @@ class SettingsController extends Controller
             'allow_registration' => ['required', 'boolean'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
             'remove_logo' => ['nullable', 'boolean'],
+            'accent_color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/', function ($attr, $value, $fail) {
+                if (Appearance::luminance($value) > 0.5) {
+                    $fail('This color is too light for white button text. Pick a darker one.');
+                }
+            }],
+            'font_style' => ['sometimes', 'required', Rule::in(array_keys(Appearance::FONTS))],
         ]);
+
+        if (isset($data['accent_color'])) {
+            Settings::set('accent_color', strtolower($data['accent_color']) === Appearance::DEFAULT_ACCENT ? null : strtolower($data['accent_color']));
+        }
+        if (isset($data['font_style'])) {
+            Settings::set('font_style', $data['font_style'] === 'default' ? null : $data['font_style']);
+        }
 
         Settings::set('app_name', $data['app_name']);
         Settings::set('timezone', $data['timezone']);

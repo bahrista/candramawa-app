@@ -6,6 +6,7 @@
     <title inertia>{{ config('app.name') }}</title>
     <script>try{if(localStorage.getItem('candra.sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>{!! \App\Support\Appearance::css() !!}</style>
     @inertiaHead
 </head>
 <body class="bg-mist text-ink antialiased">

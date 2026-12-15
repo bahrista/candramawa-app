@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\Appearance;
 use App\Support\Media;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,6 +45,25 @@ class SettingsTest extends TestCase
         $this->assertSame('UTC', config('app.timezone')); // storage stays UTC
         $this->post('/settings/general', ['app_name' => 'x', 'timezone' => 'Mars/Base', 'allow_registration' => true])
             ->assertSessionHasErrors('timezone');
+    }
+
+    public function test_accent_color_and_font_style_are_saved_and_rendered(): void
+    {
+        $base = ['app_name' => 'X', 'timezone' => 'Asia/Jakarta', 'allow_registration' => true];
+        $this->actingAs($this->admin())->post('/settings/general', $base + ['accent_color' => '#be123c', 'font_style' => 'poppins'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('#be123c', Appearance::accent());
+        $this->get('/settings/general')->assertOk()
+            ->assertSee('--color-indigo-600:#be123c', false)
+            ->assertSee("--font-sans:'Poppins'", false);
+
+        $this->post('/settings/general', $base + ['accent_color' => '#ffff99', 'font_style' => 'poppins'])->assertSessionHasErrors('accent_color');
+        $this->post('/settings/general', $base + ['accent_color' => 'red', 'font_style' => 'poppins'])->assertSessionHasErrors('accent_color');
+        $this->post('/settings/general', $base + ['accent_color' => '#111111', 'font_style' => 'comic'])->assertSessionHasErrors('font_style');
+
+        $this->post('/settings/general', $base + ['accent_color' => '#111111', 'font_style' => 'default'])->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('--color-indigo-600', Appearance::css());
     }
 
     public function test_registration_can_be_switched_off(): void
