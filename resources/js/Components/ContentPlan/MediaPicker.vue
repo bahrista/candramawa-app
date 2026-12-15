@@ -9,8 +9,13 @@ const props = defineProps({
     multiple: Boolean,
     max: { type: Number, default: 1 }, // how many values may still be added
     maxMb: { type: Number, default: 2 },
+    // 'url': results are stored paths/links (content media). 'file': the caller wants File objects (logo, avatar, photos)
+    // that it uploads itself; there the Upload tab only chooses a file and Drive links are not offered.
+    mode: { type: String, default: 'url' },
 });
-const emit = defineEmits(['close', 'pick']);
+const emit = defineEmits(['close', 'pick', 'files']);
+const fileMode = computed(() => props.mode === 'file');
+const tabs = computed(() => [['upload', 'Upload photo'], ['library', 'Media library'], ...(fileMode.value ? [] : [['drive', 'Google Drive link']])]);
 
 const tab = ref('upload');
 const drive = ref('');
@@ -58,7 +63,22 @@ function choose(it) {
     else if (props.multiple && props.max > 1) selected.value = [...selected.value, it.url].slice(0, props.max);
     else selected.value = [it.url];
 }
-const useSelected = () => selected.value.length && emit('pick', selected.value);
+async function useSelected() {
+    if (!selected.value.length) return;
+    if (!fileMode.value) return emit('pick', selected.value);
+    // File mode: fetch the chosen library photos so the caller can upload them like a normal file.
+    busy.value = true;
+    try {
+        const files = await Promise.all(selected.value.map(async (url) => {
+            const blob = await (await fetch(url, { credentials: 'same-origin' })).blob();
+            return new File([blob], url.split('/').pop(), { type: blob.type });
+        }));
+        emit('files', files);
+    } catch {
+        error.value = 'The photo could not be loaded.';
+    }
+    busy.value = false;
+}
 
 async function remove(it) {
     const res = await fetch(`/content-media/${it.id}`, { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() } });
@@ -86,6 +106,7 @@ async function onFiles(e) {
     const files = [...e.target.files].slice(0, props.max);
     e.target.value = '';
     if (!files.length) return;
+    if (fileMode.value) return emit('files', files);
     busy.value = true;
     error.value = '';
     const urls = [];
@@ -126,7 +147,7 @@ function useDrive() {
                 <button type="button" class="mb-3 rounded px-2 text-2xl leading-none text-slate-500 hover:text-slate-900" aria-label="Close" @click="emit('close')">×</button>
             </div>
             <div class="flex gap-1 border-b border-slate-200 px-5" role="tablist">
-                <button v-for="t in [['upload', 'Upload photo'], ['library', 'Media library'], ['drive', 'Google Drive link']]" :key="t[0]" type="button" role="tab" :aria-selected="tab === t[0]" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === t[0] ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'" @click="setTab(t[0])">{{ t[1] }}</button>
+                <button v-for="t in tabs" :key="t[0]" type="button" role="tab" :aria-selected="tab === t[0]" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === t[0] ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'" @click="setTab(t[0])">{{ t[1] }}</button>
             </div>
             <div class="min-h-[240px] space-y-3 overflow-auto px-5 py-4">
                 <p v-if="error" role="alert" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
@@ -137,12 +158,12 @@ function useDrive() {
                         Select {{ multiple && max > 1 ? 'files' : 'file' }}
                         <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :multiple="multiple && max > 1" @change="onFiles" />
                     </label>
-                    <p class="text-xs text-slate-500">JPG, PNG or WebP, up to {{ maxMb }} MB each. For video, use a Google Drive link.</p>
+                    <p class="text-xs text-slate-500">JPG, PNG or WebP, up to {{ maxMb }} MB each.<template v-if="!fileMode"> For video, use a Google Drive link.</template></p>
                     <p v-if="busy" role="status" class="text-sm font-medium text-slate-700">Uploading…</p>
                 </div>
 
                 <div v-else-if="tab === 'library'">
-                    <p v-if="loaded && !items.length" class="py-10 text-center text-sm text-slate-500">No photos yet. Upload one in the Upload photo tab.</p>
+                    <p v-if="loaded && !items.length" class="py-10 text-center text-sm text-slate-500">No photos yet. Photos you upload as content media appear here.</p>
                     <ul v-if="items.length" class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                         <li v-for="it in items" :key="it.id" class="group relative">
                             <button type="button" class="relative block aspect-square w-full overflow-hidden rounded-lg border-2 bg-slate-100" :class="isSelected(it) ? 'border-indigo-600 ring-2 ring-indigo-300' : 'border-slate-200 hover:border-slate-400'" :aria-pressed="isSelected(it)" :title="it.name" @click="choose(it)">

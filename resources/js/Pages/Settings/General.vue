@@ -1,6 +1,8 @@
 <script setup>
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import SettingsLayout from '../../Layouts/SettingsLayout.vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import MediaPicker from '../../Components/ContentPlan/MediaPicker.vue';
 import TextField from '../../Components/TextField.vue';
 
 const props = defineProps({ settings: Object, timezones: Array, accent_presets: Array, fonts: Array });
@@ -14,6 +16,17 @@ const form = useForm({
     accent_color: props.settings.accent_color,
     font_style: props.settings.font_style,
 });
+const picking = ref(false);
+const preview = ref(null);
+const shownLogo = computed(() => preview.value ?? (form.remove_logo ? null : logoUrl));
+onBeforeUnmount(() => preview.value && URL.revokeObjectURL(preview.value));
+const onFiles = ([file]) => {
+    preview.value && URL.revokeObjectURL(preview.value);
+    form.logo = file;
+    form.remove_logo = false;
+    preview.value = URL.createObjectURL(file);
+    picking.value = false;
+};
 const submit = () => form.post('/settings/general', { forceFormData: true, preserveScroll: true });
 </script>
 
@@ -31,12 +44,13 @@ const submit = () => form.post('/settings/general', { forceFormData: true, prese
             </label>
             <div>
                 <span class="mb-1 block text-sm font-medium text-slate-700">Logo</span>
-                <img v-if="logoUrl && !form.remove_logo" :src="logoUrl" alt="Logo" class="mb-2 h-12 w-auto" />
-                <input type="file" accept="image/png,image/jpeg,image/webp" class="text-sm" @change="form.logo = $event.target.files[0]" />
-                <span class="mt-1 block text-xs text-slate-500">PNG, JPG or WebP, max 1 MB.</span>
-                <label v-if="logoUrl" class="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                    <input v-model="form.remove_logo" type="checkbox" class="rounded border-slate-300" /> Remove current logo
-                </label>
+                <img v-if="shownLogo" :src="shownLogo" alt="Logo" class="mb-2 h-12 w-auto" />
+                <div class="flex items-center gap-3">
+                    <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" @click="picking = true">{{ shownLogo ? 'Change logo' : 'Choose logo' }}</button>
+                    <button v-if="shownLogo" type="button" class="text-sm text-red-600 hover:underline" @click="form.logo = null; form.remove_logo = true; preview = null">Remove</button>
+                </div>
+                <span class="mt-1 block text-xs text-slate-500">PNG, JPG or WebP, max 1 MB. Saved when you press Save.</span>
+                <MediaPicker :open="picking" mode="file" :max-mb="1" @close="picking = false" @files="onFiles" />
                 <span v-if="form.errors.logo" class="mt-1 block text-xs text-red-600">{{ form.errors.logo }}</span>
             </div>
             <div>

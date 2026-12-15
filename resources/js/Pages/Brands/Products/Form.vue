@@ -1,4 +1,5 @@
 <script setup>
+import MediaPicker from '../../../Components/ContentPlan/MediaPicker.vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '../../../Layouts/AppLayout.vue';
@@ -26,15 +27,14 @@ const form = useForm({
 const submit = () => form.post(props.item ? `/brands/${props.brand.id}/products/${props.item.id}` : `/brands/${props.brand.id}/products`);
 
 // the photo: a new file is previewed at once; the old one can be removed
-const fileInput = ref(null);
+const picking = ref(false);
 const preview = ref(null);
 const shownPhoto = computed(() => preview.value ?? (form.remove_photo ? null : props.item?.photo_url ?? null));
 const revoke = () => preview.value && URL.revokeObjectURL(preview.value);
 onBeforeUnmount(revoke);
-const pick = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+const pick = ([file]) => {
     revoke();
+    picking.value = false;
     form.photo = file;
     form.remove_photo = false;
     preview.value = URL.createObjectURL(file);
@@ -44,7 +44,6 @@ const clearPhoto = () => {
     preview.value = null;
     form.photo = null;
     form.remove_photo = true;
-    if (fileInput.value) fileInput.value.value = '';
 };
 const destroy = () => {
     if (window.confirm(`Delete "${props.item.name}"? Content briefs that reference it will show "Removed entry".`)) router.delete(`/brands/${props.brand.id}/products/${props.item.id}`);
@@ -75,13 +74,13 @@ const destroy = () => {
                     </div>
                     <div class="space-y-2">
                         <div class="flex gap-2">
-                            <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" @click="fileInput.click()">{{ shownPhoto ? 'Change photo' : 'Upload photo' }}</button>
+                            <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" @click="picking = true">{{ shownPhoto ? 'Change photo' : 'Upload photo' }}</button>
                             <button v-if="shownPhoto" type="button" class="rounded-md px-3 py-1.5 text-sm text-red-600 hover:bg-red-50" @click="clearPhoto">Remove</button>
                         </div>
                         <p class="text-xs text-slate-500">JPG, PNG or WebP. Max 2 MB.</p>
                         <p v-if="form.errors.photo" class="text-xs text-red-600">{{ form.errors.photo }}</p>
                     </div>
-                    <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="pick" />
+                    <MediaPicker :open="picking" mode="file" :max-mb="2" @close="picking = false" @files="pick" />
                 </div>
             </div>
             <RichEditor v-model="form.description" label="Description" :max-chars="5000" min-height="10rem" placeholder="What is it, and who is it for?" :error="form.errors.description" />
