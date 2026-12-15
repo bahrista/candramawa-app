@@ -17,11 +17,66 @@ const drive = ref('');
 const busy = ref(false);
 const error = ref('');
 
+// Media Library: the person's earlier uploads.
+const items = ref([]);
+const next = ref(1);
+const loading = ref(false);
+const loaded = ref(false);
+const selected = ref([]);
+const confirmId = ref(null);
+
+async function loadLibrary(reset = false) {
+    if (loading.value) return;
+    if (reset) {
+        items.value = [];
+        next.value = 1;
+        loaded.value = false;
+    }
+    if (!next.value) return;
+    loading.value = true;
+    try {
+        const res = await fetch(`/content-media?page=${next.value}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        items.value.push(...data.items);
+        next.value = data.next;
+    } catch {
+        error.value = 'The library could not be loaded.';
+    }
+    loading.value = false;
+    loaded.value = true;
+}
+
+function setTab(t) {
+    tab.value = t;
+    error.value = '';
+    if (t === 'library' && !loaded.value) loadLibrary(true);
+}
+
+const isSelected = (it) => selected.value.includes(it.url);
+function choose(it) {
+    if (isSelected(it)) selected.value = selected.value.filter((u) => u !== it.url);
+    else if (props.multiple && props.max > 1) selected.value = [...selected.value, it.url].slice(0, props.max);
+    else selected.value = [it.url];
+}
+const useSelected = () => selected.value.length && emit('pick', selected.value);
+
+async function remove(it) {
+    const res = await fetch(`/content-media/${it.id}`, { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() } });
+    const data = await res.json().catch(() => ({}));
+    confirmId.value = null;
+    if (!res.ok) return (error.value = data.message ?? 'The photo could not be deleted.');
+    items.value = items.value.filter((i) => i.id !== it.id);
+    selected.value = selected.value.filter((u) => u !== it.url);
+}
+
 watch(() => props.open, (v) => {
     if (v) {
         tab.value = 'upload';
         drive.value = '';
         error.value = '';
+        selected.value = [];
+        confirmId.value = null;
+        loaded.value = false;
     }
 });
 
@@ -71,7 +126,7 @@ function useDrive() {
                 <button type="button" class="mb-3 rounded px-2 text-2xl leading-none text-slate-500 hover:text-slate-900" aria-label="Close" @click="emit('close')">×</button>
             </div>
             <div class="flex gap-1 border-b border-slate-200 px-5" role="tablist">
-                <button v-for="t in [['upload', 'Upload photo'], ['drive', 'Google Drive link']]" :key="t[0]" type="button" role="tab" :aria-selected="tab === t[0]" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === t[0] ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'" @click="tab = t[0]; error = ''">{{ t[1] }}</button>
+                <button v-for="t in [['upload', 'Upload photo'], ['library', 'Media library'], ['drive', 'Google Drive link']]" :key="t[0]" type="button" role="tab" :aria-selected="tab === t[0]" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === t[0] ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'" @click="setTab(t[0])">{{ t[1] }}</button>
             </div>
             <div class="min-h-[240px] space-y-3 overflow-auto px-5 py-4">
                 <p v-if="error" role="alert" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>
@@ -84,6 +139,33 @@ function useDrive() {
                     </label>
                     <p class="text-xs text-slate-500">JPG, PNG or WebP, up to {{ maxMb }} MB each. For video, use a Google Drive link.</p>
                     <p v-if="busy" role="status" class="text-sm font-medium text-slate-700">Uploading…</p>
+                </div>
+
+                <div v-else-if="tab === 'library'">
+                    <p v-if="loaded && !items.length" class="py-10 text-center text-sm text-slate-500">No photos yet. Upload one in the Upload photo tab.</p>
+                    <ul v-if="items.length" class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                        <li v-for="it in items" :key="it.id" class="group relative">
+                            <button type="button" class="relative block aspect-square w-full overflow-hidden rounded-lg border-2 bg-slate-100" :class="isSelected(it) ? 'border-indigo-600 ring-2 ring-indigo-300' : 'border-slate-200 hover:border-slate-400'" :aria-pressed="isSelected(it)" :title="it.name" @click="choose(it)">
+                                <img :src="it.url" alt="" class="size-full object-cover" loading="lazy" />
+                                <span v-if="isSelected(it)" class="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-indigo-600 text-[11px] text-white">✓</span>
+                            </button>
+                            <button type="button" class="absolute bottom-1.5 left-1.5 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-red-600 shadow hover:bg-red-50" @click.stop="confirmId = it.id">Delete</button>
+                            <div v-if="confirmId === it.id" class="absolute inset-0 grid place-items-center rounded-lg bg-white/95 p-2 text-center" role="alertdialog">
+                                <div class="space-y-2">
+                                    <p class="text-xs font-semibold">Delete this photo?</p>
+                                    <div class="flex justify-center gap-1.5">
+                                        <button type="button" class="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white" @click="remove(it)">Delete</button>
+                                        <button type="button" class="rounded-md border border-slate-300 px-2.5 py-1 text-xs" @click="confirmId = null">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    <p v-if="loading" role="status" class="py-4 text-center text-sm text-slate-500">Loading…</p>
+                    <div v-if="next && !loading" class="mt-3 text-center"><button type="button" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50" @click="loadLibrary()">Load more</button></div>
+                    <div v-if="items.length" class="mt-4">
+                        <button type="button" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50" :disabled="!selected.length" @click="useSelected">Use selected{{ selected.length > 1 ? ` (${selected.length})` : '' }}</button>
+                    </div>
                 </div>
 
                 <div v-else class="space-y-3">

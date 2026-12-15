@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ContentPlan;
 use App\Models\User;
 use App\Rules\MediaLink;
 use App\Support\Media;
@@ -51,5 +52,30 @@ class ContentMediaUploadTest extends TestCase
         $this->assertFalse($ok('/content-media/'.str_repeat('b', 40).'.jpg')); // not stored
         $this->assertFalse($ok('/content-media/../../.env'));
         $this->assertFalse($ok('https://example.com/a.jpg'));
+    }
+
+    public function test_the_library_lists_only_my_photos_and_delete_checks_use(): void
+    {
+        Storage::fake(Media::DISK);
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+
+        $mine = $this->actingAs($me)->postJson('/content-media', ['image' => UploadedFile::fake()->image('a.png')])->json('url');
+        $this->actingAs($other)->postJson('/content-media', ['image' => UploadedFile::fake()->image('b.png')])->assertOk();
+
+        $list = $this->actingAs($me)->getJson('/content-media')->assertOk();
+        $this->assertSame([$mine], collect($list->json('items'))->pluck('url')->all());
+
+        $file = $me->mediaFiles()->first();
+        $this->actingAs($other)->deleteJson("/content-media/{$file->id}")->assertNotFound();
+
+        $plan = ContentPlan::factory()->create();
+        $plan->posts()->create(['content_type' => 'instagram_post', 'media_links' => [$mine]]);
+        $this->actingAs($me)->deleteJson("/content-media/{$file->id}")->assertUnprocessable();
+
+        $plan->posts()->delete();
+        $this->actingAs($me)->deleteJson("/content-media/{$file->id}")->assertOk();
+        $this->assertFalse(Media::disk()->exists('content-media/'.$file->name));
+        $this->assertDatabaseMissing('media_files', ['id' => $file->id]);
     }
 }

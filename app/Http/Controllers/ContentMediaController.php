@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MediaFile;
 use App\Support\Media;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,8 +27,34 @@ class ContentMediaController extends Controller
         $extension = $file->guessExtension() === 'jpeg' ? 'jpg' : $file->guessExtension();
         $name = Str::random(40).'.'.$extension;
         $file->storeAs('content-media', $name, Media::DISK);
+        $request->user()->mediaFiles()->create(['name' => $name, 'original_name' => Str::limit($file->getClientOriginalName(), 180, ''), 'size' => $file->getSize()]);
 
         return response()->json(['url' => '/content-media/'.$name]);
+    }
+
+    /** The signed-in person's own uploads, newest first (the Media Library tab). */
+    public function index(Request $request): JsonResponse
+    {
+        $page = $request->user()->mediaFiles()->latest('id')->simplePaginate(24);
+
+        return response()->json([
+            'items' => $page->getCollection()->map(fn (MediaFile $f) => ['id' => $f->id, 'url' => $f->url(), 'name' => $f->original_name, 'size' => $f->size])->values(),
+            'next' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
+        ]);
+    }
+
+    public function destroy(Request $request, MediaFile $mediaFile): JsonResponse
+    {
+        abort_unless($mediaFile->user_id === $request->user()->id, 404);
+
+        if ($mediaFile->inUse()) {
+            return response()->json(['message' => 'This photo is still used in a content plan. Remove it there first.'], 422);
+        }
+
+        Media::disk()->delete('content-media/'.$mediaFile->name);
+        $mediaFile->delete();
+
+        return response()->json(['ok' => true]);
     }
 
     public function show(string $name): StreamedResponse

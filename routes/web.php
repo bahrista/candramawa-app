@@ -60,6 +60,8 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     // Pictures inside the text editor
     Route::post('/editor-images', [EditorImageController::class, 'store'])->middleware('throttle:30,1')->name('editor-images.store');
     Route::post('/content-media', [ContentMediaController::class, 'store'])->middleware('throttle:30,1')->name('content-media.store');
+    Route::get('/content-media', [ContentMediaController::class, 'index'])->name('content-media.index');
+    Route::delete('/content-media/{mediaFile}', [ContentMediaController::class, 'destroy'])->whereNumber('mediaFile')->name('content-media.destroy');
     Route::get('/content-media/{name}', [ContentMediaController::class, 'show'])->name('content-media.show');
     Route::get('/editor-images/{name}', [EditorImageController::class, 'show'])->name('editor-images.show');
 
