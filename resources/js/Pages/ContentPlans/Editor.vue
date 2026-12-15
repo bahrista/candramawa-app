@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import StatusBadge from '../../Components/StatusBadge.vue';
+import ApprovalView from '../../Components/ContentPlan/ApprovalView.vue';
 import BriefTab from '../../Components/ContentPlan/BriefTab.vue';
 import PostDetailTab from '../../Components/ContentPlan/PostDetailTab.vue';
 import PreviewPane from '../../Components/ContentPlan/PreviewPane.vue';
@@ -24,6 +25,9 @@ const props = defineProps({
     deadlineHours: Number,
 });
 
+const page = usePage();
+// The approval link gets its own, simpler page: preview and decisions only.
+const approvalMode = computed(() => props.view === 'approval' && !!props.plan);
 const flat = computed(() => flattenTypes(props.contentTypes));
 
 // ---- form state -------------------------------------------------------------------------
@@ -288,15 +292,28 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
             </div>
         </div>
 
-        <div v-if="banner" class="mb-4 border-l-4 border-indigo-500 bg-white px-4 py-3 text-sm shadow-sm">{{ banner }}</div>
+        <ApprovalView
+            v-if="approvalMode"
+            v-model:active-type="activeType"
+            :plan="{ ...plan, title: form.title }"
+            :brand="brand"
+            :types="selectedTypes"
+            :posts="form.posts"
+            :abilities="abilities"
+            :publish-at="form.publish_at"
+            :publisher="plan.assignees.publisher_id"
+            :errors="page.props.errors ?? {}"
+        />
 
-        <div v-if="errorKeys.length" id="error-summary" class="mb-4 border-l-4 border-red-500 bg-white px-4 py-3 text-sm shadow-sm" role="alert">
+        <div v-if="banner && !approvalMode" class="mb-4 border-l-4 border-indigo-500 bg-white px-4 py-3 text-sm shadow-sm">{{ banner }}</div>
+
+        <div v-if="errorKeys.length && !approvalMode" id="error-summary" class="mb-4 border-l-4 border-red-500 bg-white px-4 py-3 text-sm shadow-sm" role="alert">
             <b>Please fix {{ errorKeys.length }} {{ errorKeys.length === 1 ? 'field' : 'fields' }} before continuing.</b>
             <span v-if="briefErrors.length" class="ml-1">{{ briefErrors.length }} in The brief.</span>
             <span v-if="postErrors.length" class="ml-1">{{ postErrors.length }} in Post detail.</span>
         </div>
 
-        <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div v-if="!approvalMode" class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
             <!-- Column 1: tabs -->
             <section class="min-w-0">
                 <div role="tablist" class="mb-4 flex flex-wrap gap-1 border-b border-[#dcdcde]">
@@ -340,7 +357,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
         </div>
 
         <!-- Actions -->
-        <div class="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#dcdcde] bg-white/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
+        <div v-if="!approvalMode" class="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#dcdcde] bg-white/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
             <Link href="/content-plans" class="hidden text-sm text-slate-600 hover:underline sm:inline">← All Content</Link>
             <button v-if="abilities.canDelete" type="button" class="text-sm text-red-600 hover:underline" @click="destroy">Delete draft</button>
             <span v-if="form.isDirty" class="text-xs text-amber-700">Unsaved changes</span>

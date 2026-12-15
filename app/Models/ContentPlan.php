@@ -26,6 +26,9 @@ class ContentPlan extends Model
 
     public const ACTIONS = ['save', 'production', 'review', 'revise'];
 
+    /** Standalone approval-view actions (own routes, not part of the form). */
+    public const REVIEW_ACTIONS = ['approve', 'request_revision'];
+
     public const DEADLINE_AUTO = 'auto';
 
     public const DEADLINE_MANUAL = 'manual';
@@ -39,6 +42,7 @@ class ContentPlan extends Model
             'brief_references' => 'array',
             'production_started_at' => 'datetime',
             'review_submitted_at' => 'datetime',
+            'approved_at' => 'datetime',
         ];
     }
 
@@ -70,6 +74,16 @@ class ContentPlan extends Model
     public function publisher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'publisher_id');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(ContentPlanRevision::class)->latest('created_at')->latest('id');
     }
 
     public function posts(): HasMany
@@ -144,6 +158,13 @@ class ContentPlan extends Model
         return ContentTypes::order($this->posts->pluck('content_type')->all());
     }
 
+    public function approve(User $user): void
+    {
+        $this->status = ContentStatus::Approved;
+        $this->approved_at = now();
+        $this->approved_by = $user->id;
+    }
+
     /** Moves the plan along the workflow. 'save' leaves the status alone. */
     public function applyAction(string $action): void
     {
@@ -160,6 +181,8 @@ class ContentPlan extends Model
             case 'revise':
                 $this->status = ContentStatus::InProduction;
                 $this->review_submitted_at = null;
+                $this->approved_at = null;
+                $this->approved_by = null;
                 break;
         }
     }

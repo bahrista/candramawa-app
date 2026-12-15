@@ -8,6 +8,7 @@ import CommandPalette from '../Components/CommandPalette.vue';
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const flash = computed(() => page.props.flash?.success);
+const flashError = computed(() => page.props.flash?.error);
 const locked = computed(() => user.value?.must_change_password);
 
 const drawer = ref(false);
@@ -176,6 +177,7 @@ onBeforeUnmount(() => {
             <main id="content" class="shell-content">
                 <div class="page">
                     <div v-if="flash" class="rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #2e7d32">{{ flash }}</div>
+                    <div v-if="flashError" class="rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #c62828" role="alert">{{ flashError }}</div>
                     <slot />
                 </div>
             </main>

@@ -94,6 +94,8 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::post('/', [ContentPlanController::class, 'store'])->name('store');
         Route::get('/{contentPlan}', [ContentPlanController::class, 'show'])->name('show');
         Route::put('/{contentPlan}', [ContentPlanController::class, 'update'])->name('update');
+        Route::post('/{contentPlan}/approve', [ContentPlanController::class, 'approve'])->name('approve');
+        Route::post('/{contentPlan}/revision', [ContentPlanController::class, 'requestRevision'])->name('revision');
         Route::delete('/{contentPlan}', [ContentPlanController::class, 'destroy'])->name('destroy');
     });
 

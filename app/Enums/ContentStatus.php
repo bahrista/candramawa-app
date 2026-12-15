@@ -7,6 +7,7 @@ enum ContentStatus: string
     case Draft = 'draft';
     case InProduction = 'in_production';
     case InReview = 'in_review';
+    case Approved = 'approved';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum ContentStatus: string
             self::Draft => 'Draft',
             self::InProduction => 'In Production',
             self::InReview => 'In Review',
+            self::Approved => 'Approved',
         };
     }
 }

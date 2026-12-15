@@ -10,6 +10,7 @@ use App\Models\BrandKnowledgeItem;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
 use App\Models\User;
+use App\Support\ActivityLog;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
 use App\Support\Present;
@@ -121,6 +122,63 @@ class ContentPlanController extends Controller
         return $action === 'save'
             ? redirect()->route('content-plans.show', $contentPlan)->with('success', 'Changes saved.')
             : redirect()->route('content-plans.index')->with('success', $this->submitted($action));
+    }
+
+    /** Approval view: the reviewer accepts the plan as it is. */
+    public function approve(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('approve', $contentPlan);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('approve', $fresh)) {
+                return false; // already decided by someone else
+            }
+
+            $fresh->approve($request->user());
+            $fresh->save();
+
+            return true;
+        });
+
+        return redirect()
+            ->route('content-plans.show', ['contentPlan' => $contentPlan, 'view' => 'approval'])
+            ->with($outcome ? 'success' : 'error', $outcome ? 'Plan approved.' : 'This plan is no longer waiting for approval.');
+    }
+
+    /** Approval view: send the plan back to production with a comment saying what to change. */
+    public function requestRevision(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('perform', [$contentPlan, 'revise']);
+
+        $data = $request->validate([
+            'comment' => ['required', 'string', 'max:2000'],
+        ], [
+            'comment.required' => 'Tell the team what needs to change.',
+        ]);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan, $data) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('perform', [$fresh, 'revise'])) {
+                return false;
+            }
+
+            $fresh->revisions()->create(['user_id' => $request->user()->id, 'comment' => trim($data['comment'])]);
+            $fresh->applyAction('revise');
+            $fresh->save();
+
+            return true;
+        });
+
+        if ($outcome) {
+            ActivityLog::record('content_plan.revision', "Requested a revision on plan “{$contentPlan->title}”", $contentPlan);
+        }
+
+        return redirect()
+            ->route('content-plans.show', ['contentPlan' => $contentPlan, 'view' => 'approval'])
+            ->with($outcome ? 'success' : 'error', $outcome ? 'Sent back to production with your comment.' : 'This plan can no longer be sent back.');
     }
 
     public function destroy(ContentPlan $contentPlan): RedirectResponse
@@ -283,6 +341,8 @@ class ContentPlanController extends Controller
                 'editPosts' => $user->can('editPosts', $plan),
                 'actions' => array_values(array_filter(ContentPlan::ACTIONS, fn ($a) => $user->can('perform', [$plan, $a]))),
                 'canDelete' => $user->can('delete', $plan),
+                'canApprove' => $user->can('approve', $plan),
+                'canRequestRevision' => $user->can('perform', [$plan, 'revise']),
             ];
 
         return [
@@ -327,7 +387,7 @@ class ContentPlanController extends Controller
     /** @return array<string, mixed> */
     private function present(ContentPlan $plan): array
     {
-        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher');
+        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'revisions.user');
 
         $posts = [];
         foreach ($plan->posts as $post) {
@@ -365,6 +425,14 @@ class ContentPlanController extends Controller
             'status_label' => $plan->status->label(),
             'production_started_label' => LocalTime::label($plan->production_started_at),
             'review_submitted_label' => LocalTime::label($plan->review_submitted_at),
+            'approved_label' => LocalTime::label($plan->approved_at),
+            'approved_by' => Present::person($plan->approvedBy),
+            'revisions' => $plan->revisions->take(10)->map(fn ($r) => [
+                'id' => $r->id,
+                'comment' => $r->comment,
+                'by' => Present::person($r->user),
+                'at_label' => LocalTime::label($r->created_at),
+            ])->values()->all(),
             'posts' => (object) $posts,
         ];
     }

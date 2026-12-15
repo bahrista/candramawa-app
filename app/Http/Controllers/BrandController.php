@@ -146,6 +146,7 @@ class BrandController extends Controller
                 'plans' => (int) $plans->sum(),
                 'in_production' => (int) ($plans[ContentStatus::InProduction->value] ?? 0),
                 'in_review' => (int) ($plans[ContentStatus::InReview->value] ?? 0),
+                'approved' => (int) ($plans[ContentStatus::Approved->value] ?? 0),
             ],
         ]);
     }

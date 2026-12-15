@@ -96,7 +96,7 @@ class ContentPlanRequest extends FormRequest
         // Once a plan has left the draft stage its brief must stay complete.
         $strict = in_array($action, ['production', 'review', 'revise'], true)
             || ($plan !== null && $plan->status !== ContentStatus::Draft);
-        $reviewStrict = $action === 'review' || $plan?->status === ContentStatus::InReview;
+        $reviewStrict = $action === 'review' || in_array($plan?->status, [ContentStatus::InReview, ContentStatus::Approved], true);
 
         $rules = [];
 

@@ -47,6 +47,14 @@ class ContentPlanPolicy
         return $plan->status === ContentStatus::Draft && $plan->isManagedBy($user);
     }
 
+    /** Approving is for the people who run the plan, and only while it waits for review. */
+    public function approve(User $user, ContentPlan $plan): bool
+    {
+        return $this->view($user, $plan)
+            && $this->manage($user, $plan)
+            && $plan->status === ContentStatus::InReview;
+    }
+
     /** May this user press this button on this plan right now? */
     public function perform(User $user, ContentPlan $plan, string $action): bool
     {
@@ -61,7 +69,7 @@ class ContentPlanPolicy
             'production' => $manages && $plan->status === ContentStatus::Draft,
             'review' => ($manages && in_array($plan->status, [ContentStatus::Draft, ContentStatus::InProduction], true))
                 || ($plan->isAssignee($user) && $plan->status === ContentStatus::InProduction),
-            'revise' => $manages && $plan->status === ContentStatus::InReview,
+            'revise' => $manages && in_array($plan->status, [ContentStatus::InReview, ContentStatus::Approved], true),
             default => false,
         };
     }
