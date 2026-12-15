@@ -229,8 +229,9 @@ class ContentPlanController extends Controller
                 if ($request->canEditPosts()) {
                     $input = $data['posts'][$key] ?? [];
                     $post->media_links = $input['media_links'] ?? [];
-                    $post->caption = $input['caption'] ?? null;
-                    $post->tags = $input['tags'] ?? [];
+                    $hasText = ContentTypes::find($key)['has_text'];
+                    $post->caption = $hasText ? ($input['caption'] ?? null) : null;
+                    $post->tags = $hasText ? ($input['tags'] ?? []) : [];
                     $post->note = $input['note'] ?? null;
                     $post->thread = ContentTypes::find($key)['thread_max'] > 0 ? ($input['thread'] ?? []) : [];
                 }

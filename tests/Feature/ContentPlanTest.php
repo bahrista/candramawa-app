@@ -421,6 +421,26 @@ class ContentPlanTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
+    public function test_flyers_and_sales_kits_keep_only_media_and_a_note(): void
+    {
+        $me = User::factory()->create();
+        $brand = $this->brandOf($me);
+
+        $this->actingAs($me)->post('/content-plans', $this->reviewPayload($brand, [
+            'content_types' => ['other_flyer', 'other_sales_kit'],
+            'posts' => [
+                'other_flyer' => ['media_links' => [self::FILE_A], 'caption' => 'Should be dropped', 'tags' => ['#nope'], 'note' => 'Print on A4'],
+                'other_sales_kit' => ['media_links' => [self::FILE_B], 'caption' => null, 'tags' => [], 'note' => null],
+            ],
+        ]))->assertSessionHasNoErrors();
+
+        $post = ContentPlan::query()->latest('id')->first()->posts->firstWhere('content_type', 'other_flyer');
+        $this->assertNull($post->caption);
+        $this->assertSame([], $post->tags);
+        $this->assertSame('Print on A4', $post->note);
+        $this->assertSame([self::FILE_A], $post->media_links);
+    }
+
     public function test_media_rules_follow_the_content_type(): void
     {
         $me = User::factory()->create();

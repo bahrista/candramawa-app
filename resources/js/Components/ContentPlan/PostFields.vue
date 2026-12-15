@@ -101,6 +101,7 @@ const move = (i, step) => {
             <p v-if="err('media_links')" class="mt-1 text-xs text-red-600">{{ err('media_links') }}</p>
         </div>
 
+        <template v-if="type.has_text">
         <div>
             <TextAreaField v-model="post.caption" label="Caption" :rows="6" :maxlength="type.caption_limit" counter :star="type.caption_required" :disabled="disabled" :error="err('caption')" :hint="type.caption_required ? '' : 'Optional for this content type.'" />
             <div v-if="post.caption.trim() || post.tags.length" class="mt-1 flex gap-4 text-sm">
@@ -109,7 +110,9 @@ const move = (i, step) => {
             </div>
         </div>
 
-        <div v-if="canThread" class="space-y-3">
+        </template>
+
+        <div v-if="canThread && type.has_text" class="space-y-3">
             <span class="block text-sm font-medium text-slate-700">Thread <span class="font-normal text-slate-400">(optional, up to {{ type.thread_max }} entries including the post above)</span></span>
             <ThreadEntry
                 v-for="(entry, i) in post.thread"
@@ -130,7 +133,7 @@ const move = (i, step) => {
             <button v-if="!disabled && post.thread.length < type.thread_max - 1" type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="addEntry">+ Add to thread</button>
         </div>
 
-        <TagInput v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />
+        <TagInput v-if="type.has_text" v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />
 
         <TextAreaField v-model="post.note" label="Note" :rows="3" maxlength="2000" placeholder="Anything the team or reviewer should know about this post." :disabled="disabled" :error="err('note')" />
     </section>

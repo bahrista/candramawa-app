@@ -92,6 +92,7 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No files added yet.</p>
             </div>
 
+            <template v-if="t.has_text">
             <!-- caption -->
             <div>
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -141,6 +142,8 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
                 </ul>
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No hashtags or accounts to tag yet.</p>
             </div>
+
+            </template>
 
             <!-- note -->
             <div class="mt-5">

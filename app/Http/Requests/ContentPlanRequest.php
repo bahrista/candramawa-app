@@ -180,6 +180,12 @@ class ContentPlanRequest extends FormRequest
 
             $rules["$p.media_links"] = $media;
             $rules["$p.media_links.*"] = ['string', 'max:500', new GoogleDriveUrl];
+            if (! $type['has_text']) {
+                // no caption or tags for this type: anything sent is ignored when saving
+                $rules["$p.note"] = ['nullable', 'string', 'max:2000'];
+
+                continue;
+            }
             $rules["$p.caption"] = [
                 $reviewStrict && $type['caption_required'] ? 'required' : 'nullable',
                 'string',
