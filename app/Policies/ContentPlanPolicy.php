@@ -32,11 +32,15 @@ class ContentPlanPolicy
 
     public function editBrief(User $user, ContentPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $plan->status !== ContentStatus::Published && $this->manage($user, $plan);
     }
 
     public function editPosts(User $user, ContentPlan $plan): bool
     {
+        if ($plan->status === ContentStatus::Published) {
+            return false; // live content is not edited; undo the Published mark first
+        }
+
         return $this->manage($user, $plan)
             || ($plan->isAssignee($user) && $plan->status === ContentStatus::InProduction);
     }
@@ -45,6 +49,37 @@ class ContentPlanPolicy
     public function delete(User $user, ContentPlan $plan): bool
     {
         return $plan->status === ContentStatus::Draft && $plan->isManagedBy($user);
+    }
+
+    /** Approving is for the people who run the plan, and only while it waits for review. */
+    public function approve(User $user, ContentPlan $plan): bool
+    {
+        return $this->view($user, $plan)
+            && $this->manage($user, $plan)
+            && $plan->status === ContentStatus::InReview;
+    }
+
+    /** Marking as Published (and undoing it) is the job of the plan's own Publisher; a Superadmin can step in. */
+    public function publish(User $user, ContentPlan $plan): bool
+    {
+        return $plan->status === ContentStatus::Approved && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
+    }
+
+    public function unpublish(User $user, ContentPlan $plan): bool
+    {
+        return $plan->status === ContentStatus::Published && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
+    }
+
+    /** The publisher adds the links to the live posts once the plan is approved (and keeps them after Published). */
+    public function publishLinks(User $user, ContentPlan $plan): bool
+    {
+        return in_array($plan->status, [ContentStatus::Approved, ContentStatus::Published], true)
+            && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
+    }
+
+    private function publisherOrAdmin(User $user, ContentPlan $plan): bool
+    {
+        return $user->isSuperadmin() || $plan->publisher_id === $user->id;
     }
 
     /** May this user press this button on this plan right now? */
@@ -61,7 +96,7 @@ class ContentPlanPolicy
             'production' => $manages && $plan->status === ContentStatus::Draft,
             'review' => ($manages && in_array($plan->status, [ContentStatus::Draft, ContentStatus::InProduction], true))
                 || ($plan->isAssignee($user) && $plan->status === ContentStatus::InProduction),
-            'revise' => $manages && $plan->status === ContentStatus::InReview,
+            'revise' => $manages && in_array($plan->status, [ContentStatus::InReview, ContentStatus::Approved], true),
             default => false,
         };
     }

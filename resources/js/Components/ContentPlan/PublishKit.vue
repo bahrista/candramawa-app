@@ -1,10 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import CopyButton from '../CopyButton.vue';
 import StatusBadge from '../StatusBadge.vue';
 import DriveMedia from './DriveMedia.vue';
 import TypeIcon from './TypeIcon.vue';
-import { captionWithTags, tagsText } from '../../lib/captions';
+import { captionWithTags, hashtagsOf, tagsText } from '../../lib/captions';
 import { parseDriveLink } from '../../lib/drive';
 import { isBlank } from '../../lib/forms';
 
@@ -15,11 +16,31 @@ const props = defineProps({
     types: { type: Array, default: () => [] }, // chosen content types (registry entries)
     posts: { type: Object, default: () => ({}) },
     publisher: { type: Object, default: null },
+    canEditLinks: { type: Boolean, default: false },
 });
+
+// Link to the live post per content type (filled in by the publisher after posting).
+const urlOf = (key) => props.posts[key]?.published_url ?? props.plan.posts?.[key]?.published_url ?? '';
+const links = reactive(Object.fromEntries(props.types.map((t) => [t.key, urlOf(t.key)])));
+const linkErrors = reactive({});
+const saving = ref(false);
+const savingLinks = saving;
+function saveLinks() {
+    saving.value = true;
+    router.put(`/content-plans/${props.plan.id}/published-links`, { links: { ...links } }, {
+        preserveScroll: true,
+        onError: (errs) => Object.assign(linkErrors, errs),
+        onSuccess: () => Object.keys(linkErrors).forEach((k) => delete linkErrors[k]),
+        onFinish: () => (saving.value = false),
+    });
+}
 
 const filesOf = (key) => (props.posts[key]?.media_links ?? []).filter((m) => !isBlank(m)).map((url) => ({ url, link: parseDriveLink(url) }));
 
 const hasCaption = (key) => !isBlank(props.posts[key]?.caption) || (props.posts[key]?.tags ?? []).length > 0;
+const tagsOf = (key) => props.posts[key]?.tags ?? [];
+const threadOf = (key) => (props.posts[key]?.thread ?? []).filter((e) => !isBlank(e.caption) || (e.media_links ?? []).some((m) => !isBlank(m)));
+const entryFiles = (e) => (e.media_links ?? []).filter((m) => !isBlank(m)).map((url) => ({ url, link: parseDriveLink(url) }));
 const captionLength = (key) => (props.posts[key]?.caption ?? '').length;
 
 // Opens every downloadable file. Browsers may allow only the first window: they then offer to allow pop-ups.
@@ -89,25 +110,82 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No files added yet.</p>
             </div>
 
+            <template v-if="t.has_text">
             <!-- caption -->
             <div>
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-sm font-medium text-slate-700">Caption <span v-if="captionLength(t.key)" class="font-normal text-slate-400">({{ captionLength(t.key) }}/{{ t.caption_limit }})</span></span>
-                    <div v-if="hasCaption(t.key)" class="flex gap-2">
-                        <CopyButton :text="() => captionWithTags(posts[t.key])" label="Copy caption" />
-                        <CopyButton v-if="(posts[t.key].tags ?? []).length" :text="() => tagsText(posts[t.key])" label="Copy tags" />
-                    </div>
+                    <CopyButton v-if="hasCaption(t.key)" :text="() => captionWithTags(posts[t.key])" label="Copy caption" />
                 </div>
-                <div v-if="hasCaption(t.key)" class="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
-                    <p v-if="!isBlank(posts[t.key].caption)" class="whitespace-pre-wrap break-words">{{ posts[t.key].caption }}</p>
-                    <ul v-if="(posts[t.key].tags ?? []).length" class="mt-2 flex flex-wrap gap-1.5">
-                        <li v-for="tag in posts[t.key].tags" :key="tag" class="rounded-full px-2 py-0.5 text-xs" :class="tag.startsWith('@') ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700'">{{ tag }}</li>
-                    </ul>
+                <div v-if="!isBlank(posts[t.key]?.caption)" class="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+                    <p class="whitespace-pre-wrap break-words">{{ posts[t.key].caption }}</p>
                 </div>
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">{{ t.caption_required ? 'No caption yet.' : 'No caption (optional for this content type).' }}</p>
+                <p v-if="hashtagsOf(posts[t.key]?.tags).length" class="mt-1 text-xs text-slate-500">Copy caption also adds the hashtags below.</p>
             </div>
 
-            <p v-if="!isBlank(posts[t.key]?.note)" class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Note:</b> {{ posts[t.key].note }}</p>
+            <!-- thread: the entries after the first post -->
+            <div v-if="threadOf(t.key).length" class="mt-5">
+                <span class="mb-2 block text-sm font-medium text-slate-700">Thread <span class="font-normal text-slate-400">({{ threadOf(t.key).length }} more after the first post)</span></span>
+                <ol class="space-y-3">
+                    <li v-for="(e, n) in threadOf(t.key)" :key="n" class="rounded-md border border-slate-200 p-3 text-sm">
+                        <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-medium text-slate-700">{{ n + 2 }}/{{ threadOf(t.key).length + 1 }}</span>
+                            <CopyButton v-if="!isBlank(e.caption)" :text="() => e.caption" label="Copy text" />
+                        </div>
+                        <p v-if="!isBlank(e.caption)" class="whitespace-pre-wrap break-words">{{ e.caption }}</p>
+                        <ul v-if="entryFiles(e).length" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            <li v-for="(f, i) in entryFiles(e)" :key="i" class="flex gap-2">
+                                <span class="text-slate-500">File {{ i + 1 }}</span>
+                                <a v-if="f.link?.downloadUrl" :href="f.link.downloadUrl" target="_blank" rel="noopener noreferrer" class="font-medium text-indigo-600 hover:underline">Download</a>
+                                <a v-if="f.link" :href="f.link.openUrl" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Open in Drive ↗</a>
+                                <span v-else class="text-xs text-red-600">Not a Google Drive link</span>
+                            </li>
+                        </ul>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- hashtags and accounts to tag -->
+            <div class="mt-5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-slate-700">Hashtags &amp; tags <span class="font-normal text-slate-400">({{ tagsOf(t.key).length }})</span></span>
+                    <div v-if="tagsOf(t.key).length" class="flex gap-2">
+                        <CopyButton v-if="hashtagsOf(tagsOf(t.key)).length" :text="() => hashtagsOf(tagsOf(t.key)).join(' ')" label="Copy hashtags" />
+                        <CopyButton :text="() => tagsText(posts[t.key])" label="Copy all tags" />
+                    </div>
+                </div>
+                <ul v-if="tagsOf(t.key).length" class="flex flex-wrap gap-1.5 rounded-md border border-slate-200 bg-slate-50 p-3">
+                    <li v-for="tag in tagsOf(t.key)" :key="tag" class="rounded-full px-2.5 py-0.5 text-sm" :class="tag.startsWith('@') ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700'">{{ tag }}</li>
+                </ul>
+                <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No hashtags or accounts to tag yet.</p>
+            </div>
+
+            </template>
+
+            <!-- link to the live post -->
+            <div v-if="canEditLinks || urlOf(t.key)" class="mt-5">
+                <label class="mb-2 block text-sm font-medium text-slate-700" :for="`pub-${t.key}`">Published link</label>
+                <template v-if="canEditLinks">
+                    <input :id="`pub-${t.key}`" v-model="links[t.key]" type="url" inputmode="url" placeholder="https://…" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                    <p v-if="linkErrors[`links.${t.key}`]" class="mt-1 text-xs text-red-600">{{ linkErrors[`links.${t.key}`] }}</p>
+                </template>
+                <a v-else :href="urlOf(t.key)" target="_blank" rel="noopener noreferrer" class="break-all text-sm font-medium text-indigo-600 hover:underline">{{ urlOf(t.key) }} ↗</a>
+            </div>
+
+            <!-- note -->
+            <div class="mt-5">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-slate-700">Note</span>
+                    <CopyButton v-if="!isBlank(posts[t.key]?.note)" :text="() => posts[t.key].note" label="Copy note" />
+                </div>
+                <p v-if="!isBlank(posts[t.key]?.note)" class="whitespace-pre-wrap break-words rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{{ posts[t.key].note }}</p>
+                <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No note.</p>
+            </div>
         </section>
+
+        <div v-if="canEditLinks && types.length" class="flex justify-end">
+            <button type="button" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50" :disabled="savingLinks" @click="saveLinks">Save published links</button>
+        </div>
     </div>
 </template>

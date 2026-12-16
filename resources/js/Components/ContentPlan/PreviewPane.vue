@@ -72,6 +72,7 @@ const pickPlatform = (key) => emit('update:activeType', props.types.find((t) => 
                 :media="posts[active.key].media_links"
                 :caption="posts[active.key].caption"
                 :tags="posts[active.key].tags"
+                :thread="posts[active.key].thread ?? []"
                 :publish-at="publishAt"
             />
         </div>

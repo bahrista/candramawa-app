@@ -13,13 +13,14 @@ use Illuminate\Support\Facades\Schema;
  */
 class Settings
 {
-    public const SECRET = ['mail_password'];
+    public const SECRET = ['mail_password', 'media_s3_secret'];
 
     private const CACHE_KEY = 'app.settings';
 
     public const DEFAULTS = [
         'allow_registration' => '1',
         'mail_encryption' => 'tls',
+        'media_driver' => 'local',
     ];
 
     private static function all(): array
@@ -76,6 +77,31 @@ class Settings
         Cache::forget(self::CACHE_KEY);
     }
 
+    /**
+     * The S3 disk definition when Media Storage is switched to S3 and complete; null keeps the local folder.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function mediaDisk(): ?array
+    {
+        if (self::get('media_driver') !== 's3' || ! self::get('media_s3_bucket') || ! self::get('media_s3_key') || ! self::get('media_s3_secret')) {
+            return null;
+        }
+
+        return [
+            'driver' => 's3',
+            'key' => self::get('media_s3_key'),
+            'secret' => self::get('media_s3_secret'),
+            'region' => self::get('media_s3_region') ?: 'auto',
+            'bucket' => self::get('media_s3_bucket'),
+            'endpoint' => self::get('media_s3_endpoint') ?: null,
+            'use_path_style_endpoint' => self::bool('media_s3_path_style'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ];
+    }
+
     /** Copy saved settings onto Laravel's config so the rest of the app uses them. */
     public static function apply(): void
     {
@@ -97,6 +123,10 @@ class Settings
                 'mail.mailers.smtp.password' => self::get('mail_password'),
                 'mail.mailers.smtp.scheme' => self::get('mail_encryption') === 'ssl' ? 'smtps' : 'smtp',
             ]);
+        }
+
+        if ($disk = self::mediaDisk()) {
+            config(['filesystems.disks.'.Media::DISK => $disk]);
         }
 
         if ($from = self::get('mail_from_address')) {

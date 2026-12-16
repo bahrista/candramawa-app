@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Media;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
@@ -16,7 +17,7 @@ class BrandRequest extends FormRequest
             'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'logo' => [
                 'nullable',
-                File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(2048)
+                File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(Media::maxKb())
                     ->dimensions(Rule::dimensions()->maxWidth(4000)->maxHeight(4000)),
             ],
             'remove_logo' => ['nullable', 'boolean'],

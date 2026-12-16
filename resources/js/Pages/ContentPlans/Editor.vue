@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import StatusBadge from '../../Components/StatusBadge.vue';
+import ApprovalView from '../../Components/ContentPlan/ApprovalView.vue';
 import BriefTab from '../../Components/ContentPlan/BriefTab.vue';
 import PostDetailTab from '../../Components/ContentPlan/PostDetailTab.vue';
 import PreviewPane from '../../Components/ContentPlan/PreviewPane.vue';
@@ -24,6 +25,9 @@ const props = defineProps({
     deadlineHours: Number,
 });
 
+const page = usePage();
+// The approval link gets its own, simpler page: preview and decisions only.
+const approvalMode = computed(() => props.view === 'approval' && !!props.plan);
 const flat = computed(() => flattenTypes(props.contentTypes));
 
 // ---- form state -------------------------------------------------------------------------
@@ -31,8 +35,8 @@ const posts = {};
 for (const key of Object.keys(flat.value)) {
     const saved = props.plan?.posts?.[key];
     posts[key] = saved
-        ? { media_links: saved.media_links.length ? [...saved.media_links] : [''], caption: saved.caption, tags: [...saved.tags], note: saved.note }
-        : { media_links: [''], caption: '', tags: [], note: '' };
+        ? { media_links: saved.media_links.length ? [...saved.media_links] : [''], caption: saved.caption, tags: [...saved.tags], note: saved.note, thread: (saved.thread ?? []).map((t) => ({ caption: t.caption ?? '', media_links: [...(t.media_links ?? [])] })) }
+        : { media_links: [''], caption: '', tags: [], note: '', thread: [] };
 }
 
 const form = useForm({
@@ -124,14 +128,14 @@ watch(
     },
 );
 
-const hasContent = (p) => p.media_links.some((m) => !isBlank(m)) || !isBlank(p.caption) || p.tags.length > 0 || !isBlank(p.note);
+const hasContent = (p) => p.media_links.some((m) => !isBlank(m)) || !isBlank(p.caption) || p.tags.length > 0 || !isBlank(p.note) || p.thread.some((t) => !isBlank(t.caption) || t.media_links.some((m) => !isBlank(m)));
 
 // Ticking or unticking content types; unticking one that has content asks first.
 function changeContentTypes({ add, remove }) {
     const lost = remove.filter((k) => form.posts[k] && hasContent(form.posts[k]));
     if (lost.length) {
         const names = lost.map((k) => flat.value[k].full_label).join(', ');
-        if (!window.confirm(`Remove ${names}? Its media, caption, tags and note will be discarded when you save.`)) return;
+        if (!window.confirm(`Remove ${names}? Its media, caption, tags, note and thread will be discarded when you save.`)) return;
     }
 
     const next = new Set([...form.content_types, ...add]);
@@ -188,7 +192,7 @@ function submit(action) {
             .map((r) => (r.kind === 'link' ? { kind: 'link', url: r.url.trim() } : { kind: r.kind, id: r.id })),
         // only the ticked content types are sent
         posts: Object.fromEntries(
-            data.content_types.map((k) => [k, { ...data.posts[k], media_links: data.posts[k].media_links.filter((m) => !isBlank(m)) }]),
+            data.content_types.map((k) => [k, { ...data.posts[k], media_links: data.posts[k].media_links.filter((m) => !isBlank(m)), thread: data.posts[k].thread.map((t) => ({ ...t, media_links: t.media_links.filter((m) => !isBlank(m)) })) }]),
         ),
     }));
 
@@ -196,6 +200,13 @@ function submit(action) {
     const options = { preserveScroll: true, preserveState: 'errors', onError: onErrors };
     if (props.plan) form.put(`/content-plans/${props.plan.id}`, options);
     else form.post('/content-plans', options);
+}
+
+function publish() {
+    if (window.confirm('Mark this content as Published? Use it after the content is live on the platforms.')) router.post(`/content-plans/${props.plan.id}/publish`, {}, { preserveScroll: true });
+}
+function unpublish() {
+    if (window.confirm('Undo the Published mark? The plan goes back to Approved.')) router.post(`/content-plans/${props.plan.id}/unpublish`, {}, { preserveScroll: true });
 }
 
 function destroy() {
@@ -288,15 +299,28 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
             </div>
         </div>
 
-        <div v-if="banner" class="mb-4 border-l-4 border-indigo-500 bg-white px-4 py-3 text-sm shadow-sm">{{ banner }}</div>
+        <ApprovalView
+            v-if="approvalMode"
+            v-model:active-type="activeType"
+            :plan="{ ...plan, title: form.title }"
+            :brand="brand"
+            :types="selectedTypes"
+            :posts="form.posts"
+            :abilities="abilities"
+            :publish-at="form.publish_at"
+            :publisher="plan.assignees.publisher_id"
+            :errors="page.props.errors ?? {}"
+        />
 
-        <div v-if="errorKeys.length" id="error-summary" class="mb-4 border-l-4 border-red-500 bg-white px-4 py-3 text-sm shadow-sm" role="alert">
+        <div v-if="banner && !approvalMode" class="mb-4 border-l-4 border-indigo-500 bg-white px-4 py-3 text-sm shadow-sm">{{ banner }}</div>
+
+        <div v-if="errorKeys.length && !approvalMode" id="error-summary" class="mb-4 border-l-4 border-red-500 bg-white px-4 py-3 text-sm shadow-sm" role="alert">
             <b>Please fix {{ errorKeys.length }} {{ errorKeys.length === 1 ? 'field' : 'fields' }} before continuing.</b>
             <span v-if="briefErrors.length" class="ml-1">{{ briefErrors.length }} in The brief.</span>
             <span v-if="postErrors.length" class="ml-1">{{ postErrors.length }} in Post detail.</span>
         </div>
 
-        <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div v-if="!approvalMode" class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
             <!-- Column 1: tabs -->
             <section class="min-w-0">
                 <div role="tablist" class="mb-4 flex flex-wrap gap-1 border-b border-[#dcdcde]">
@@ -329,7 +353,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
                     :disabled="!abilities.editPosts"
                     @go-brief="tab = 'brief'"
                 />
-                <PublishKit v-if="plan && tab === 'kit'" :plan="{ ...plan, title: form.title }" :brand="brand" :types="selectedTypes" :posts="form.posts" :publisher="plan.assignees.publisher_id" />
+                <PublishKit v-if="plan && tab === 'kit'" :plan="{ ...plan, title: form.title }" :brand="brand" :types="selectedTypes" :posts="form.posts" :publisher="plan.assignees.publisher_id" :can-edit-links="!!abilities.canPublishLinks" />
                 <PreviewPane v-if="!isWide" v-show="tab === 'preview'" v-model:active-type="activeType" :brand="brand" :types="selectedTypes" :posts="form.posts" :publish-at="form.publish_at" />
             </section>
 
@@ -340,11 +364,14 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
         </div>
 
         <!-- Actions -->
-        <div class="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#dcdcde] bg-white/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
+        <div v-if="!approvalMode" class="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#dcdcde] bg-white/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
             <Link href="/content-plans" class="hidden text-sm text-slate-600 hover:underline sm:inline">← All Content</Link>
             <button v-if="abilities.canDelete" type="button" class="text-sm text-red-600 hover:underline" @click="destroy">Delete draft</button>
             <span v-if="form.isDirty" class="text-xs text-amber-700">Unsaved changes</span>
             <div class="flex w-full flex-wrap justify-end gap-2 sm:ml-auto sm:w-auto">
+                <span v-if="plan?.status === 'published'" class="self-center text-xs text-sky-800">Published{{ plan.published_by ? ` by ${plan.published_by.name}` : '' }}{{ plan.published_label ? ` · ${plan.published_label}` : '' }}</span>
+                <button v-if="abilities.canPublish" type="button" class="flex-1 rounded-md bg-sky-600 px-3 py-2 text-[13px] font-medium text-white hover:bg-sky-700 sm:flex-none sm:px-4 sm:text-sm" @click="publish">Mark as Published</button>
+                <button v-if="abilities.canUnpublish" type="button" class="flex-1 rounded-md border border-slate-300 px-3 py-2 text-[13px] font-medium hover:bg-slate-50 sm:flex-none sm:px-4 sm:text-sm" @click="unpublish">Undo Published</button>
                 <button
                     v-for="b in buttons"
                     :key="b.action"

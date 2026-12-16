@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import MediaPicker from './ContentPlan/MediaPicker.vue';
 import BrandLogo from './BrandLogo.vue';
 import TextField from './TextField.vue';
 
@@ -12,7 +13,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['submit']);
 
-const fileInput = ref(null);
+const picking = ref(false);
 const preview = ref(null);
 
 const shownLogo = computed(() => {
@@ -23,10 +24,9 @@ const shownLogo = computed(() => {
 const revoke = () => preview.value && URL.revokeObjectURL(preview.value);
 onBeforeUnmount(revoke);
 
-const pick = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+const pick = ([file]) => {
     revoke();
+    picking.value = false;
     props.form.logo = file;
     props.form.remove_logo = false;
     preview.value = URL.createObjectURL(file);
@@ -36,7 +36,6 @@ const clearLogo = () => {
     preview.value = null;
     props.form.logo = null;
     props.form.remove_logo = true;
-    if (fileInput.value) fileInput.value.value = '';
 };
 </script>
 
@@ -48,7 +47,7 @@ const clearLogo = () => {
                 <BrandLogo :name="form.name" :url="shownLogo" :color="form.color" :size="72" />
                 <div class="space-y-2">
                     <div class="flex gap-2">
-                        <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" @click="fileInput.click()">
+                        <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" @click="picking = true">
                             {{ shownLogo ? 'Change logo' : 'Upload logo' }}
                         </button>
                         <button v-if="shownLogo" type="button" class="rounded-md px-3 py-1.5 text-sm text-red-600 hover:bg-red-50" @click="clearLogo">Remove</button>
@@ -56,7 +55,7 @@ const clearLogo = () => {
                     <p class="text-xs text-slate-500">JPG, PNG or WebP. Max 2 MB.</p>
                     <p v-if="form.errors.logo" class="text-xs text-red-600">{{ form.errors.logo }}</p>
                 </div>
-                <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="pick" />
+                <MediaPicker :open="picking" mode="file" :max-mb="2" @close="picking = false" @files="pick" />
             </div>
         </div>
 

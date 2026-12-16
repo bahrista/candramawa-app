@@ -10,19 +10,27 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-// logo_path and created_by are intentionally NOT mass assignable.
+// logo_path, created_by and deleted_by are intentionally NOT mass assignable.
 #[Fillable(['name', 'description', 'color'])]
 class Brand extends Model
 {
     /** @use HasFactory<BrandFactory> */
     use HasFactory;
 
+    use SoftDeletes;
+
     public const DEFAULT_COLOR = '#2271b1';
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function deleter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
     }
 
     public function members(): HasMany

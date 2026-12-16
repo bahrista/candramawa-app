@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Media;
+use App\Support\Totp;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Illuminate\Validation\Rules\Password;
@@ -39,6 +40,14 @@ class ProfileController extends Controller
                 'avatar_url' => $user->avatarUrl(),
             ],
             'sessions' => $sessions,
+            'twoFactor' => [
+                'enabled' => $user->hasTwoFactor(),
+                'pending' => $user->two_factor_secret && ! $user->hasTwoFactor() ? [
+                    'secret' => $user->two_factor_secret,
+                    'uri' => Totp::uri($user->two_factor_secret, $user->username, config('app.name')),
+                ] : null,
+                'codes_left' => $user->hasTwoFactor() ? count(json_decode((string) $user->two_factor_recovery_codes, true) ?: []) : 0,
+            ],
         ]);
     }
 
@@ -66,21 +75,21 @@ class ProfileController extends Controller
     public function storeAvatar(Request $request): RedirectResponse
     {
         $request->validate([
-            'avatar' => ['required', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(2048)->dimensions(
+            'avatar' => ['required', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(Media::maxKb())->dimensions(
                 Rule::dimensions()->maxWidth(4000)->maxHeight(4000)
             )],
         ], [
-            'avatar.max' => 'The photo may not be larger than 2 MB.',
+            'avatar.max' => 'The photo may not be larger than '.Media::maxMb().' MB.',
         ]);
 
         $user = $request->user();
         $old = $user->avatar_path;
 
-        $user->avatar_path = $request->file('avatar')->store('avatars', 'local');
+        $user->avatar_path = $request->file('avatar')->store('avatars', Media::DISK);
         $user->save();
 
         if ($old) {
-            Storage::disk('local')->delete($old);
+            Media::disk()->delete($old);
         }
 
         return back()->with('success', 'Photo updated.');
@@ -91,7 +100,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if ($user->avatar_path) {
-            Storage::disk('local')->delete($user->avatar_path);
+            Media::disk()->delete($user->avatar_path);
             $user->avatar_path = null;
             $user->save();
         }

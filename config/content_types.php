@@ -13,10 +13,12 @@
 |
 |   key      unique, never rename or remove one that is in use (existing content keeps it)
 |   label    shown under its platform
-|   icon     image | carousel | reel | story | feed | video | flyer | kit
-|   preview  feed | vertical | story | document   (layout of the live preview)
-|   media    [minimum, maximum] number of Google Drive links
+|   icon     image | carousel | reel | story | feed | video | text | flyer | kit
+|   preview  feed | vertical | story | text | landscape | document   (layout of the live preview)
+|   media    [minimum, maximum] number of Google Drive links (a minimum of 0 makes media optional)
 |   caption  required? and the character limit
+|   text     optional: false = no caption or tags, only media and a note (flyer, sales kit)
+|   thread   optional: the most entries a thread may have (the first post plus the ones added after it)
 |
 | A platform with 'prefix' => false shows type labels on their own ("Flyer").
 |
@@ -53,12 +55,35 @@ return [
             ],
         ],
 
+        'threads' => [
+            'label' => 'Threads',
+            'types' => [
+                'threads_post' => ['label' => 'Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 20], 'caption' => ['required' => true, 'limit' => 500], 'thread' => 20],
+            ],
+        ],
+
+        'twitter' => [
+            'label' => 'Twitter',
+            'types' => [
+                'twitter_post' => ['label' => 'Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 4], 'caption' => ['required' => true, 'limit' => 280], 'thread' => 20],
+            ],
+        ],
+
+        'youtube' => [
+            'label' => 'YouTube',
+            'types' => [
+                'youtube_video' => ['label' => 'Video', 'icon' => 'video', 'preview' => 'landscape', 'media' => [1, 1], 'caption' => ['required' => true, 'limit' => 5000]],
+                'youtube_short' => ['label' => 'Short', 'icon' => 'reel', 'preview' => 'vertical', 'media' => [1, 1], 'caption' => ['required' => true, 'limit' => 5000]],
+                'youtube_community' => ['label' => 'Community Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 5], 'caption' => ['required' => true, 'limit' => 5000]],
+            ],
+        ],
+
         'other' => [
             'label' => 'Other',
             'prefix' => false,
             'types' => [
-                'other_flyer' => ['label' => 'Flyer', 'icon' => 'flyer', 'preview' => 'document', 'media' => [1, 5], 'caption' => ['required' => false, 'limit' => 2200]],
-                'other_sales_kit' => ['label' => 'Sales Kit', 'icon' => 'kit', 'preview' => 'document', 'media' => [1, 20], 'caption' => ['required' => false, 'limit' => 2200]],
+                'other_flyer' => ['label' => 'Flyer', 'icon' => 'flyer', 'preview' => 'document', 'media' => [1, 5], 'caption' => ['required' => false, 'limit' => 2200], 'text' => false],
+                'other_sales_kit' => ['label' => 'Sales Kit', 'icon' => 'kit', 'preview' => 'document', 'media' => [1, 20], 'caption' => ['required' => false, 'limit' => 2200], 'text' => false],
             ],
         ],
 

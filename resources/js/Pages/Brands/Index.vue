@@ -4,7 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import BrandLogo from '../../Components/BrandLogo.vue';
 
-const props = defineProps({ brands: Object, filters: Object });
+const props = defineProps({ brands: Object, filters: Object, deletedCount: Number });
 const search = ref(props.filters.search);
 const find = () => router.get('/brands', { search: search.value }, { preserveState: true, replace: true });
 </script>
@@ -14,7 +14,10 @@ const find = () => router.get('/brands', { search: search.value }, { preserveSta
     <AppLayout>
         <div class="mb-4 flex items-center justify-between">
             <h1 class="text-2xl font-semibold">Brands</h1>
-            <Link href="/brands/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">New brand</Link>
+            <div class="flex items-center gap-3">
+                <Link v-if="deletedCount" href="/brands/deleted" class="text-sm text-slate-600 hover:underline">Deleted brands ({{ deletedCount }})</Link>
+                <Link href="/brands/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">New brand</Link>
+            </div>
         </div>
 
         <form class="mb-4" @submit.prevent="find">

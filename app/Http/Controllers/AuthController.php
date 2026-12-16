@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +50,18 @@ class AuthController extends Controller
                 ->onlyInput('username');
         }
 
+        // Accounts with two-factor authentication prove the password first, then answer a code challenge.
+        if ($pending && $pending->is_active && $pending->hasTwoFactor() && Hash::check($data['password'], $pending->password)) {
+            RateLimiter::clear($key);
+            $request->session()->put([
+                'two_factor.id' => $pending->id,
+                'two_factor.remember' => $request->boolean('remember'),
+                'two_factor.expires' => time() + 600,
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
 
@@ -58,12 +71,14 @@ class AuthController extends Controller
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
+        ActivityLog::record('login', 'Logged in');
 
         return redirect()->intended(route('home'));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        ActivityLog::record('logout', 'Logged out');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

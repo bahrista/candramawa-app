@@ -10,9 +10,10 @@ use App\Models\BrandKnowledgeItem;
 use App\Models\BrandMember;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
-use App\Rules\GoogleDriveUrl;
+use App\Rules\MediaLink;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
+use App\Support\RichText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -78,11 +79,13 @@ class ContentPlanRequest extends FormRequest
                 'caption' => is_string($post['caption'] ?? null) ? $post['caption'] : null,
                 'tags' => $this->cleanTags($post['tags'] ?? []),
                 'note' => is_string($post['note'] ?? null) ? $post['note'] : null,
+                'thread' => $this->cleanThread($post['thread'] ?? []),
             ];
         }
 
         $this->merge([
             'content_types' => $this->cleanList($this->input('content_types', [])),
+            'brief' => RichText::clean(is_string($this->input('brief')) ? $this->input('brief') : null),
             'brief_references' => $this->cleanReferences($this->input('brief_references', [])),
             'posts' => $posts,
         ]);
@@ -96,7 +99,7 @@ class ContentPlanRequest extends FormRequest
         // Once a plan has left the draft stage its brief must stay complete.
         $strict = in_array($action, ['production', 'review', 'revise'], true)
             || ($plan !== null && $plan->status !== ContentStatus::Draft);
-        $reviewStrict = $action === 'review' || $plan?->status === ContentStatus::InReview;
+        $reviewStrict = $action === 'review' || in_array($plan?->status, [ContentStatus::InReview, ContentStatus::Approved, ContentStatus::Published], true);
 
         $rules = [];
 
@@ -135,7 +138,7 @@ class ContentPlanRequest extends FormRequest
             'multimedia_creator_id' => $this->assigneeRules('multimedia_creator_id', BrandRole::MultimediaCreator),
             'copywriter_id' => $this->assigneeRules('copywriter_id', BrandRole::Copywriter),
             'publisher_id' => $this->assigneeRules('publisher_id', BrandRole::Publisher),
-            'brief' => [$required, 'string', 'max:10000'],
+            'brief' => [$required, 'string', 'max:60000', RichText::maxLength(10000)],
             'brief_references' => ['nullable', 'array', 'max:'.config('content.max_references')],
             'brief_references.*.kind' => ['required', Rule::in(['link', 'knowledge', 'product'])],
             'brief_references.*.url' => ['required_if:brief_references.*.kind,link', 'nullable', 'url:http,https', 'max:500'],
@@ -172,16 +175,28 @@ class ContentPlanRequest extends FormRequest
             $type = ContentTypes::find($key);
             $p = "posts.$key";
 
-            $media = $reviewStrict ? ['required', 'array', 'min:'.$type['min_media']] : ['nullable', 'array'];
+            $media = $reviewStrict && $type['min_media'] > 0 ? ['required', 'array', 'min:'.$type['min_media']] : ['nullable', 'array'];
             $media[] = 'max:'.$type['max_media'];
 
             $rules["$p.media_links"] = $media;
-            $rules["$p.media_links.*"] = ['string', 'max:500', new GoogleDriveUrl];
+            $rules["$p.media_links.*"] = ['string', 'max:500', new MediaLink];
+            if (! $type['has_text']) {
+                // no caption or tags for this type: anything sent is ignored when saving
+                $rules["$p.note"] = ['nullable', 'string', 'max:2000'];
+
+                continue;
+            }
             $rules["$p.caption"] = [
                 $reviewStrict && $type['caption_required'] ? 'required' : 'nullable',
                 'string',
                 'max:'.$type['caption_limit'],
             ];
+            if ($type['thread_max'] > 0) {
+                $rules["$p.thread"] = ['nullable', 'array', 'max:'.($type['thread_max'] - 1)];
+                $rules["$p.thread.*.caption"] = [$reviewStrict ? 'required' : 'nullable', 'string', 'max:'.$type['caption_limit']];
+                $rules["$p.thread.*.media_links"] = ['nullable', 'array', 'max:'.$type['max_media']];
+                $rules["$p.thread.*.media_links.*"] = ['string', 'max:500', new MediaLink];
+            }
             $rules["$p.tags"] = ['nullable', 'array', 'max:'.config('content.max_tags')];
             $rules["$p.tags.*"] = ['string', 'max:100', 'regex:/^[#@][\p{L}\p{N}_.]+$/u'];
             $rules["$p.note"] = ['nullable', 'string', 'max:2000'];
@@ -271,6 +286,32 @@ class ContentPlanRequest extends FormRequest
     }
 
     /** @return list<string> */
+    /** Thread entries: blank ones (no text and no media) are dropped, like blank link boxes. */
+    private function cleanThread(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $entries = [];
+        foreach ($value as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $caption = is_string($entry['caption'] ?? null) ? $entry['caption'] : null;
+            $media = $this->cleanList($entry['media_links'] ?? []);
+
+            if (trim((string) $caption) === '' && $media === []) {
+                continue;
+            }
+
+            $entries[] = ['caption' => $caption, 'media_links' => $media];
+        }
+
+        return $entries;
+    }
+
     private function cleanList(mixed $value): array
     {
         if (! is_array($value)) {
@@ -347,7 +388,7 @@ class ContentPlanRequest extends FormRequest
             'brief.required' => 'Write the brief.',
             'brief_references.*.url.required_if' => 'Enter a link.',
             'brief_references.*.url.url' => 'Enter a valid link starting with http:// or https://.',
-            'posts.*.media_links.required' => 'Add at least one Google Drive link.',
+            'posts.*.media_links.required' => 'Add at least one media (upload a photo or paste a Google Drive link).',
             'posts.*.media_links.min' => 'This content type needs at least :min media links.',
             'posts.*.media_links.max' => 'Too many media links (maximum :max).',
             'posts.*.caption.required' => 'Write a caption.',
@@ -372,6 +413,8 @@ class ContentPlanRequest extends FormRequest
             $attributes["posts.$key.media_links.*"] = $type['full_label'].' media link';
             $attributes["posts.$key.tags.*"] = 'tag';
             $attributes["posts.$key.note"] = 'note';
+            $attributes["posts.$key.thread.*.caption"] = 'thread caption';
+            $attributes["posts.$key.thread.*.media_links.*"] = $type['full_label'].' thread media link';
         }
 
         return $attributes;

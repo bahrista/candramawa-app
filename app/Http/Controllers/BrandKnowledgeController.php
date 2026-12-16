@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\BrandKnowledgeItem;
 use App\Support\LocalTime;
 use App\Support\Present;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -83,11 +84,12 @@ class BrandKnowledgeController extends Controller
     private function validated(Request $request): array
     {
         $this->cleanLinks($request);
+        $request->merge(['content' => RichText::clean($request->input('content'))]);
 
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:100'],
-            'content' => ['required', 'string', 'max:20000'],
+            'content' => ['required', 'string', 'max:60000', RichText::maxLength(20000)],
         ] + $this->linkRules());
     }
 
@@ -97,7 +99,7 @@ class BrandKnowledgeController extends Controller
             'id' => $item->id,
             'title' => $item->title,
             'category' => $item->category,
-            'content' => $item->content,
+            'content' => RichText::toEditable($item->content),
             'links' => $this->presentLinks($item->links),
             'share_url' => $item->shareUrl(),
             'created_by' => $item->creator?->name,

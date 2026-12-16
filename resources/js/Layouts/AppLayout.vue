@@ -8,6 +8,7 @@ import CommandPalette from '../Components/CommandPalette.vue';
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 const flash = computed(() => page.props.flash?.success);
+const flashError = computed(() => page.props.flash?.error);
 const locked = computed(() => user.value?.must_change_password);
 
 const drawer = ref(false);
@@ -41,10 +42,26 @@ const rawGroups = computed(() => {
                 { label: 'All Content', href: '/content-plans', icon: 'list', active: (u) => u === '/content-plans' || /^\/content-plans\/\d+/.test(u) },
             ],
         },
+        {
+            key: 'report',
+            title: 'Report',
+            items: [
+                { label: 'Content Report', href: '/reports/content', icon: 'chart', match: '/reports/content' },
+                { label: 'Team Performance', href: '/reports/team', icon: 'users', match: '/reports/team' },
+            ],
+        },
     ];
-    if (user.value.role === 'superadmin') {
-        groups.push({ key: 'system', title: 'System', items: [{ label: 'Settings', href: '/settings/general', icon: 'settings', match: '/settings', also: '/users' }] });
-    }
+    // Every settings page is its own item in the System group (what the person may open depends on the role).
+    const can = (needs) => (needs === 'superadmin' ? user.value.is_superadmin : user.value.permissions.includes(needs));
+    const system = [
+        { label: 'Branding & General', href: '/settings/general', icon: 'sliders', match: '/settings/general', needs: 'settings.manage' },
+        { label: 'Email', href: '/settings/email', icon: 'mail', match: '/settings/email', needs: 'settings.manage' },
+        { label: 'Media Storage', href: '/settings/media', icon: 'image', match: '/settings/media', needs: 'settings.manage' },
+        { label: 'User Management', href: '/users', icon: 'users', match: '/users', needs: 'users.manage', badge: page.props.pendingRegistrations || 0 },
+        { label: 'Roles', href: '/settings/roles', icon: 'shield', match: '/settings/roles', needs: 'superadmin' },
+        { label: 'Activity log', href: '/settings/activity', icon: 'activity', match: '/settings/activity', needs: 'activity.view' },
+    ].filter((i) => can(i.needs));
+    if (system.length) groups.push({ key: 'system', title: 'System', items: system });
     return groups;
 });
 
@@ -109,7 +126,7 @@ onBeforeUnmount(() => {
             <div class="shell-acct">
                 <span class="shell-acct-dot" aria-hidden="true" />
                 <div>
-                    <b class="shell-acct-role capitalize">{{ user.role }}</b>
+                    <b class="shell-acct-role">{{ user.role_name }}</b>
                     <span class="shell-acct-note">{{ user.job_title || '@' + user.username }}</span>
                 </div>
             </div>
@@ -124,6 +141,7 @@ onBeforeUnmount(() => {
                         <Link v-for="item in g.items" :key="item.href" :href="item.href" class="nav-item" :title="item.label" :aria-current="isActive(item) ? 'page' : null">
                             <Icon :name="item.icon" />
                             <span class="shell-label">{{ item.label }}</span>
+                            <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
                         </Link>
                     </div>
                 </div>
@@ -163,7 +181,7 @@ onBeforeUnmount(() => {
                             <Avatar :name="user.name" :url="user.avatar_url" :size="40" />
                             <div class="min-w-0">
                                 <b class="truncate">{{ user.name }}</b>
-                                <span class="capitalize">{{ user.job_title || user.role }}</span>
+                                <span>{{ user.job_title || user.role_name }}</span>
                             </div>
                         </div>
                         <Link href="/profile" role="menuitem" class="account-item"><Icon name="user" />Account profile</Link>
@@ -175,11 +193,12 @@ onBeforeUnmount(() => {
             <main id="content" class="shell-content">
                 <div class="page">
                     <div v-if="flash" class="rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #2e7d32">{{ flash }}</div>
+                    <div v-if="flashError" class="rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #c62828" role="alert">{{ flashError }}</div>
                     <slot />
                 </div>
             </main>
 
-            <footer class="shell-footer">{{ page.props.appName }}</footer>
+            <footer class="shell-footer">Candramawa App v{{ page.props.appVersion }} Creative Planner</footer>
         </div>
 
         <CommandPalette v-model="paletteOpen" :entries="palette" />

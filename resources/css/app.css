@@ -57,3 +57,20 @@ h2 {
 [v-cloak] {
     display: none !important;
 }
+
+/* Teks dari editor (brief, knowledge base, produk): sama di editor dan di halaman baca. */
+.rich-content { line-height: 1.65; overflow-wrap: anywhere; }
+.rich-content > * + *, .rich-content .ProseMirror > * + * { margin-top: 0.65em; }
+.rich-content h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+.rich-content h3 { font-size: 1.08rem; font-weight: 600; line-height: 1.35; }
+.rich-content ul { list-style: disc; padding-left: 1.4rem; }
+.rich-content ol { list-style: decimal; padding-left: 1.4rem; }
+.rich-content li + li { margin-top: 0.2em; }
+.rich-content li > p { margin: 0; }
+.rich-content blockquote { border-left: 3px solid #cfcfcb; padding-left: 0.9rem; color: #6b6b6b; }
+.rich-content a { text-decoration: underline; text-underline-offset: 2px; }
+.rich-content img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+.rich-content hr { border: 0; border-top: 1px solid #dcdcde; }
+.rich-content .ProseMirror { outline: none; min-height: inherit; }
+.rich-content .ProseMirror img.ProseMirror-selectednode { outline: 2px solid #111; }
+.rich-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #94a3b8; float: left; height: 0; pointer-events: none; }

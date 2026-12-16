@@ -24,7 +24,16 @@ class ContentPlan extends Model
     /** @use HasFactory<ContentPlanFactory> */
     use HasFactory;
 
+    /** Plans of a deleted brand are hidden everywhere until the brand is restored. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('brand_not_deleted', fn (Builder $q) => $q->whereIn($q->qualifyColumn('brand_id'), Brand::query()->select('id')));
+    }
+
     public const ACTIONS = ['save', 'production', 'review', 'revise'];
+
+    /** Standalone approval-view actions (own routes, not part of the form). */
+    public const REVIEW_ACTIONS = ['approve', 'request_revision'];
 
     public const DEADLINE_AUTO = 'auto';
 
@@ -39,6 +48,8 @@ class ContentPlan extends Model
             'brief_references' => 'array',
             'production_started_at' => 'datetime',
             'review_submitted_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'published_at' => 'datetime',
         ];
     }
 
@@ -70,6 +81,21 @@ class ContentPlan extends Model
     public function publisher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'publisher_id');
+    }
+
+    public function publishedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'published_by');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(ContentPlanRevision::class)->latest('created_at')->latest('id');
     }
 
     public function posts(): HasMany
@@ -144,6 +170,29 @@ class ContentPlan extends Model
         return ContentTypes::order($this->posts->pluck('content_type')->all());
     }
 
+    public function approve(User $user): void
+    {
+        $this->status = ContentStatus::Approved;
+        $this->approved_at = now();
+        $this->approved_by = $user->id;
+    }
+
+    /** The publisher confirms the content is live. */
+    public function markPublished(User $user): void
+    {
+        $this->status = ContentStatus::Published;
+        $this->published_at = now();
+        $this->published_by = $user->id;
+    }
+
+    /** Back to Approved, for a Published mark made by mistake. */
+    public function unpublish(): void
+    {
+        $this->status = ContentStatus::Approved;
+        $this->published_at = null;
+        $this->published_by = null;
+    }
+
     /** Moves the plan along the workflow. 'save' leaves the status alone. */
     public function applyAction(string $action): void
     {
@@ -160,6 +209,8 @@ class ContentPlan extends Model
             case 'revise':
                 $this->status = ContentStatus::InProduction;
                 $this->review_submitted_at = null;
+                $this->approved_at = null;
+                $this->approved_by = null;
                 break;
         }
     }

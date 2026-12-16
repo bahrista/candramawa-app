@@ -10,9 +10,13 @@ use App\Models\BrandKnowledgeItem;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
 use App\Models\User;
+use App\Support\ActivityLog;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
+use App\Support\Media;
 use App\Support\Present;
+use App\Support\RichText;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +35,17 @@ class ContentPlanController extends Controller
     /** Share links open the plan on the tab that suits whoever it was shared with. */
     private const VIEWS = ['production', 'approval', 'publisher'];
 
+    /** Everything a row of the list or a chip of the calendar needs. */
+    private const ROW_RELATIONS = [
+        'brand',
+        'contentPillar:id,name',
+        'posts:id,content_plan_id,content_type',
+        'contentManager:id,name,avatar_path,updated_at',
+        'multimediaCreator:id,name,avatar_path,updated_at',
+        'copywriter:id,name,avatar_path,updated_at',
+        'publisher:id,name,avatar_path,updated_at',
+    ];
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -44,26 +59,28 @@ class ContentPlanController extends Controller
 
         $column = self::SORTS[$filters['sort']];
 
-        $plans = (clone $base)
+        $listed = (clone $base)
             ->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
-            ->with([
-                'brand',
-                'contentPillar:id,name',
-                'posts:id,content_plan_id,content_type',
-                'contentManager:id,name,avatar_path,updated_at',
-                'multimediaCreator:id,name,avatar_path,updated_at',
-                'copywriter:id,name,avatar_path,updated_at',
-                'publisher:id,name,avatar_path,updated_at',
-            ])
-            ->orderByRaw("($column IS NULL) asc") // empty dates always last
-            ->orderBy($column, $filters['dir'])
-            ->orderByDesc('id')
-            ->paginate(15)
-            ->withQueryString()
-            ->through(fn (ContentPlan $p) => $this->row($p, $user));
+            ->with(self::ROW_RELATIONS);
+
+        $calendar = null;
+        $plans = null;
+
+        if ($filters['view'] === 'calendar') {
+            $calendar = $this->calendar($listed, $filters['month'], $user);
+        } else {
+            $plans = (clone $listed)
+                ->orderByRaw("($column IS NULL) asc") // empty dates always last
+                ->orderBy($column, $filters['dir'])
+                ->orderByDesc('id')
+                ->paginate(15)
+                ->withQueryString()
+                ->through(fn (ContentPlan $p) => $this->row($p, $user));
+        }
 
         return Inertia::render('ContentPlans/Index', [
             'plans' => $plans,
+            'calendar' => $calendar,
             'filters' => $filters,
             'counts' => [
                 'all' => (int) $counts->sum(),
@@ -123,6 +140,132 @@ class ContentPlanController extends Controller
             : redirect()->route('content-plans.index')->with('success', $this->submitted($action));
     }
 
+    /** Approval view: the reviewer accepts the plan as it is. */
+    public function approve(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('approve', $contentPlan);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('approve', $fresh)) {
+                return false; // already decided by someone else
+            }
+
+            $fresh->approve($request->user());
+            $fresh->save();
+
+            return true;
+        });
+
+        return redirect()
+            ->route('content-plans.show', ['contentPlan' => $contentPlan, 'view' => 'approval'])
+            ->with($outcome ? 'success' : 'error', $outcome ? 'Plan approved.' : 'This plan is no longer waiting for approval.');
+    }
+
+    /** The Publisher confirms the content is live. */
+    public function publish(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('publish', $contentPlan);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('publish', $fresh)) {
+                return false;
+            }
+
+            $fresh->markPublished($request->user());
+            $fresh->save();
+
+            return true;
+        });
+
+        return back()->with($outcome ? 'success' : 'error', $outcome ? 'Marked as Published.' : 'This plan can no longer be marked as Published.');
+    }
+
+    /** The publisher saves the links to the live posts, one per content type. */
+    public function publishedLinks(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('publishLinks', $contentPlan);
+
+        $data = $request->validate([
+            'links' => ['present', 'array'],
+            'links.*' => ['nullable', 'url:https', 'max:500'],
+        ], [], ['links.*' => 'link']);
+
+        DB::transaction(function () use ($request, $contentPlan, $data) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+            abort_unless($request->user()->can('publishLinks', $fresh), 403);
+
+            foreach ($fresh->posts()->get() as $post) {
+                if (array_key_exists($post->content_type, $data['links'])) {
+                    $post->published_url = filled($data['links'][$post->content_type]) ? trim($data['links'][$post->content_type]) : null;
+                    $post->save();
+                }
+            }
+
+            ActivityLog::record('content_plan.published_links', "Saved the published links of plan “{$fresh->title}”", $fresh);
+        });
+
+        return back()->with('success', 'Published links saved.');
+    }
+
+    /** Undo a Published mark made by mistake. */
+    public function unpublish(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('unpublish', $contentPlan);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('unpublish', $fresh)) {
+                return false;
+            }
+
+            $fresh->unpublish();
+            $fresh->save();
+
+            return true;
+        });
+
+        return back()->with($outcome ? 'success' : 'error', $outcome ? 'Back to Approved.' : 'This plan is not marked as Published anymore.');
+    }
+
+    /** Approval view: send the plan back to production with a comment saying what to change. */
+    public function requestRevision(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('perform', [$contentPlan, 'revise']);
+
+        $data = $request->validate([
+            'comment' => ['required', 'string', 'max:2000'],
+        ], [
+            'comment.required' => 'Tell the team what needs to change.',
+        ]);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan, $data) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('perform', [$fresh, 'revise'])) {
+                return false;
+            }
+
+            $fresh->revisions()->create(['user_id' => $request->user()->id, 'comment' => trim($data['comment'])]);
+            $fresh->applyAction('revise');
+            $fresh->save();
+
+            return true;
+        });
+
+        if ($outcome) {
+            ActivityLog::record('content_plan.revision', "Requested a revision on plan “{$contentPlan->title}”", $contentPlan);
+        }
+
+        return redirect()
+            ->route('content-plans.show', ['contentPlan' => $contentPlan, 'view' => 'approval'])
+            ->with($outcome ? 'success' : 'error', $outcome ? 'Sent back to production with your comment.' : 'This plan can no longer be sent back.');
+    }
+
     public function destroy(ContentPlan $contentPlan): RedirectResponse
     {
         $this->authorize('delete', $contentPlan);
@@ -170,9 +313,11 @@ class ContentPlanController extends Controller
                 if ($request->canEditPosts()) {
                     $input = $data['posts'][$key] ?? [];
                     $post->media_links = $input['media_links'] ?? [];
-                    $post->caption = $input['caption'] ?? null;
-                    $post->tags = $input['tags'] ?? [];
+                    $hasText = ContentTypes::find($key)['has_text'];
+                    $post->caption = $hasText ? ($input['caption'] ?? null) : null;
+                    $post->tags = $hasText ? ($input['tags'] ?? []) : [];
                     $post->note = $input['note'] ?? null;
+                    $post->thread = ContentTypes::find($key)['thread_max'] > 0 ? ($input['thread'] ?? []) : [];
                 }
 
                 $post->save();
@@ -204,13 +349,70 @@ class ContentPlanController extends Controller
             'search' => $text('search'),
             'brand' => ctype_digit($text('brand')) ? (int) $text('brand') : null,
             'status' => ContentStatus::tryFrom($text('status'))?->value,
-            'content_type' => ContentTypes::find($text('content_type'))['key'] ?? null,
+            'content_type' => $this->typeFilter($text('content_type')),
             'from' => $this->ymd($text('from')),
             'to' => $this->ymd($text('to')),
             'mine' => $request->boolean('mine'),
             'sort' => array_key_exists($sort, self::SORTS) ? $sort : 'publish',
             'dir' => $dir === 'asc' ? 'asc' : 'desc',
+            'view' => $text('view') === 'calendar' ? 'calendar' : 'list',
+            'month' => preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $text('month')) ? $text('month') : CarbonImmutable::now(LocalTime::zone())->format('Y-m'),
         ];
+    }
+
+    /**
+     * One month of the calendar (in the content time zone) plus the plans that have no publish date yet.
+     *
+     * @return array<string, mixed>
+     */
+    private function calendar(BuilderContract $query, string $month, User $user): array
+    {
+        $start = CarbonImmutable::createFromFormat('!Y-m', $month, LocalTime::zone());
+        $end = $start->addMonth();
+
+        $inMonth = (clone $query)
+            ->where('publish_at', '>=', $start->setTimezone(config('app.timezone')))
+            ->where('publish_at', '<', $end->setTimezone(config('app.timezone')))
+            ->orderBy('publish_at')->orderBy('id')
+            ->get()
+            ->map(fn (ContentPlan $p) => $this->row($p, $user))
+            ->values()
+            ->all();
+
+        $undated = (clone $query)->whereNull('publish_at')->orderByDesc('id')->limit(30)
+            ->get()
+            ->map(fn (ContentPlan $p) => $this->row($p, $user))
+            ->values()
+            ->all();
+
+        return [
+            'month' => $month,
+            'label' => $start->format('F Y'),
+            'prev' => $start->subMonth()->format('Y-m'),
+            'next' => $end->format('Y-m'),
+            'current' => CarbonImmutable::now(LocalTime::zone())->format('Y-m'),
+            'today' => CarbonImmutable::now(LocalTime::zone())->format('Y-m-d'),
+            'plans' => $inMonth,
+            'undated' => $undated,
+        ];
+    }
+
+    /** A content type key, or "platform:instagram" for every type of that platform. */
+    private function typeFilter(string $value): ?string
+    {
+        if (str_starts_with($value, 'platform:')) {
+            return array_key_exists(substr($value, 9), config('content_types.platforms')) ? $value : null;
+        }
+
+        return ContentTypes::find($value)['key'] ?? null;
+    }
+
+    /** @return list<string> */
+    private function typeKeys(string $filter): array
+    {
+        return str_starts_with($filter, 'platform:')
+            ? array_keys(config('content_types.platforms.'.substr($filter, 9).'.types'))
+            : [$filter];
     }
 
     private function ymd(string $value): ?string
@@ -231,7 +433,7 @@ class ContentPlanController extends Controller
                     ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', $like)));
             })
             ->when($f['brand'], fn ($q, $id) => $q->where('brand_id', $id))
-            ->when($f['content_type'], fn ($q, $type) => $q->whereHas('posts', fn ($p) => $p->where('content_type', $type)))
+            ->when($f['content_type'], fn ($q, $type) => $q->whereHas('posts', fn ($p) => $p->whereIn('content_type', $this->typeKeys($type))))
             ->when($f['from'], fn ($q, $day) => $q->where('publish_at', '>=', LocalTime::startOfDay($day)))
             ->when($f['to'], fn ($q, $day) => $q->where('publish_at', '<=', LocalTime::endOfDay($day)))
             ->when($f['mine'], fn ($q) => $q->involving($user));
@@ -249,6 +451,8 @@ class ContentPlanController extends Controller
             'brand' => Present::brand($plan->brand),
             'content_types' => $plan->contentTypeKeys(),
             'publish_label' => LocalTime::label($plan->publish_at),
+            'publish_date' => $plan->publish_at?->copy()->setTimezone(LocalTime::zone())->format('Y-m-d'),
+            'publish_time' => $plan->publish_at?->copy()->setTimezone(LocalTime::zone())->format('H:i'),
             'deadline_label' => LocalTime::label($plan->deadline_at),
             'is_overdue' => $plan->isOverdue(),
             'team' => array_filter([
@@ -283,6 +487,11 @@ class ContentPlanController extends Controller
                 'editPosts' => $user->can('editPosts', $plan),
                 'actions' => array_values(array_filter(ContentPlan::ACTIONS, fn ($a) => $user->can('perform', [$plan, $a]))),
                 'canDelete' => $user->can('delete', $plan),
+                'canApprove' => $user->can('approve', $plan),
+                'canRequestRevision' => $user->can('perform', [$plan, 'revise']),
+                'canPublish' => $user->can('publish', $plan),
+                'canUnpublish' => $user->can('unpublish', $plan),
+                'canPublishLinks' => $user->can('publishLinks', $plan),
             ];
 
         return [
@@ -293,7 +502,7 @@ class ContentPlanController extends Controller
             'contentTypes' => ContentTypes::tree(),
             'abilities' => $abilities,
             'view' => $view,
-            'limits' => ['tags' => config('content.max_tags'), 'references' => config('content.max_references')],
+            'limits' => ['tags' => config('content.max_tags'), 'references' => config('content.max_references'), 'media_mb' => Media::maxMb()],
             'timezone' => ['name' => config('content.timezone'), 'abbr' => LocalTime::abbreviation()],
             'deadlineHours' => config('content.deadline_hours'),
         ];
@@ -327,7 +536,7 @@ class ContentPlanController extends Controller
     /** @return array<string, mixed> */
     private function present(ContentPlan $plan): array
     {
-        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher');
+        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user');
 
         $posts = [];
         foreach ($plan->posts as $post) {
@@ -336,6 +545,8 @@ class ContentPlanController extends Controller
                 'caption' => $post->caption ?? '',
                 'tags' => $post->tags ?? [],
                 'note' => $post->note ?? '',
+                'thread' => $post->thread ?? [],
+                'published_url' => $post->published_url ?? '',
             ];
         }
 
@@ -359,12 +570,22 @@ class ContentPlanController extends Controller
                 'copywriter_id' => Present::person($plan->copywriter),
                 'publisher_id' => Present::person($plan->publisher),
             ],
-            'brief' => $plan->brief ?? '',
+            'brief' => RichText::toEditable($plan->brief) ?? '',
             'brief_references' => $this->resolveReferences($plan),
             'status' => $plan->status->value,
             'status_label' => $plan->status->label(),
             'production_started_label' => LocalTime::label($plan->production_started_at),
             'review_submitted_label' => LocalTime::label($plan->review_submitted_at),
+            'approved_label' => LocalTime::label($plan->approved_at),
+            'approved_by' => Present::person($plan->approvedBy),
+            'published_label' => LocalTime::label($plan->published_at),
+            'published_by' => Present::person($plan->publishedBy),
+            'revisions' => $plan->revisions->take(10)->map(fn ($r) => [
+                'id' => $r->id,
+                'comment' => $r->comment,
+                'by' => Present::person($r->user),
+                'at_label' => LocalTime::label($r->created_at),
+            ])->values()->all(),
             'posts' => (object) $posts,
         ];
     }

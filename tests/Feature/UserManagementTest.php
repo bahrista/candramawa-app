@@ -185,17 +185,17 @@ class UserManagementTest extends TestCase
 
     public function test_avatar_upload_replace_serve_and_remove(): void
     {
-        Storage::fake('local');
+        Storage::fake('media');
         $u = User::factory()->create();
 
         $this->actingAs($u)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('a.jpg', 200, 200)])
             ->assertSessionHasNoErrors();
         $first = $u->fresh()->avatar_path;
-        Storage::disk('local')->assertExists($first);
+        Storage::disk('media')->assertExists($first);
         $this->get("/avatars/{$u->id}")->assertOk();
 
         $this->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('b.png', 100, 100)]);
-        Storage::disk('local')->assertMissing($first);
+        Storage::disk('media')->assertMissing($first);
 
         $this->delete('/profile/avatar');
         $this->assertNull($u->fresh()->avatar_path);
@@ -204,7 +204,7 @@ class UserManagementTest extends TestCase
 
     public function test_avatar_rejects_non_images_and_big_files_and_needs_login(): void
     {
-        Storage::fake('local');
+        Storage::fake('media');
         $u = User::factory()->create();
 
         $this->actingAs($u)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])
@@ -218,7 +218,7 @@ class UserManagementTest extends TestCase
 
     public function test_user_with_temporary_password_can_still_load_avatar(): void
     {
-        Storage::fake('local');
+        Storage::fake('media');
         $u = User::factory()->mustChangePassword()->create();
         $this->actingAs($u)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('a.jpg')]);
 

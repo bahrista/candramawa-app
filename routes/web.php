@@ -1,24 +1,34 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BrandKnowledgeController;
 use App\Http\Controllers\BrandPillarController;
 use App\Http\Controllers\BrandProductController;
+use App\Http\Controllers\ContentMediaController;
 use App\Http\Controllers\ContentPlanController;
+use App\Http\Controllers\EditorImageController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TwoFactorChallengeController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     // A loose limit per IP address; the real brute-force protection is per username inside the controller.
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:120,1');
+
+    Route::get('/two-factor-challenge', [TwoFactorChallengeController::class, 'create'])->name('two-factor.challenge');
+    Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:20,1');
 
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1');
@@ -31,8 +41,8 @@ Route::middleware('guest')->group(function () {
 
 Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
 
-Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
-    Route::get('/', fn () => Inertia::render('Home'))->name('home');
+Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])->group(function () {
+    Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
@@ -40,17 +50,39 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/profile/avatar', [ProfileController::class, 'storeAvatar'])->name('profile.avatar.store');
     Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
+    Route::post('/profile/two-factor', [TwoFactorController::class, 'enable'])->name('profile.two-factor.enable');
+    Route::post('/profile/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('profile.two-factor.confirm');
+    Route::post('/profile/two-factor/recovery-codes', [TwoFactorController::class, 'regenerate'])->name('profile.two-factor.codes');
+    Route::delete('/profile/two-factor', [TwoFactorController::class, 'disable'])->name('profile.two-factor.disable');
     Route::post('/profile/sessions/others', [ProfileController::class, 'logoutOtherSessions'])->name('profile.sessions.others');
 
     Route::get('/avatars/{user}', [AvatarController::class, 'show'])->name('avatars.show');
 
+    // Pictures inside the text editor
+    Route::post('/editor-images', [EditorImageController::class, 'store'])->middleware('throttle:30,1')->name('editor-images.store');
+    Route::post('/content-media', [ContentMediaController::class, 'store'])->middleware('throttle:30,1')->name('content-media.store');
+    Route::get('/content-media', [ContentMediaController::class, 'index'])->name('content-media.index');
+    Route::delete('/content-media/{mediaFile}', [ContentMediaController::class, 'destroy'])->whereNumber('mediaFile')->name('content-media.destroy');
+    Route::get('/content-media/{name}', [ContentMediaController::class, 'show'])->name('content-media.show');
+    Route::get('/editor-images/{name}', [EditorImageController::class, 'show'])->name('editor-images.show');
+
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::get('/content', [ReportController::class, 'content'])->name('content');
+        Route::get('/team', [ReportController::class, 'team'])->name('team');
+    });
+
     Route::prefix('brands')->name('brands.')->group(function () {
         Route::get('/', [BrandController::class, 'index'])->name('index');
         Route::get('/create', [BrandController::class, 'create'])->name('create');
+        Route::get('/deleted', [BrandController::class, 'deleted'])->name('deleted');
+        Route::post('/{id}/restore', [BrandController::class, 'restore'])->whereNumber('id')->name('restore');
+        Route::delete('/{id}/permanent', [BrandController::class, 'forceDelete'])->whereNumber('id')->name('force-delete');
         Route::post('/', [BrandController::class, 'store'])->name('store');
         Route::get('/{brand}', [BrandController::class, 'show'])->name('show');
         Route::get('/{brand}/edit', [BrandController::class, 'edit'])->name('edit');
         Route::put('/{brand}', [BrandController::class, 'update'])->name('update');
+        Route::delete('/{brand}', [BrandController::class, 'destroy'])->name('destroy');
         Route::get('/{brand}/logo', [BrandController::class, 'logo'])->name('logo');
         Route::put('/{brand}/team', [BrandController::class, 'updateTeam'])->name('team.update');
 
@@ -73,6 +105,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
             Route::get('/{brand}/products/{product}', [BrandProductController::class, 'show'])->name('products.show');
             Route::get('/{brand}/products/{product}/edit', [BrandProductController::class, 'edit'])->name('products.edit');
             Route::put('/{brand}/products/{product}', [BrandProductController::class, 'update'])->name('products.update');
+            Route::get('/{brand}/products/{product}/photo', [BrandProductController::class, 'photo'])->name('products.photo');
             Route::delete('/{brand}/products/{product}', [BrandProductController::class, 'destroy'])->name('products.destroy');
         });
     });
@@ -83,25 +116,46 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::post('/', [ContentPlanController::class, 'store'])->name('store');
         Route::get('/{contentPlan}', [ContentPlanController::class, 'show'])->name('show');
         Route::put('/{contentPlan}', [ContentPlanController::class, 'update'])->name('update');
+        Route::post('/{contentPlan}/approve', [ContentPlanController::class, 'approve'])->name('approve');
+        Route::post('/{contentPlan}/publish', [ContentPlanController::class, 'publish'])->name('publish');
+        Route::put('/{contentPlan}/published-links', [ContentPlanController::class, 'publishedLinks'])->name('published-links');
+        Route::post('/{contentPlan}/unpublish', [ContentPlanController::class, 'unpublish'])->name('unpublish');
+        Route::post('/{contentPlan}/revision', [ContentPlanController::class, 'requestRevision'])->name('revision');
         Route::delete('/{contentPlan}', [ContentPlanController::class, 'destroy'])->name('destroy');
     });
 
-    Route::middleware('superadmin')->prefix('settings')->name('settings.')->group(function () {
-        Route::redirect('/', '/settings/general')->name('index');
-        Route::get('/general', [SettingsController::class, 'general'])->name('general');
-        Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
-        Route::get('/email', [SettingsController::class, 'email'])->name('email');
-        Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
-        Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [SettingsController::class, 'index'])->name('index');
+
+        Route::middleware('permission:settings.manage')->group(function () {
+            Route::get('/general', [SettingsController::class, 'general'])->name('general');
+            Route::post('/general', [SettingsController::class, 'updateGeneral'])->name('general.update');
+            Route::get('/media', [SettingsController::class, 'media'])->name('media');
+            Route::put('/media', [SettingsController::class, 'updateMedia'])->name('media.update');
+            Route::post('/media/test', [SettingsController::class, 'testMedia'])->middleware('throttle:5,1')->name('media.test');
+            Route::get('/email', [SettingsController::class, 'email'])->name('email');
+            Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
+            Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');
+        });
+
+        Route::get('/activity', [ActivityLogController::class, 'index'])->middleware('permission:activity.view')->name('activity');
+
+        Route::middleware('superadmin')->prefix('roles')->name('roles.')->group(function () {
+            Route::get('/', [RoleController::class, 'index'])->name('index');
+            Route::post('/', [RoleController::class, 'store'])->name('store');
+            Route::put('/{role}', [RoleController::class, 'update'])->name('update');
+            Route::delete('/{role}', [RoleController::class, 'destroy'])->name('destroy');
+        });
     });
 
-    Route::middleware('superadmin')->prefix('users')->name('users.')->group(function () {
+    Route::middleware('permission:users.manage')->prefix('users')->name('users.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');
         Route::get('/create', [UserController::class, 'create'])->name('create');
         Route::post('/', [UserController::class, 'store'])->name('store');
         Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
         Route::put('/{user}', [UserController::class, 'update'])->name('update');
         Route::put('/{user}/password', [UserController::class, 'updatePassword'])->name('password');
+        Route::delete('/{user}/two-factor', [TwoFactorController::class, 'reset'])->name('two-factor.reset');
         Route::patch('/{user}/approve', [UserController::class, 'approve'])->name('approve');
         Route::delete('/{user}/reject', [UserController::class, 'reject'])->name('reject');
         Route::patch('/{user}/active', [UserController::class, 'toggleActive'])->name('active');

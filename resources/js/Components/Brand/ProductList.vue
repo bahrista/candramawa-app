@@ -17,6 +17,7 @@ defineProps({ brand: Object, items: Array, canManage: Boolean });
 
         <ul v-if="items.length" class="divide-y divide-[#f0f0f1] rounded-lg border border-[#dcdcde] bg-white">
             <li v-for="item in items" :key="item.id" class="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+                <img v-if="item.photo_url" :src="item.photo_url" :alt="item.name" class="h-14 w-14 shrink-0 rounded-md border border-[#dcdcde] object-cover" />
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <Link :href="item.share_url" class="font-medium text-indigo-600 hover:underline" :class="!item.is_active && 'text-slate-500'">{{ item.name }}</Link>

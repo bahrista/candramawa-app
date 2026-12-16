@@ -1,11 +1,13 @@
 <script setup>
+import MediaPicker from '../../Components/ContentPlan/MediaPicker.vue';
 import { ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import Avatar from '../../Components/Avatar.vue';
 import TextField from '../../Components/TextField.vue';
+import TwoFactorCard from '../../Components/TwoFactorCard.vue';
 
-const props = defineProps({ profile: Object, sessions: Array });
+const props = defineProps({ profile: Object, sessions: Array, twoFactor: Object });
 const locked = usePage().props.auth.user.must_change_password;
 
 const info = useForm({
@@ -19,19 +21,15 @@ const pw = useForm({ current_password: '', password: '', password_confirmation: 
 const savePassword = () => pw.put('/profile/password', { onFinish: () => pw.reset() });
 
 // Avatar upload: send as soon as a file is chosen.
-const fileInput = ref(null);
+const picking = ref(false);
 const photo = useForm({ avatar: null });
-const pickPhoto = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+const pickPhoto = ([file]) => {
+    picking.value = false;
     photo.avatar = file;
     photo.post('/profile/avatar', {
         forceFormData: true,
         preserveScroll: true,
-        onFinish: () => {
-            photo.reset();
-            fileInput.value.value = '';
-        },
+        onFinish: () => photo.reset(),
     });
 };
 const removePhoto = () => {
@@ -59,7 +57,7 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
                         <Avatar :name="profile.name" :url="profile.avatar_url" :size="72" />
                         <div class="space-y-2">
                             <div class="flex gap-2">
-                                <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" :disabled="photo.processing" @click="fileInput.click()">
+                                <button type="button" class="rounded-md border border-indigo-600 px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50" :disabled="photo.processing" @click="picking = true">
                                     {{ profile.avatar_url ? 'Change photo' : 'Upload photo' }}
                                 </button>
                                 <button v-if="profile.avatar_url" type="button" class="rounded-md px-3 py-1.5 text-sm text-red-600 hover:bg-red-50" @click="removePhoto">Remove</button>
@@ -67,7 +65,7 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
                             <p class="text-xs text-slate-500">JPG, PNG or WebP. Max 2 MB.</p>
                             <p v-if="photo.errors.avatar" class="text-xs text-red-600">{{ photo.errors.avatar }}</p>
                         </div>
-                        <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="pickPhoto" />
+                        <MediaPicker :open="picking" mode="file" :max-mb="2" @close="picking = false" @files="pickPhoto" />
                     </div>
                 </section>
 
@@ -92,6 +90,8 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
                     <TextField v-model="pw.password_confirmation" label="Confirm new password" type="password" autocomplete="new-password" required />
                     <button class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700" :disabled="pw.processing">Change password</button>
                 </form>
+
+                <TwoFactorCard v-if="!locked" :two-factor="twoFactor" />
 
                 <!-- Sessions -->
                 <section v-if="!locked" class="rounded-lg border border-[#dcdcde] bg-white p-5">

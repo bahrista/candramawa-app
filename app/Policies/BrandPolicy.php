@@ -31,6 +31,23 @@ class BrandPolicy
             || $brand->hasMember($user, BrandRole::BrandOwner);
     }
 
+    /** Deleting (and restoring) a brand: the same people who may edit it. */
+    public function delete(User $user, Brand $brand): bool
+    {
+        return $this->update($user, $brand);
+    }
+
+    public function restore(User $user, Brand $brand): bool
+    {
+        return $this->update($user, $brand);
+    }
+
+    /** Removing a brand and all its content for good: Superadmin only. */
+    public function forceDelete(User $user, Brand $brand): bool
+    {
+        return $user->isSuperadmin();
+    }
+
     public function manageAssets(User $user, Brand $brand): bool
     {
         return $this->update($user, $brand) || $brand->hasMember($user, BrandRole::ContentManager);

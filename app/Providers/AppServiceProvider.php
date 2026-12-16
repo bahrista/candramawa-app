@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Brand;
+use App\Models\ContentPlan;
+use App\Observers\ActivityObserver;
 use App\Support\Settings;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,5 +24,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Settings::apply();
+
+        Brand::observe(ActivityObserver::class);
+        ContentPlan::observe(ActivityObserver::class);
     }
 }

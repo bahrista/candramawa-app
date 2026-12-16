@@ -32,6 +32,15 @@ class BrandProduct extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function photoUrl(): ?string
+    {
+        if (! $this->photo_path) {
+            return null;
+        }
+
+        return route('brands.products.photo', [$this->brand_id, $this->id], false).'?v='.($this->updated_at?->timestamp ?? 0);
+    }
+
     public function shareUrl(): string
     {
         return route('brands.products.show', [$this->brand_id, $this->id], false);

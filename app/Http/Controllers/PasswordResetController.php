@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\ActivityLog;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,6 +60,7 @@ class PasswordResetController extends Controller
                 $user->setRememberToken(Str::random(60));
                 $user->save();
                 $user->endAllSessions();
+                ActivityLog::record('password.reset', 'Password reset by email', $user, $user->id);
 
                 event(new PasswordReset($user));
             },

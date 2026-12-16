@@ -30,10 +30,12 @@ const cards = computed(() => [
                     <Link v-if="abilities.createContent" :href="`/content-plans/create?brand=${brand.id}`" class="rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700">Plan new content</Link>
                 </div>
             </div>
-            <dl class="grid gap-4 text-sm sm:grid-cols-3">
+            <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div><dt class="text-slate-500">Content plans you can see</dt><dd class="text-lg font-semibold">{{ stats.plans }}</dd></div>
                 <div><dt class="text-slate-500">In production</dt><dd class="text-lg font-semibold">{{ stats.in_production }}</dd></div>
                 <div><dt class="text-slate-500">In review</dt><dd class="text-lg font-semibold">{{ stats.in_review }}</dd></div>
+                <div><dt class="text-slate-500">Approved</dt><dd class="text-lg font-semibold">{{ stats.approved }}</dd></div>
+                <div><dt class="text-slate-500">Published</dt><dd class="text-lg font-semibold">{{ stats.published }}</dd></div>
             </dl>
         </section>
 
