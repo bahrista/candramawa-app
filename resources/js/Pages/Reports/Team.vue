@@ -75,6 +75,14 @@ const rateTone = (v, goodAbove) => (v === null ? '' : (goodAbove ? v >= 80 : v <
                     </tfoot>
                 </table>
             </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-text">
+                <span class="font-medium">Cell colour = share of that type's plans:</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block h-3.5 w-6 rounded-full bg-slate-800"></span>50% or more</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block h-3.5 w-6 rounded-full bg-slate-300"></span>20–50%</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block h-3.5 w-6 rounded-full bg-slate-100 ring-1 ring-slate-200"></span>under 20%</span>
+                <span class="flex items-center gap-1.5"><span class="text-slate-400">–</span>not involved</span>
+                <span>A plan has several people, so a column can add up to more than 100%.</span>
+            </div>
         </section>
     </AppLayout>
 </template>

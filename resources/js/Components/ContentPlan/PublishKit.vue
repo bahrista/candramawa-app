@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import CopyButton from '../CopyButton.vue';
 import StatusBadge from '../StatusBadge.vue';
 import DriveMedia from './DriveMedia.vue';
@@ -15,7 +16,24 @@ const props = defineProps({
     types: { type: Array, default: () => [] }, // chosen content types (registry entries)
     posts: { type: Object, default: () => ({}) },
     publisher: { type: Object, default: null },
+    canEditLinks: { type: Boolean, default: false },
 });
+
+// Link to the live post per content type (filled in by the publisher after posting).
+const urlOf = (key) => props.posts[key]?.published_url ?? props.plan.posts?.[key]?.published_url ?? '';
+const links = reactive(Object.fromEntries(props.types.map((t) => [t.key, urlOf(t.key)])));
+const linkErrors = reactive({});
+const saving = ref(false);
+const savingLinks = saving;
+function saveLinks() {
+    saving.value = true;
+    router.put(`/content-plans/${props.plan.id}/published-links`, { links: { ...links } }, {
+        preserveScroll: true,
+        onError: (errs) => Object.assign(linkErrors, errs),
+        onSuccess: () => Object.keys(linkErrors).forEach((k) => delete linkErrors[k]),
+        onFinish: () => (saving.value = false),
+    });
+}
 
 const filesOf = (key) => (props.posts[key]?.media_links ?? []).filter((m) => !isBlank(m)).map((url) => ({ url, link: parseDriveLink(url) }));
 
@@ -145,6 +163,16 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
 
             </template>
 
+            <!-- link to the live post -->
+            <div v-if="canEditLinks || urlOf(t.key)" class="mt-5">
+                <label class="mb-2 block text-sm font-medium text-slate-700" :for="`pub-${t.key}`">Published link</label>
+                <template v-if="canEditLinks">
+                    <input :id="`pub-${t.key}`" v-model="links[t.key]" type="url" inputmode="url" placeholder="https://…" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                    <p v-if="linkErrors[`links.${t.key}`]" class="mt-1 text-xs text-red-600">{{ linkErrors[`links.${t.key}`] }}</p>
+                </template>
+                <a v-else :href="urlOf(t.key)" target="_blank" rel="noopener noreferrer" class="break-all text-sm font-medium text-indigo-600 hover:underline">{{ urlOf(t.key) }} ↗</a>
+            </div>
+
             <!-- note -->
             <div class="mt-5">
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -155,5 +183,9 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No note.</p>
             </div>
         </section>
+
+        <div v-if="canEditLinks && types.length" class="flex justify-end">
+            <button type="button" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50" :disabled="savingLinks" @click="saveLinks">Save published links</button>
+        </div>
     </div>
 </template>

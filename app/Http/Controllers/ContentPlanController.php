@@ -184,6 +184,33 @@ class ContentPlanController extends Controller
         return back()->with($outcome ? 'success' : 'error', $outcome ? 'Marked as Published.' : 'This plan can no longer be marked as Published.');
     }
 
+    /** The publisher saves the links to the live posts, one per content type. */
+    public function publishedLinks(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('publishLinks', $contentPlan);
+
+        $data = $request->validate([
+            'links' => ['present', 'array'],
+            'links.*' => ['nullable', 'url:https', 'max:500'],
+        ], [], ['links.*' => 'link']);
+
+        DB::transaction(function () use ($request, $contentPlan, $data) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+            abort_unless($request->user()->can('publishLinks', $fresh), 403);
+
+            foreach ($fresh->posts()->get() as $post) {
+                if (array_key_exists($post->content_type, $data['links'])) {
+                    $post->published_url = filled($data['links'][$post->content_type]) ? trim($data['links'][$post->content_type]) : null;
+                    $post->save();
+                }
+            }
+
+            ActivityLog::record('content_plan.published_links', "Saved the published links of plan “{$fresh->title}”", $fresh);
+        });
+
+        return back()->with('success', 'Published links saved.');
+    }
+
     /** Undo a Published mark made by mistake. */
     public function unpublish(Request $request, ContentPlan $contentPlan): RedirectResponse
     {
@@ -464,6 +491,7 @@ class ContentPlanController extends Controller
                 'canRequestRevision' => $user->can('perform', [$plan, 'revise']),
                 'canPublish' => $user->can('publish', $plan),
                 'canUnpublish' => $user->can('unpublish', $plan),
+                'canPublishLinks' => $user->can('publishLinks', $plan),
             ];
 
         return [
@@ -518,6 +546,7 @@ class ContentPlanController extends Controller
                 'tags' => $post->tags ?? [],
                 'note' => $post->note ?? '',
                 'thread' => $post->thread ?? [],
+                'published_url' => $post->published_url ?? '',
             ];
         }
 

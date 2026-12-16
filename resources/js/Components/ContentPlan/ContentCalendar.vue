@@ -42,6 +42,12 @@ const byDay = computed(() => {
 const dot = { draft: 'bg-slate-400', in_production: 'bg-amber-500', in_review: 'bg-violet-500', approved: 'bg-green-600', published: 'bg-sky-500' };
 const platforms = (p) => [...new Set(p.content_types.map((k) => props.typeOf(k)?.platform).filter(Boolean))];
 const visible = (day) => (open[day.key] ? byDay.value[day.key] : byDay.value[day.key].slice(0, SHOWN));
+// Phone view: only the days that have plans, as an agenda
+const agenda = computed(() => Object.keys(byDay.value).sort().map((key) => {
+    const [y, m, d] = key.split('-').map(Number);
+    const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return { key, label, plans: byDay.value[key] };
+}));
 const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p.publish_time ? ' · ' + p.publish_time : ''}`;
 </script>
 
@@ -56,7 +62,28 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
             </div>
         </div>
 
-        <div class="overflow-x-auto rounded-lg border border-[#dcdcde] bg-white">
+        <ol v-if="agenda.length" class="space-y-3 md:hidden">
+            <li v-for="day in agenda" :key="day.key" class="overflow-hidden rounded-lg border border-[#dcdcde] bg-white">
+                <div class="flex items-center gap-2 border-b border-[#f0f0f1] bg-slate-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide" :class="day.key === calendar.today ? 'text-slate-900' : 'text-slate-500'">
+                    {{ day.label }}<span v-if="day.key === calendar.today" class="rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-white">Today</span>
+                </div>
+                <ul class="divide-y divide-[#f0f0f1]">
+                    <li v-for="p in day.plans" :key="p.id">
+                        <Link :href="`/content-plans/${p.id}`" class="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="dot[p.status] ?? dot.draft" />
+                            <span class="w-11 shrink-0 tabular-nums text-xs text-slate-500">{{ p.publish_time }}</span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate font-medium text-slate-800">{{ p.title }}</span>
+                                <span class="block truncate text-xs text-slate-500">{{ p.brand?.name }} · {{ p.status_label }}</span>
+                            </span>
+                            <span class="flex shrink-0 text-slate-400"><PlatformIcon v-for="k in platforms(p).slice(0, 2)" :key="k" :platform="k" :size="14" /></span>
+                        </Link>
+                    </li>
+                </ul>
+            </li>
+        </ol>
+
+        <div class="hidden overflow-x-auto rounded-lg border border-[#dcdcde] bg-white md:block">
             <div class="min-w-[760px]">
                 <div class="grid grid-cols-7 border-b border-[#dcdcde] bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <div v-for="d in WEEKDAYS" :key="d" class="px-2 py-2">{{ d }}</div>

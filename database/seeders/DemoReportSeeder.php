@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\RichText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * A bigger data set for building dashboards and reports, modelled on the team's own content plan sheet:
@@ -301,6 +302,7 @@ ROWS;
                 'tags' => $isFlyer || ! $hasText ? [] : $tags,
                 'note' => $isFlyer ? 'Artikel untuk website (ditampilkan sebagai Flyer karena belum ada tipe Article).' : null,
                 'thread' => [],
+                'published_url' => $status === ContentStatus::Published ? 'https://www.instagram.com/p/'.Str::random(11).'/' : null,
             ]);
         }
     }

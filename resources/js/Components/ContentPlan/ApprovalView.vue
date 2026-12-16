@@ -115,7 +115,7 @@ const toneClass = { green: 'border-green-500', amber: 'border-amber-500', slate:
                     </ul>
                 </section>
 
-                <PublishKit :plan="plan" :brand="brand" :types="types" :posts="posts" :publisher="publisher" />
+                <PublishKit :plan="plan" :brand="brand" :types="types" :posts="posts" :publisher="publisher" :can-edit-links="!!abilities.canPublishLinks" />
 
                 <section v-if="plan.revisions?.length" class="mt-4 rounded-lg border border-[#dcdcde] bg-white p-5">
                     <h3 class="mb-2 font-medium">Revision history</h3>

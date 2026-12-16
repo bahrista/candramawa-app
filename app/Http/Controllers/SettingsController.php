@@ -43,6 +43,7 @@ class SettingsController extends Controller
                 'app_name' => Settings::get('app_name', config('app.name')),
                 'timezone' => Settings::get('timezone', config('content.timezone')),
                 'allow_registration' => Settings::bool('allow_registration'),
+                'require_2fa_superadmin' => Settings::bool('require_2fa_superadmin'),
                 'accent_color' => Appearance::accent(),
                 'font_style' => Appearance::fontKey(),
             ],
@@ -58,6 +59,7 @@ class SettingsController extends Controller
             'app_name' => ['required', 'string', 'max:60'],
             'timezone' => ['required', Rule::in(DateTimeZone::listIdentifiers())],
             'allow_registration' => ['required', 'boolean'],
+            'require_2fa_superadmin' => ['sometimes', 'boolean'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
             'remove_logo' => ['nullable', 'boolean'],
             'accent_color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/', function ($attr, $value, $fail) {
@@ -73,6 +75,14 @@ class SettingsController extends Controller
         }
         if (isset($data['font_style'])) {
             Settings::set('font_style', $data['font_style'] === 'default' ? null : $data['font_style']);
+        }
+
+        if (array_key_exists('require_2fa_superadmin', $data)) {
+            // Turning it on while you have no authenticator yourself would lock you out
+            if ($data['require_2fa_superadmin'] && ! $request->user()->hasTwoFactor()) {
+                return back()->withErrors(['require_2fa_superadmin' => 'Turn on two-factor authentication on your own account first (Profile), then enable this.']);
+            }
+            Settings::set('require_2fa_superadmin', $data['require_2fa_superadmin'] ? '1' : '0');
         }
 
         Settings::set('app_name', $data['app_name']);

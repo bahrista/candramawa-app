@@ -353,7 +353,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
                     :disabled="!abilities.editPosts"
                     @go-brief="tab = 'brief'"
                 />
-                <PublishKit v-if="plan && tab === 'kit'" :plan="{ ...plan, title: form.title }" :brand="brand" :types="selectedTypes" :posts="form.posts" :publisher="plan.assignees.publisher_id" />
+                <PublishKit v-if="plan && tab === 'kit'" :plan="{ ...plan, title: form.title }" :brand="brand" :types="selectedTypes" :posts="form.posts" :publisher="plan.assignees.publisher_id" :can-edit-links="!!abilities.canPublishLinks" />
                 <PreviewPane v-if="!isWide" v-show="tab === 'preview'" v-model:active-type="activeType" :brand="brand" :types="selectedTypes" :posts="form.posts" :publish-at="form.publish_at" />
             </section>
 

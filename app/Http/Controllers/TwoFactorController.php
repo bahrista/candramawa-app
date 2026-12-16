@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\ActivityLog;
+use App\Support\Settings;
 use App\Support\Totp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +61,10 @@ class TwoFactorController extends Controller
     public function disable(Request $request): RedirectResponse
     {
         $user = $this->confirmedPassword($request);
+
+        if ($user->isSuperadmin() && Settings::bool('require_2fa_superadmin')) {
+            return back()->with('error', 'Two-factor authentication is required for Superadmins. Turn off the requirement in Settings first.');
+        }
 
         $this->clear($user);
         ActivityLog::record('two_factor.disabled', 'Turned off two-factor authentication', $user);

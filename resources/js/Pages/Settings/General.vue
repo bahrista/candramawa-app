@@ -11,6 +11,7 @@ const form = useForm({
     app_name: props.settings.app_name,
     timezone: props.settings.timezone,
     allow_registration: props.settings.allow_registration,
+    require_2fa_superadmin: props.settings.require_2fa_superadmin,
     logo: null,
     remove_logo: false,
     accent_color: props.settings.accent_color,
@@ -77,6 +78,11 @@ const submit = () => form.post('/settings/general', { forceFormData: true, prese
             <label class="flex items-start gap-2 text-sm text-slate-700">
                 <input v-model="form.allow_registration" type="checkbox" class="mt-0.5 rounded border-slate-300" />
                 <span>Allow public registration<span class="block text-xs text-slate-500">New accounts still need Superadmin approval.</span></span>
+            </label>
+            <label class="flex items-start gap-2 text-sm text-slate-700">
+                <input v-model="form.require_2fa_superadmin" type="checkbox" class="mt-0.5 rounded border-slate-300" />
+                <span>Require two-factor authentication for Superadmins<span class="block text-xs text-slate-500">Superadmins without it can only open Profile until they turn it on. Set it up on your own account first.</span>
+                    <span v-if="form.errors.require_2fa_superadmin" class="mt-1 block text-xs text-red-600">{{ form.errors.require_2fa_superadmin }}</span></span>
             </label>
             <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50" :disabled="form.processing">Save</button>
         </form>

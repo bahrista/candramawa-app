@@ -41,7 +41,7 @@ Route::middleware('guest')->group(function () {
 
 Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
 
-Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
+Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
@@ -118,6 +118,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::put('/{contentPlan}', [ContentPlanController::class, 'update'])->name('update');
         Route::post('/{contentPlan}/approve', [ContentPlanController::class, 'approve'])->name('approve');
         Route::post('/{contentPlan}/publish', [ContentPlanController::class, 'publish'])->name('publish');
+        Route::put('/{contentPlan}/published-links', [ContentPlanController::class, 'publishedLinks'])->name('published-links');
         Route::post('/{contentPlan}/unpublish', [ContentPlanController::class, 'unpublish'])->name('unpublish');
         Route::post('/{contentPlan}/revision', [ContentPlanController::class, 'requestRevision'])->name('revision');
         Route::delete('/{contentPlan}', [ContentPlanController::class, 'destroy'])->name('destroy');

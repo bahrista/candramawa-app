@@ -70,6 +70,13 @@ class ContentPlanPolicy
         return $plan->status === ContentStatus::Published && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
     }
 
+    /** The publisher adds the links to the live posts once the plan is approved (and keeps them after Published). */
+    public function publishLinks(User $user, ContentPlan $plan): bool
+    {
+        return in_array($plan->status, [ContentStatus::Approved, ContentStatus::Published], true)
+            && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
+    }
+
     private function publisherOrAdmin(User $user, ContentPlan $plan): bool
     {
         return $user->isSuperadmin() || $plan->publisher_id === $user->id;
