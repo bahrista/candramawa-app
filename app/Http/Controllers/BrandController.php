@@ -47,6 +47,7 @@ class BrandController extends Controller
         return Inertia::render('Brands/Index', [
             'brands' => $brands,
             'filters' => ['search' => $search],
+            'deletedCount' => $this->deletable($user)->count(),
         ]);
     }
 
@@ -156,7 +157,7 @@ class BrandController extends Controller
     {
         $this->authorize('update', $brand);
 
-        return Inertia::render('Brands/Edit', ['brand' => $this->present($brand)]);
+        return Inertia::render('Brands/Edit', ['brand' => $this->present($brand), 'canDelete' => request()->user()->can('delete', $brand)]);
     }
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse
@@ -179,6 +180,74 @@ class BrandController extends Controller
         }
 
         return redirect()->route('brands.show', $brand)->with('success', 'Brand updated.');
+    }
+
+    /** Move the brand to "Deleted brands". Its content plans disappear from the lists until it is restored. */
+    public function destroy(Request $request, Brand $brand): RedirectResponse
+    {
+        $this->authorize('delete', $brand);
+
+        $brand->forceFill(['deleted_by' => $request->user()->id])->save();
+        $brand->delete();
+
+        return redirect()->route('brands.index')->with('success', "“{$brand->name}” moved to Deleted brands. You can restore it there.");
+    }
+
+    public function deleted(Request $request): Response
+    {
+        $user = $request->user();
+        $brands = $this->deletable($user)->with('deleter:id,name')->orderByDesc('deleted_at')->get();
+        $plans = ContentPlan::query()->withoutGlobalScope('brand_not_deleted')
+            ->whereIn('brand_id', $brands->pluck('id'))->selectRaw('brand_id, count(*) as c')->groupBy('brand_id')->pluck('c', 'brand_id');
+
+        return Inertia::render('Brands/Deleted', [
+            'brands' => $brands->map(fn (Brand $b) => $this->present($b) + [
+                'deleted_at' => LocalTime::label($b->deleted_at),
+                'deleted_by' => $b->deleter?->name,
+                'plans' => (int) ($plans[$b->id] ?? 0),
+                'can_force_delete' => $user->can('forceDelete', $b),
+            ])->values(),
+        ]);
+    }
+
+    public function restore(Request $request, int $id): RedirectResponse
+    {
+        $brand = Brand::onlyTrashed()->findOrFail($id);
+        $this->authorize('restore', $brand);
+
+        $brand->forceFill(['deleted_by' => null])->save();
+        $brand->restore();
+
+        return redirect()->route('brands.show', $brand)->with('success', 'Brand restored.');
+    }
+
+    /** Removes the brand, its content plans and its files for good (Superadmin only). */
+    public function forceDelete(Request $request, int $id): RedirectResponse
+    {
+        $brand = Brand::onlyTrashed()->findOrFail($id);
+        $this->authorize('forceDelete', $brand);
+
+        $files = array_filter([$brand->logo_path, ...$brand->products()->pluck('photo_path')->all()]);
+        $name = $brand->name;
+
+        DB::transaction(function () use ($brand) {
+            ContentPlan::query()->withoutGlobalScope('brand_not_deleted')->where('brand_id', $brand->id)->get()->each->delete();
+            $brand->forceDelete();
+        });
+
+        foreach ($files as $file) {
+            Media::disk()->delete($file);
+        }
+
+        return redirect()->route('brands.deleted')->with('success', "“{$name}” was deleted permanently.");
+    }
+
+    /** Deleted brands the person may restore: the ones they could edit before. */
+    private function deletable(User $user)
+    {
+        return Brand::onlyTrashed()->visibleTo($user)->where(fn ($q) => $user->isSuperadmin() ? $q : $q
+            ->where('created_by', $user->id)
+            ->orWhereIn('id', BrandMember::query()->select('brand_id')->where('user_id', $user->id)->where('role', BrandRole::BrandOwner->value)));
     }
 
     /** Who is on the brand, per role. Only brand managers can change it. */

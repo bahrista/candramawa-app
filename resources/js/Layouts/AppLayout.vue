@@ -42,6 +42,14 @@ const rawGroups = computed(() => {
                 { label: 'All Content', href: '/content-plans', icon: 'list', active: (u) => u === '/content-plans' || /^\/content-plans\/\d+/.test(u) },
             ],
         },
+        {
+            key: 'report',
+            title: 'Report',
+            items: [
+                { label: 'Content Report', href: '/reports/content', icon: 'chart', match: '/reports/content' },
+                { label: 'Team Performance', href: '/reports/team', icon: 'users', match: '/reports/team' },
+            ],
+        },
     ];
     // Every settings page is its own item in the System group (what the person may open depends on the role).
     const can = (needs) => (needs === 'superadmin' ? user.value.is_superadmin : user.value.permissions.includes(needs));

@@ -14,6 +14,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TwoFactorChallengeController;
@@ -65,13 +66,23 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::get('/content-media/{name}', [ContentMediaController::class, 'show'])->name('content-media.show');
     Route::get('/editor-images/{name}', [EditorImageController::class, 'show'])->name('editor-images.show');
 
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::get('/content', [ReportController::class, 'content'])->name('content');
+        Route::get('/team', [ReportController::class, 'team'])->name('team');
+    });
+
     Route::prefix('brands')->name('brands.')->group(function () {
         Route::get('/', [BrandController::class, 'index'])->name('index');
         Route::get('/create', [BrandController::class, 'create'])->name('create');
+        Route::get('/deleted', [BrandController::class, 'deleted'])->name('deleted');
+        Route::post('/{id}/restore', [BrandController::class, 'restore'])->whereNumber('id')->name('restore');
+        Route::delete('/{id}/permanent', [BrandController::class, 'forceDelete'])->whereNumber('id')->name('force-delete');
         Route::post('/', [BrandController::class, 'store'])->name('store');
         Route::get('/{brand}', [BrandController::class, 'show'])->name('show');
         Route::get('/{brand}/edit', [BrandController::class, 'edit'])->name('edit');
         Route::put('/{brand}', [BrandController::class, 'update'])->name('update');
+        Route::delete('/{brand}', [BrandController::class, 'destroy'])->name('destroy');
         Route::get('/{brand}/logo', [BrandController::class, 'logo'])->name('logo');
         Route::put('/{brand}/team', [BrandController::class, 'updateTeam'])->name('team.update');
 

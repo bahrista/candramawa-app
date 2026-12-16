@@ -33,10 +33,10 @@ class DemoReportSeeder extends Seeder
     private const TEAM = [
         'Ipung' => [BrandRole::ContentManager, BrandRole::Copywriter, BrandRole::MultimediaCreator],
         'Dede' => [BrandRole::ContentManager, BrandRole::Copywriter],
-        'Mahsya' => [BrandRole::ContentManager, BrandRole::Copywriter],
+        'Mahsya' => [BrandRole::ContentManager, BrandRole::Copywriter, BrandRole::Publisher],
         'Silvi' => [BrandRole::ContentManager, BrandRole::Copywriter],
-        'Farhan' => [BrandRole::ContentManager, BrandRole::Copywriter, BrandRole::MultimediaCreator],
-        'Fahriza' => [BrandRole::ContentManager, BrandRole::Copywriter, BrandRole::MultimediaCreator],
+        'Farhan' => [BrandRole::ContentManager, BrandRole::Copywriter, BrandRole::MultimediaCreator, BrandRole::Publisher],
+        'Fahriza' => [BrandRole::ContentManager, BrandRole::Copywriter, BrandRole::MultimediaCreator, BrandRole::Publisher],
         'Safitri' => [BrandRole::MultimediaCreator],
         'Dahfin' => [BrandRole::MultimediaCreator],
     ];
@@ -180,7 +180,8 @@ ROWS;
         $count = 0;
         foreach (preg_split('/\R/', trim(self::ROWS)) as $line) {
             [$date, $status, $title, $pillar, $format, $channels, $owner, $creator, $drive] = explode('|', $line);
-            $this->plan($brand, $admin, $pillars[$pillar], $people[$owner], $people[$creator], $date, $status, $title, $format, explode(',', $channels), $drive);
+            $publisher = [$people['Farhan'], $people['Fahriza'], $people['Mahsya']][crc32($title) % 3];
+            $this->plan($brand, $admin, $publisher, $pillars[$pillar], $people[$owner], $people[$creator], $date, $status, $title, $format, explode(',', $channels), $drive);
             $count++;
         }
 
@@ -199,7 +200,7 @@ ROWS;
     }
 
     /** @param  list<string>  $channels */
-    private function plan(Brand $brand, User $admin, BrandContentPillar $pillar, User $owner, User $creator, string $date, string $code, string $title, string $format, array $channels, string $drive): void
+    private function plan(Brand $brand, User $admin, User $publisher, BrandContentPillar $pillar, User $owner, User $creator, string $date, string $code, string $title, string $format, array $channels, string $drive): void
     {
         $status = match ($code) {
             'P' => ContentStatus::Approved,
@@ -214,6 +215,11 @@ ROWS;
         $production = $publish->subDays(7 + $seed % 4);
         $submitted = $production->addDays(2 + $seed % 4)->addHours($seed % 7);
         $approved = $submitted->addDays($seed % 3)->addHours(2 + $seed % 5);
+        if ($seed % 7 === 0) {
+            // a few plans are sent to review late, after the deadline (the day before publishing)
+            $submitted = $publish->subHours(20);
+            $approved = $publish->subHours(15);
+        }
 
         $plan = ContentPlan::query()->firstOrNew(['brand_id' => $brand->id, 'title' => $title]);
         $plan->fill([
@@ -223,7 +229,7 @@ ROWS;
             'deadline_mode' => ContentPlan::DEADLINE_AUTO,
             'multimedia_creator_id' => $creator->id,
             'copywriter_id' => $owner->id,
-            'publisher_id' => $admin->id,
+            'publisher_id' => $publisher->id,
         ]);
 
         $started = $status !== ContentStatus::Draft;

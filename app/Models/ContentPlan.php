@@ -24,6 +24,12 @@ class ContentPlan extends Model
     /** @use HasFactory<ContentPlanFactory> */
     use HasFactory;
 
+    /** Plans of a deleted brand are hidden everywhere until the brand is restored. */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('brand_not_deleted', fn (Builder $q) => $q->whereIn($q->qualifyColumn('brand_id'), Brand::query()->select('id')));
+    }
+
     public const ACTIONS = ['save', 'production', 'review', 'revise'];
 
     /** Standalone approval-view actions (own routes, not part of the form). */

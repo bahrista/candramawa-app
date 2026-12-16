@@ -42,6 +42,12 @@ class ActivityObserver
         ActivityLog::record("$key.deleted", "Deleted $noun “{$label}”", $model);
     }
 
+    public function restored(Model $model): void
+    {
+        [$key, $noun, $label] = $this->describe($model);
+        ActivityLog::record("$key.restored", "Restored $noun “{$label}”", $model);
+    }
+
     /** @return array{0: string, 1: string, 2: string} */
     private function describe(Model $model): array
     {
