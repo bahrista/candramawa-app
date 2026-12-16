@@ -163,6 +163,48 @@ class ContentPlanController extends Controller
             ->with($outcome ? 'success' : 'error', $outcome ? 'Plan approved.' : 'This plan is no longer waiting for approval.');
     }
 
+    /** The Publisher confirms the content is live. */
+    public function publish(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('publish', $contentPlan);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('publish', $fresh)) {
+                return false;
+            }
+
+            $fresh->markPublished($request->user());
+            $fresh->save();
+
+            return true;
+        });
+
+        return back()->with($outcome ? 'success' : 'error', $outcome ? 'Marked as Published.' : 'This plan can no longer be marked as Published.');
+    }
+
+    /** Undo a Published mark made by mistake. */
+    public function unpublish(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('unpublish', $contentPlan);
+
+        $outcome = DB::transaction(function () use ($request, $contentPlan) {
+            $fresh = ContentPlan::query()->lockForUpdate()->findOrFail($contentPlan->id);
+
+            if (! $request->user()->can('unpublish', $fresh)) {
+                return false;
+            }
+
+            $fresh->unpublish();
+            $fresh->save();
+
+            return true;
+        });
+
+        return back()->with($outcome ? 'success' : 'error', $outcome ? 'Back to Approved.' : 'This plan is not marked as Published anymore.');
+    }
+
     /** Approval view: send the plan back to production with a comment saying what to change. */
     public function requestRevision(Request $request, ContentPlan $contentPlan): RedirectResponse
     {
@@ -420,6 +462,8 @@ class ContentPlanController extends Controller
                 'canDelete' => $user->can('delete', $plan),
                 'canApprove' => $user->can('approve', $plan),
                 'canRequestRevision' => $user->can('perform', [$plan, 'revise']),
+                'canPublish' => $user->can('publish', $plan),
+                'canUnpublish' => $user->can('unpublish', $plan),
             ];
 
         return [
@@ -464,7 +508,7 @@ class ContentPlanController extends Controller
     /** @return array<string, mixed> */
     private function present(ContentPlan $plan): array
     {
-        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'revisions.user');
+        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user');
 
         $posts = [];
         foreach ($plan->posts as $post) {
@@ -505,6 +549,8 @@ class ContentPlanController extends Controller
             'review_submitted_label' => LocalTime::label($plan->review_submitted_at),
             'approved_label' => LocalTime::label($plan->approved_at),
             'approved_by' => Present::person($plan->approvedBy),
+            'published_label' => LocalTime::label($plan->published_at),
+            'published_by' => Present::person($plan->publishedBy),
             'revisions' => $plan->revisions->take(10)->map(fn ($r) => [
                 'id' => $r->id,
                 'comment' => $r->comment,

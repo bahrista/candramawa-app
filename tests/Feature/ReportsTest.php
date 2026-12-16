@@ -61,11 +61,15 @@ class ReportsTest extends TestCase
         $this->actingAs($admin)->get('/reports/content')->assertInertia(fn (Assert $p) => $p
             ->where('report.kpis.total', 68)
             ->where('report.kpis.approved', 49)
+            ->where('report.kpis.published', 47)
+            ->has('report.types')
             ->has('report.months')
             ->has('report.pillars', 10));
 
         $this->get('/reports/team')->assertInertia(fn (Assert $p) => $p
             ->where('report.summary.people', 8)
+            ->has('report.types')
+            ->has('report.people.0.by_type')
             ->where('report.summary.on_time_rate', fn ($v) => $v > 0 && $v < 100));
 
         $this->get('/reports/content?from=2026-09-01&to=2026-09-30')->assertOk();

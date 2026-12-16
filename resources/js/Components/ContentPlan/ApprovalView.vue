@@ -53,6 +53,7 @@ function sendRevision() {
 const latest = computed(() => props.plan.revisions?.[0] ?? null);
 const notice = computed(() => {
     const p = props.plan;
+    if (p.status === 'published') return { tone: 'green', text: `Published${p.published_by ? ` by ${p.published_by.name}` : ''}${p.published_label ? ` · ${p.published_label}` : ''}.` };
     if (p.status === 'approved') return { tone: 'green', text: `Approved${p.approved_by ? ` by ${p.approved_by.name}` : ''}${p.approved_label ? ` · ${p.approved_label}` : ''}. The publisher can post it now.` };
     if (p.status === 'in_review') return props.abilities.canApprove ? null : { tone: 'slate', text: 'This content is waiting for approval. You can look at it, but only the content manager or a brand owner can approve it.' };
     if (p.status === 'in_production') return { tone: 'amber', text: 'The production team is working on this plan. It will come back for approval when they submit it to review.' };

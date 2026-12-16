@@ -49,6 +49,7 @@ class ContentPlan extends Model
             'production_started_at' => 'datetime',
             'review_submitted_at' => 'datetime',
             'approved_at' => 'datetime',
+            'published_at' => 'datetime',
         ];
     }
 
@@ -80,6 +81,11 @@ class ContentPlan extends Model
     public function publisher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'publisher_id');
+    }
+
+    public function publishedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'published_by');
     }
 
     public function approvedBy(): BelongsTo
@@ -169,6 +175,22 @@ class ContentPlan extends Model
         $this->status = ContentStatus::Approved;
         $this->approved_at = now();
         $this->approved_by = $user->id;
+    }
+
+    /** The publisher confirms the content is live. */
+    public function markPublished(User $user): void
+    {
+        $this->status = ContentStatus::Published;
+        $this->published_at = now();
+        $this->published_by = $user->id;
+    }
+
+    /** Back to Approved, for a Published mark made by mistake. */
+    public function unpublish(): void
+    {
+        $this->status = ContentStatus::Approved;
+        $this->published_at = null;
+        $this->published_by = null;
     }
 
     /** Moves the plan along the workflow. 'save' leaves the status alone. */

@@ -5,7 +5,7 @@ import AppLayout from '../Layouts/AppLayout.vue';
 defineProps({ stats: Object, upcoming: Array, admin: Object });
 const user = usePage().props.auth.user;
 
-const statusTone = { draft: 'bg-slate-100 text-slate-700', in_production: 'bg-amber-100 text-amber-800', in_review: 'bg-violet-100 text-violet-800', approved: 'bg-green-bg text-green-tx' };
+const statusTone = { draft: 'bg-slate-100 text-slate-700', in_production: 'bg-amber-100 text-amber-800', in_review: 'bg-violet-100 text-violet-800', approved: 'bg-green-bg text-green-tx', published: 'bg-sky-100 text-sky-800' };
 </script>
 
 <template>

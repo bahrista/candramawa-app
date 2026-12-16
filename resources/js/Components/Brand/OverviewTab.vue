@@ -35,6 +35,7 @@ const cards = computed(() => [
                 <div><dt class="text-slate-500">In production</dt><dd class="text-lg font-semibold">{{ stats.in_production }}</dd></div>
                 <div><dt class="text-slate-500">In review</dt><dd class="text-lg font-semibold">{{ stats.in_review }}</dd></div>
                 <div><dt class="text-slate-500">Approved</dt><dd class="text-lg font-semibold">{{ stats.approved }}</dd></div>
+                <div><dt class="text-slate-500">Published</dt><dd class="text-lg font-semibold">{{ stats.published }}</dd></div>
             </dl>
         </section>
 

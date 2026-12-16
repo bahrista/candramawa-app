@@ -23,7 +23,7 @@ use Illuminate\Database\Seeder;
  *
  * Safe to run again (it updates what it created before). Never runs in production.
  * The team members are demo accounts: username in lowercase (ipung, dede, ...), password "password".
- * The app has no "Published" status yet, so published rows of the sheet are seeded as Approved.
+ * "Published" rows of the sheet are seeded as Published (marked by the plan's publisher a little after the publish time).
  */
 class DemoReportSeeder extends Seeder
 {
@@ -63,7 +63,7 @@ class DemoReportSeeder extends Seeder
         'Data di slide 4 belum ada sumbernya.',
     ];
 
-    /** date|status|title|pillar|format|channels|owner|multimedia|drive. Status: P approved (published in the sheet), R in review, W in production, D draft. */
+    /** date|status|title|pillar|format|channels|owner|multimedia|drive. Status: P published, A approved (waiting to be published), R in review, W in production, D draft. */
     private const ROWS = <<<'ROWS'
 28-Jul-2026|P|3 Tanda Bisnismu Butuh Digital Marketing|Candramawa & Service|C|IG,FB,TH|Farhan|Farhan|d:1IuTrT3hLKAyBbZD02q5SgBOXpznCuVDF
 04-Aug-2026|P|Evolusi Digital Marketing Indonesia|Digital Marketing Insight|C|IG,FB,TH|Farhan|Farhan|d:18XxaPxoJLqLiZxlh6XXxkUMmDdoje3Rr
@@ -117,8 +117,8 @@ class DemoReportSeeder extends Seeder
 27-Nov-2026|P|5 Kesalahan Iklan Meta yang Bikin Budget Bocor|Strategy & How-To|C|IG,FB,TH|Dede|Dahfin|-
 02-Dec-2026|P|Studi Kasus: Naik 3x Lipat Leads dalam 60 Hari|Case Study & Proof|C|IG,FB|Silvi|Safitri|-
 05-Dec-2026|P|Behind The Scene: Hari Shooting Konten|Behind The Scene|R|IG,FB,TT|Farhan|Fahriza|-
-08-Dec-2026|P|Cara Menyusun Content Calendar yang Realistis|Strategy & How-To|C|IG,FB,TH|Mahsya|Dahfin|-
-10-Dec-2026|P|Tren Marketing 2027 yang Wajib Dicoba|Industry & Trend|C|IG,FB,TH|Ipung|Safitri|-
+08-Dec-2026|A|Cara Menyusun Content Calendar yang Realistis|Strategy & How-To|C|IG,FB,TH|Mahsya|Dahfin|-
+10-Dec-2026|A|Tren Marketing 2027 yang Wajib Dicoba|Industry & Trend|C|IG,FB,TH|Ipung|Safitri|-
 12-Dec-2026|R|Review Kinerja Konten Semester 2|Case Study & Proof|C|IG,FB|Silvi|Safitri|-
 14-Dec-2026|R|Meme Revisi Tengah Malam|Marketing Meme|R|IG,TT|Farhan|Fahriza|-
 16-Dec-2026|W|Promo Akhir Tahun: Paket Social Media Management|Candramawa & Service|S|IG,FB|Dede|Dahfin|-
@@ -203,7 +203,8 @@ ROWS;
     private function plan(Brand $brand, User $admin, User $publisher, BrandContentPillar $pillar, User $owner, User $creator, string $date, string $code, string $title, string $format, array $channels, string $drive): void
     {
         $status = match ($code) {
-            'P' => ContentStatus::Approved,
+            'P' => ContentStatus::Published,
+            'A' => ContentStatus::Approved,
             'R' => ContentStatus::InReview,
             'W' => ContentStatus::InProduction,
             default => ContentStatus::Draft,
@@ -233,7 +234,9 @@ ROWS;
         ]);
 
         $started = $status !== ContentStatus::Draft;
-        $inReviewOrLater = in_array($status, [ContentStatus::InReview, ContentStatus::Approved], true);
+        $inReviewOrLater = in_array($status, [ContentStatus::InReview, ContentStatus::Approved, ContentStatus::Published], true);
+        $approvedStage = in_array($status, [ContentStatus::Approved, ContentStatus::Published], true);
+        $publishedAt = $publish->addMinutes(5 + $seed % 50);
         $plan->forceFill([
             'content_manager_id' => $owner->id,
             'status' => $status,
@@ -241,10 +244,12 @@ ROWS;
             'deadline_at' => $publish->subHours(config('content.deadline_hours'))->utc(),
             'production_started_at' => $started ? $production->utc() : null,
             'review_submitted_at' => $inReviewOrLater ? $submitted->utc() : null,
-            'approved_at' => $status === ContentStatus::Approved ? $approved->utc() : null,
-            'approved_by' => $status === ContentStatus::Approved ? $admin->id : null,
+            'approved_at' => $approvedStage ? $approved->utc() : null,
+            'approved_by' => $approvedStage ? $admin->id : null,
+            'published_at' => $status === ContentStatus::Published ? $publishedAt->utc() : null,
+            'published_by' => $status === ContentStatus::Published ? $publisher->id : null,
             'created_at' => $publish->subDays(10 + $seed % 5)->utc(),
-            'updated_at' => ($status === ContentStatus::Approved ? $approved : ($inReviewOrLater ? $submitted : $production))->utc(),
+            'updated_at' => ($status === ContentStatus::Published ? $publishedAt : ($approvedStage ? $approved : ($inReviewOrLater ? $submitted : $production)))->utc(),
         ]);
         $plan->save();
 
@@ -281,7 +286,7 @@ ROWS;
         $plan->posts()->whereNotIn('content_type', $types)->delete();
 
         $hasContent = $status !== ContentStatus::Draft;
-        $hasText = $status === ContentStatus::InReview || $status === ContentStatus::Approved;
+        $hasText = in_array($status, [ContentStatus::InReview, ContentStatus::Approved, ContentStatus::Published], true);
         $tags = ['#candramawadigital', '#adaptasitanpahenti', '#'.strtolower(preg_replace('/[^A-Za-z]/', '', $pillar))];
         $caption = $title."\n\nCerita bisnismu bareng Candramawa Digital. DM kami untuk konsultasi dan mulai atur strategi brand-mu!";
 

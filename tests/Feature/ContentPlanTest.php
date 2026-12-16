@@ -881,7 +881,7 @@ class ContentPlanTest extends TestCase
 
         $this->get('/content-plans')->assertInertia(fn ($p) => $p
             ->has('plans.data', 3)
-            ->where('counts', ['all' => 3, 'approved' => 0, 'draft' => 1, 'in_production' => 1, 'in_review' => 1])
+            ->where('counts', ['all' => 3, 'approved' => 0, 'draft' => 1, 'in_production' => 1, 'in_review' => 1, 'published' => 0])
             ->where('plans.data.0.title', 'Alpha reel')   // newest publish date first, no date last
             ->where('plans.data.2.title', 'Gamma')
             ->has('contentTypes', 7));

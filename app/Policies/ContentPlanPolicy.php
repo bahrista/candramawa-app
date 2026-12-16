@@ -32,11 +32,15 @@ class ContentPlanPolicy
 
     public function editBrief(User $user, ContentPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $plan->status !== ContentStatus::Published && $this->manage($user, $plan);
     }
 
     public function editPosts(User $user, ContentPlan $plan): bool
     {
+        if ($plan->status === ContentStatus::Published) {
+            return false; // live content is not edited; undo the Published mark first
+        }
+
         return $this->manage($user, $plan)
             || ($plan->isAssignee($user) && $plan->status === ContentStatus::InProduction);
     }
@@ -53,6 +57,22 @@ class ContentPlanPolicy
         return $this->view($user, $plan)
             && $this->manage($user, $plan)
             && $plan->status === ContentStatus::InReview;
+    }
+
+    /** Marking as Published (and undoing it) is the job of the plan's own Publisher; a Superadmin can step in. */
+    public function publish(User $user, ContentPlan $plan): bool
+    {
+        return $plan->status === ContentStatus::Approved && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
+    }
+
+    public function unpublish(User $user, ContentPlan $plan): bool
+    {
+        return $plan->status === ContentStatus::Published && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
+    }
+
+    private function publisherOrAdmin(User $user, ContentPlan $plan): bool
+    {
+        return $user->isSuperadmin() || $plan->publisher_id === $user->id;
     }
 
     /** May this user press this button on this plan right now? */

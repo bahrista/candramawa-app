@@ -202,6 +202,13 @@ function submit(action) {
     else form.post('/content-plans', options);
 }
 
+function publish() {
+    if (window.confirm('Mark this content as Published? Use it after the content is live on the platforms.')) router.post(`/content-plans/${props.plan.id}/publish`, {}, { preserveScroll: true });
+}
+function unpublish() {
+    if (window.confirm('Undo the Published mark? The plan goes back to Approved.')) router.post(`/content-plans/${props.plan.id}/unpublish`, {}, { preserveScroll: true });
+}
+
 function destroy() {
     if (window.confirm(`Delete the draft "${props.plan.title}"? This cannot be undone.`)) router.delete(`/content-plans/${props.plan.id}`);
 }
@@ -362,6 +369,9 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
             <button v-if="abilities.canDelete" type="button" class="text-sm text-red-600 hover:underline" @click="destroy">Delete draft</button>
             <span v-if="form.isDirty" class="text-xs text-amber-700">Unsaved changes</span>
             <div class="flex w-full flex-wrap justify-end gap-2 sm:ml-auto sm:w-auto">
+                <span v-if="plan?.status === 'published'" class="self-center text-xs text-sky-800">Published{{ plan.published_by ? ` by ${plan.published_by.name}` : '' }}{{ plan.published_label ? ` · ${plan.published_label}` : '' }}</span>
+                <button v-if="abilities.canPublish" type="button" class="flex-1 rounded-md bg-sky-600 px-3 py-2 text-[13px] font-medium text-white hover:bg-sky-700 sm:flex-none sm:px-4 sm:text-sm" @click="publish">Mark as Published</button>
+                <button v-if="abilities.canUnpublish" type="button" class="flex-1 rounded-md border border-slate-300 px-3 py-2 text-[13px] font-medium hover:bg-slate-50 sm:flex-none sm:px-4 sm:text-sm" @click="unpublish">Undo Published</button>
                 <button
                     v-for="b in buttons"
                     :key="b.action"

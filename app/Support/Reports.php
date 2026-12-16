@@ -67,7 +67,9 @@ final class Reports
     public static function content(Collection $plans): array
     {
         $now = CarbonImmutable::now();
-        $approved = $plans->filter(fn (ContentPlan $p) => $p->status === ContentStatus::Approved);
+        // Approved counts every plan that passed approval, including the ones already published.
+        $approved = $plans->filter(fn (ContentPlan $p) => $p->approved_at !== null);
+        $published = $plans->filter(fn (ContentPlan $p) => $p->status === ContentStatus::Published);
 
         $statuses = collect(ContentStatus::cases())->map(fn (ContentStatus $s) => [
             'value' => $s->value, 'label' => $s->label(), 'total' => $plans->where('status', $s)->count(),
@@ -78,12 +80,18 @@ final class Reports
         $reviewTime = $approved->filter(fn ($p) => $p->review_submitted_at && $p->approved_at)
             ->map(fn ($p) => self::days($p->review_submitted_at, $p->approved_at) * 24);
 
+        $toPublish = $published->filter(fn ($p) => $p->approved_at && $p->published_at)
+            ->map(fn ($p) => self::days($p->approved_at, $p->published_at) * 24);
+
         $review = self::reviewStats($plans);
 
         return [
             'kpis' => [
                 'total' => $plans->count(),
                 'approved' => $approved->count(),
+                'published' => $published->count(),
+                'publish_rate' => self::pct($published->count(), $approved->count()),
+                'avg_publish_hours' => self::avg($toPublish),
                 'approval_rate' => self::pct($approved->count(), $plans->count()),
                 'avg_cycle_days' => self::avg($cycle),
                 'avg_review_hours' => self::avg($reviewTime),
@@ -96,6 +104,7 @@ final class Reports
             'months' => self::months($plans),
             'pillars' => self::pillars($plans),
             'platforms' => self::platforms($plans),
+            'types' => self::types(self::postTypes($plans)),
             'brands' => self::brands($plans),
         ];
     }
@@ -122,8 +131,22 @@ final class Reports
         return $plans->groupBy(fn ($p) => $names[$p->content_pillar_id] ?? 'No pillar')
             ->map(fn (Collection $items, string $name) => [
                 'label' => $name, 'total' => $items->count(),
-                'approved' => $items->where('status', ContentStatus::Approved)->count(),
+                'approved' => $items->filter(fn ($p) => $p->approved_at !== null)->count(),
             ])->sortByDesc('total')->values()->all();
+    }
+
+    /** @return Collection<int, list<string>> content type keys per plan id */
+    private static function postTypes(Collection $plans): Collection
+    {
+        return ContentPlanPost::query()->whereIn('content_plan_id', $plans->pluck('id'))->get(['content_plan_id', 'content_type'])
+            ->groupBy('content_plan_id')->map(fn (Collection $posts) => $posts->pluck('content_type')->unique()->values()->all());
+    }
+
+    /** How many plans include each content type, most used first. @param Collection<int, list<string>> $byPlan */
+    private static function types(Collection $byPlan): array
+    {
+        return $byPlan->flatten()->countBy()->map(fn (int $n, string $key) => ['key' => $key, 'label' => ContentTypes::label($key), 'total' => $n])
+            ->sortByDesc('total')->values()->all();
     }
 
     /** How many plans include each platform (a plan with an Instagram and a Facebook post counts for both). */
@@ -143,7 +166,7 @@ final class Reports
 
         return $plans->groupBy('brand_id')->map(fn (Collection $items, $id) => [
             'label' => $names[$id] ?? 'Unknown', 'total' => $items->count(),
-            'approved' => $items->where('status', ContentStatus::Approved)->count(),
+            'approved' => $items->filter(fn ($p) => $p->approved_at !== null)->count(),
         ])->sortByDesc('total')->values()->all();
     }
 
@@ -153,15 +176,17 @@ final class Reports
         $roles = ['content_manager_id' => 'owner', 'multimedia_creator_id' => 'creator', 'copywriter_id' => 'copy', 'publisher_id' => 'publisher'];
         $ids = collect(array_keys($roles))->flatMap(fn ($col) => $plans->pluck($col))->filter()->unique();
         $users = User::query()->whereIn('id', $ids)->get(['id', 'name', 'username', 'job_title'])->keyBy('id');
+        $typesByPlan = self::postTypes($plans);
 
-        $people = $users->map(function (User $u) use ($plans, $roles) {
+        $people = $users->map(function (User $u) use ($plans, $roles, $typesByPlan) {
             $mine = $plans->filter(fn (ContentPlan $p) => collect(array_keys($roles))->contains(fn ($col) => $p->{$col} === $u->id));
             $count = fn (string $col) => $plans->where($col, $u->id)->count();
             $responsible = $plans->filter(fn ($p) => $p->content_manager_id === $u->id || $p->multimedia_creator_id === $u->id);
             $review = self::reviewStats($responsible);
             $submit = $plans->where('multimedia_creator_id', $u->id)->filter(fn ($p) => $p->production_started_at && $p->review_submitted_at)
                 ->map(fn ($p) => self::days($p->production_started_at, $p->review_submitted_at));
-            $approved = $mine->filter(fn ($p) => $p->status === ContentStatus::Approved)->count();
+            $approved = $mine->filter(fn ($p) => $p->approved_at !== null)->count();
+            $byType = self::types($mine->mapWithKeys(fn ($p) => [$p->id => $typesByPlan[$p->id] ?? []]));
 
             return [
                 'id' => $u->id, 'name' => $u->name, 'job_title' => $u->job_title,
@@ -169,7 +194,9 @@ final class Reports
                 'copy' => $count('copywriter_id'), 'publisher' => $count('publisher_id'),
                 'involved' => $mine->count(),
                 'approved' => $approved,
-                'in_progress' => $mine->count() - $approved,
+                'published' => $plans->where('publisher_id', $u->id)->where('status', ContentStatus::Published)->count(),
+                'in_progress' => $mine->filter(fn ($p) => ! in_array($p->status, [ContentStatus::Approved, ContentStatus::Published], true))->count(),
+                'by_type' => collect($byType)->pluck('total', 'key')->all(),
                 'revision_rate' => $review['revision_rate'],
                 'on_time_rate' => $review['on_time_rate'],
                 'avg_submit_days' => self::avg($submit),
@@ -177,9 +204,11 @@ final class Reports
         })->sortByDesc('involved')->values();
 
         $reviewAll = self::reviewStats($plans);
+        $types = self::types($typesByPlan);
 
         return [
             'people' => $people->all(),
+            'types' => $types,
             'summary' => [
                 'people' => $people->count(),
                 'plans' => $plans->count(),

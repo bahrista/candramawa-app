@@ -39,7 +39,7 @@ const byDay = computed(() => {
     return map;
 });
 
-const dot = { draft: 'bg-slate-400', in_production: 'bg-amber-500', in_review: 'bg-violet-500', approved: 'bg-green-600' };
+const dot = { draft: 'bg-slate-400', in_production: 'bg-amber-500', in_review: 'bg-violet-500', approved: 'bg-green-600', published: 'bg-sky-500' };
 const platforms = (p) => [...new Set(p.content_types.map((k) => props.typeOf(k)?.platform).filter(Boolean))];
 const visible = (day) => (open[day.key] ? byDay.value[day.key] : byDay.value[day.key].slice(0, SHOWN));
 const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p.publish_time ? ' · ' + p.publish_time : ''}`;
@@ -103,6 +103,7 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
             <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500" /> In Production</li>
             <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-violet-500" /> In Review</li>
             <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-green-600" /> Approved</li>
+            <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-sky-500" /> Published</li>
         </ul>
     </div>
 </template>
