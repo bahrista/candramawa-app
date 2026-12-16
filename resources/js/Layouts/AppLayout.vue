@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
                 </div>
             </main>
 
-            <footer class="shell-footer">{{ page.props.appName }}</footer>
+            <footer class="shell-footer">Candramawa App v{{ page.props.appVersion }} Creative Planner</footer>
         </div>
 
         <CommandPalette v-model="paletteOpen" :entries="palette" />

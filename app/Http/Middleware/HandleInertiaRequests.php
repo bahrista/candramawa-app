@@ -18,6 +18,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'appName' => config('app.name'),
+            'appVersion' => config('app.version'),
             'logoUrl' => Settings::has('logo_path') ? route('branding.logo').'?v='.md5((string) Settings::get('logo_path')) : null,
             'pendingRegistrations' => fn () => $user?->hasPermission('users.manage')
                 ? User::query()->where('approval_status', User::STATUS_PENDING)->count()
