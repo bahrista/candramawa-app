@@ -140,6 +140,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
         Route::put('/{contentPlan}/published-links', [ContentPlanController::class, 'publishedLinks'])->name('published-links');
         Route::post('/{contentPlan}/unpublish', [ContentPlanController::class, 'unpublish'])->name('unpublish');
         Route::post('/{contentPlan}/revision', [ContentPlanController::class, 'requestRevision'])->name('revision');
+        Route::post('/{contentPlan}/comments', [ContentPlanController::class, 'comment'])->name('comment');
         Route::delete('/{contentPlan}', [ContentPlanController::class, 'destroy'])->name('destroy');
     });
 

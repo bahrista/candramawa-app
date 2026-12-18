@@ -8,6 +8,7 @@ import BriefTab from '../../Components/ContentPlan/BriefTab.vue';
 import PostDetailTab from '../../Components/ContentPlan/PostDetailTab.vue';
 import PreviewPane from '../../Components/ContentPlan/PreviewPane.vue';
 import PublishKit from '../../Components/ContentPlan/PublishKit.vue';
+import CommentsTab from '../../Components/ContentPlan/CommentsTab.vue';
 import ShareMenu from '../../Components/ContentPlan/ShareMenu.vue';
 import { flattenTypes, orderKeys } from '../../lib/contentTypes';
 import { isBlank } from '../../lib/forms';
@@ -88,7 +89,7 @@ watch(
 if (!props.plan) applyBrandDefaults(brand.value); // a brand chosen by the link, or the only one
 
 // ---- tabs & layout ---------------------------------------------------------------------
-const VIEW_TAB = { production: 'brief', approval: 'detail', publisher: 'kit' };
+const VIEW_TAB = { production: 'brief', approval: 'detail', publisher: 'kit', comment: 'comment' };
 const storedTab = () => {
     try {
         return sessionStorage.getItem('content-plan-tab');
@@ -101,7 +102,7 @@ const storedTab = () => {
 const initialTab = () => {
     if (!props.plan) return 'brief';
     if (props.view) return VIEW_TAB[props.view];
-    return ['brief', 'detail', 'kit'].includes(storedTab()) ? storedTab() : 'brief';
+    return ['brief', 'detail', 'kit', 'comment'].includes(storedTab()) ? storedTab() : 'brief';
 };
 const tab = ref(initialTab());
 watch(tab, (value) => {
@@ -276,7 +277,7 @@ onBeforeUnmount(() => {
 const tabs = computed(() => [
     { key: 'brief', label: 'The brief', errors: briefErrors.value.length },
     { key: 'detail', label: 'Post detail', errors: postErrors.value.length },
-    ...(props.plan ? [{ key: 'kit', label: 'Publish kit' }] : []),
+    ...(props.plan ? [{ key: 'kit', label: 'Publish kit' }, { key: 'comment', label: props.plan.comments?.length ? `Comment (${props.plan.comments.length})` : 'Comment' }] : []),
     ...(!isWide.value ? [{ key: 'preview', label: 'Preview' }] : []),
 ]);
 const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800');
@@ -366,6 +367,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
                     @go-brief="tab = 'brief'"
                 />
                 <PublishKit v-if="plan && tab === 'kit'" :plan="{ ...plan, title: form.title }" :brand="brand" :types="selectedTypes" :posts="form.posts" :publisher="plan.assignees.publisher_id" :can-edit-links="!!abilities.canPublishLinks" />
+                <CommentsTab v-if="plan && tab === 'comment'" :plan="plan" :errors="page.props.errors ?? {}" />
                 <PreviewPane v-if="!isWide" v-show="tab === 'preview'" v-model:active-type="activeType" :brand="brand" :types="selectedTypes" :posts="form.posts" :publish-at="form.publish_at" />
             </section>
 

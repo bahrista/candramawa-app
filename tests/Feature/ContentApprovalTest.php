@@ -107,6 +107,25 @@ class ContentApprovalTest extends TestCase
         $this->actingAs($manager)->get("/notifications/{$id}")->assertNotFound();
     }
 
+    public function test_team_members_can_comment_and_the_others_are_notified(): void
+    {
+        [$manager, $brand, $plan] = $this->setUpPlan();
+        $creator = User::factory()->create();
+        BrandMember::create(['brand_id' => $brand->id, 'user_id' => $creator->id, 'role' => BrandRole::MultimediaCreator]);
+        $plan->forceFill(['multimedia_creator_id' => $creator->id])->save();
+
+        $this->actingAs($manager)->post("/content-plans/{$plan->id}/comments", ['body' => '  '])->assertSessionHasErrors('body');
+        $this->post("/content-plans/{$plan->id}/comments", ['body' => 'Please add a CTA'])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $creator->unreadNotifications()->count());
+        $this->assertSame(0, $manager->unreadNotifications()->count());
+
+        $this->actingAs($creator)->get("/content-plans/{$plan->id}?view=comment")->assertInertia(fn ($p) => $p
+            ->where('plan.comments.0.text', 'Please add a CTA')->where('plan.comments.0.kind', 'comment'));
+
+        $this->actingAs(User::factory()->create())->post("/content-plans/{$plan->id}/comments", ['body' => 'Hi'])->assertForbidden();
+    }
+
     public function test_an_approved_plan_can_be_sent_back_and_loses_its_approval(): void
     {
         [$manager, , $plan] = $this->setUpPlan();

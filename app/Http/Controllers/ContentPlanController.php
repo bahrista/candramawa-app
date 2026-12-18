@@ -9,7 +9,9 @@ use App\Models\Brand;
 use App\Models\BrandKnowledgeItem;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
+use App\Models\ContentPlanComment;
 use App\Models\User;
+use App\Notifications\PlanCommented;
 use App\Notifications\RevisionRequested;
 use App\Support\ActivityLog;
 use App\Support\ContentTypes;
@@ -34,7 +36,7 @@ class ContentPlanController extends Controller
     ];
 
     /** Share links open the plan on the tab that suits whoever it was shared with. */
-    private const VIEWS = ['production', 'approval', 'publisher'];
+    private const VIEWS = ['production', 'approval', 'publisher', 'comment'];
 
     /** Everything a row of the list or a chip of the calendar needs. */
     private const ROW_RELATIONS = [
@@ -272,6 +274,26 @@ class ContentPlanController extends Controller
         return redirect()
             ->route('content-plans.show', ['contentPlan' => $contentPlan, 'view' => 'approval'])
             ->with($outcome ? 'success' : 'error', $outcome ? 'Sent back to production with your comment.' : 'This plan can no longer be sent back.');
+    }
+
+    /** Anyone who can see the plan may leave a comment; the rest of the team is told. */
+    public function comment(Request $request, ContentPlan $contentPlan): RedirectResponse
+    {
+        $this->authorize('view', $contentPlan);
+
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']], ['body.required' => 'Write a comment first.']);
+        $body = trim($data['body']);
+        abort_if($body === '', 422);
+
+        ContentPlanComment::create(['content_plan_id' => $contentPlan->id, 'user_id' => $request->user()->id, 'body' => $body]);
+
+        $contentPlan->loadMissing('contentManager', 'multimediaCreator', 'copywriter', 'publisher');
+        collect([$contentPlan->contentManager, $contentPlan->multimediaCreator, $contentPlan->copywriter, $contentPlan->publisher])
+            ->filter(fn (?User $u) => $u !== null && $u->is_active && $u->id !== $request->user()->id)
+            ->unique('id')
+            ->each(fn (User $u) => $u->notify(new PlanCommented($contentPlan, $request->user(), $body)));
+
+        return back()->with('success', 'Comment added.');
     }
 
     public function destroy(ContentPlan $contentPlan): RedirectResponse
@@ -546,7 +568,7 @@ class ContentPlanController extends Controller
     /** @return array<string, mixed> */
     private function present(ContentPlan $plan): array
     {
-        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user');
+        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user', 'comments.user');
 
         $posts = [];
         foreach ($plan->posts as $post) {
@@ -596,6 +618,14 @@ class ContentPlanController extends Controller
                 'by' => Present::person($r->user),
                 'at_label' => LocalTime::label($r->created_at),
             ])->values()->all(),
+            // Comments and revision requests as one conversation, oldest first
+            'comments' => $plan->comments->map(fn ($c) => [
+                'key' => "c{$c->id}", 'kind' => 'comment', 'text' => $c->body, 'by' => Present::person($c->user),
+                'at_label' => LocalTime::label($c->created_at), 'at' => $c->created_at->timestamp,
+            ])->concat($plan->revisions->map(fn ($r) => [
+                'key' => "r{$r->id}", 'kind' => 'revision', 'text' => $r->comment, 'by' => Present::person($r->user),
+                'at_label' => LocalTime::label($r->created_at), 'at' => $r->created_at->timestamp,
+            ]))->sortBy('at')->values()->all(),
             'posts' => (object) $posts,
         ];
     }
