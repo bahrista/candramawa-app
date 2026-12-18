@@ -56,7 +56,7 @@ watch(
     },
 );
 
-const panel = 'rounded-lg border border-[#dcdcde] bg-white p-5';
+const panel = 'rounded-lg border border-line bg-surface p-5';
 </script>
 
 <template>

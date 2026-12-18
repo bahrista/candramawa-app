@@ -223,9 +223,9 @@ const buttons = computed(() => {
     return list;
 });
 const buttonStyle = {
-    secondary: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+    secondary: 'border border-slate-300 bg-surface text-slate-700 hover:bg-slate-50',
     primary: 'bg-indigo-600 text-white hover:bg-indigo-700',
-    review: 'bg-slate-800 text-white hover:bg-slate-900',
+    review: 'bg-btn text-white hover:bg-btn-strong',
 };
 
 const VIEW_BANNER = {
@@ -312,9 +312,9 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
             :errors="page.props.errors ?? {}"
         />
 
-        <div v-if="banner && !approvalMode" class="mb-4 border-l-4 border-indigo-500 bg-white px-4 py-3 text-sm shadow-sm">{{ banner }}</div>
+        <div v-if="banner && !approvalMode" class="mb-4 border-l-4 border-indigo-500 bg-surface px-4 py-3 text-sm shadow-sm">{{ banner }}</div>
 
-        <div v-if="errorKeys.length && !approvalMode" id="error-summary" class="mb-4 border-l-4 border-red-500 bg-white px-4 py-3 text-sm shadow-sm" role="alert">
+        <div v-if="errorKeys.length && !approvalMode" id="error-summary" class="mb-4 border-l-4 border-red-500 bg-surface px-4 py-3 text-sm shadow-sm" role="alert">
             <b>Please fix {{ errorKeys.length }} {{ errorKeys.length === 1 ? 'field' : 'fields' }} before continuing.</b>
             <span v-if="briefErrors.length" class="ml-1">{{ briefErrors.length }} in The brief.</span>
             <span v-if="postErrors.length" class="ml-1">{{ postErrors.length }} in Post detail.</span>
@@ -323,7 +323,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
         <div v-if="!approvalMode" class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
             <!-- Column 1: tabs -->
             <section class="min-w-0">
-                <div role="tablist" class="mb-4 flex flex-wrap gap-1 border-b border-[#dcdcde]">
+                <div role="tablist" class="mb-4 flex flex-wrap gap-1 border-b border-line">
                     <button v-for="t in tabs" :key="t.key" type="button" role="tab" :aria-selected="tab === t.key" class="-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium" :class="tabClass(t.key)" @click="tab = t.key">
                         {{ t.label }}
                         <span v-if="t.errors" class="rounded-full bg-red-600 px-1.5 text-[11px] leading-5 text-white">{{ t.errors }}</span>
@@ -364,7 +364,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
         </div>
 
         <!-- Actions -->
-        <div v-if="!approvalMode" class="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#dcdcde] bg-white/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
+        <div v-if="!approvalMode" class="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-surface/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
             <Link href="/content-plans" class="hidden text-sm text-slate-600 hover:underline sm:inline">← All Content</Link>
             <button v-if="abilities.canDelete" type="button" class="text-sm text-red-600 hover:underline" @click="destroy">Delete draft</button>
             <span v-if="form.isDirty" class="text-xs text-amber-700">Unsaved changes</span>

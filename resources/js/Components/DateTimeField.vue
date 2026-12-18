@@ -34,7 +34,7 @@ function change(part, value) {
     emit('update:modelValue', `${d}T${h}:${m}`);
 }
 
-const field = 'rounded-md border border-slate-300 bg-white px-2 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500';
+const field = 'rounded-md border border-slate-300 bg-surface px-2 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500';
 </script>
 
 <template>

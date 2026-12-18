@@ -27,7 +27,7 @@ const doAgain = () => again.post('/profile/two-factor/recovery-codes', { preserv
 </script>
 
 <template>
-    <section class="rounded-lg border border-[#dcdcde] bg-white p-5">
+    <section class="rounded-lg border border-line bg-surface p-5">
         <h2 class="mb-1 font-medium">Two-factor authentication</h2>
         <p class="mb-4 text-sm text-slate-500">Ask for a code from an authenticator app (Google Authenticator, Authy, 1Password) when you log in.</p>
 
@@ -58,7 +58,7 @@ const doAgain = () => again.post('/profile/two-factor/recovery-codes', { preserv
             </div>
             <form v-if="showAgain" class="space-y-2" @submit.prevent="doAgain">
                 <TextField v-model="again.current_password" label="Your password" type="password" autocomplete="current-password" required :error="again.errors.current_password" />
-                <button class="rounded-md bg-slate-800 px-3 py-2 text-sm font-medium text-white" :disabled="again.processing">Make new codes</button>
+                <button class="rounded-md bg-btn px-3 py-2 text-sm font-medium text-white" :disabled="again.processing">Make new codes</button>
             </form>
             <form v-if="showOff" class="space-y-2" @submit.prevent="doOff">
                 <TextField v-model="off.current_password" label="Your password" type="password" autocomplete="current-password" required :error="off.errors.current_password" />

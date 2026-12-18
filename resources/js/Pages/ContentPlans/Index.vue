@@ -92,7 +92,7 @@ function byPlatform(keys) {
     }
     return [...groups.values()];
 }
-const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
+const input = 'rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
 </script>
 
 <template>
@@ -101,9 +101,9 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
         <div class="mb-3 flex items-center justify-between">
             <h1 class="text-2xl font-semibold">All Content</h1>
             <div class="flex items-center gap-3">
-                <div class="inline-flex overflow-hidden rounded-md border border-slate-300 bg-white text-sm" role="group" aria-label="View">
-                    <button type="button" class="px-3 py-2 font-medium" :class="!isCalendar ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="!isCalendar" @click="setView('list')">List</button>
-                    <button type="button" class="border-l border-slate-300 px-3 py-2 font-medium" :class="isCalendar ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="isCalendar" @click="setView('calendar')">Calendar</button>
+                <div class="inline-flex overflow-hidden rounded-md border border-slate-300 bg-surface text-sm" role="group" aria-label="View">
+                    <button type="button" class="px-3 py-2 font-medium" :class="!isCalendar ? 'bg-btn-strong text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="!isCalendar" @click="setView('list')">List</button>
+                    <button type="button" class="border-l border-slate-300 px-3 py-2 font-medium" :class="isCalendar ? 'bg-btn-strong text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="isCalendar" @click="setView('calendar')">Calendar</button>
                 </div>
                 <Link href="/content-plans/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Add Content Plan</Link>
             </div>
@@ -153,7 +153,7 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
         <ContentCalendar v-if="isCalendar && calendar" :calendar="calendar" :type-of="typeOf" @go="(month) => visit({ month })" />
 
         <template v-else-if="plans">
-        <div class="overflow-x-auto rounded-lg border border-[#dcdcde] bg-white">
+        <div class="overflow-x-auto rounded-lg border border-line bg-surface">
             <table class="w-full min-w-[980px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr>
@@ -168,7 +168,7 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="p in plans.data" :key="p.id" class="border-t border-[#f0f0f1] align-top hover:bg-[#f6f7f7]">
+                    <tr v-for="p in plans.data" :key="p.id" class="border-t border-line-soft align-top hover:bg-paper">
                         <td class="min-w-[13rem] px-3 py-3">
                             <Link :href="`/content-plans/${p.id}`" class="font-medium text-indigo-600 hover:underline">{{ p.title }}</Link>
                             <div v-if="p.content_pillar" class="mt-0.5 text-xs text-slate-500">{{ p.content_pillar }}</div>
@@ -212,7 +212,7 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
                         <td class="px-3 py-3"><StatusBadge :status="p.status" :label="p.status_label" /></td>
                         <td class="px-3 py-3">
                             <div class="flex -space-x-1.5">
-                                <span v-for="(person, role) in p.team" :key="role" :title="`${role}: ${person.name}`" class="rounded-full ring-2 ring-white">
+                                <span v-for="(person, role) in p.team" :key="role" :title="`${role}: ${person.name}`" class="rounded-full ring-2 ring-surface">
                                     <Avatar :name="person.name" :url="person.avatar_url" :size="28" />
                                 </span>
                             </div>
@@ -234,7 +234,7 @@ const input = 'rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm
 
         <div v-if="plans.last_page > 1" class="mt-4 flex flex-wrap gap-1">
             <template v-for="l in plans.links" :key="l.label">
-                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white'" />
+                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-surface'" />
                 <span v-else v-html="l.label" class="rounded border border-slate-200 px-3 py-1 text-sm text-slate-400" />
             </template>
         </div>

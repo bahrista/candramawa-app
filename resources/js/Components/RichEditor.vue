@@ -123,13 +123,13 @@ const buttons = computed(() => [
             <span v-if="maxChars" class="text-xs font-normal" :class="count > maxChars ? 'text-red-600' : count > maxChars * 0.95 ? 'text-amber-600' : 'text-slate-400'">{{ count }}/{{ maxChars }}</span>
         </div>
 
-        <div class="overflow-hidden rounded-md border bg-white shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500" :class="error ? 'border-red-400' : 'border-slate-300'">
+        <div class="overflow-hidden rounded-md border bg-surface shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500" :class="error ? 'border-red-400' : 'border-slate-300'">
             <div v-if="!disabled" class="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1.5" role="toolbar" :aria-label="`${label ?? 'Text'} formatting`">
-                <button v-for="b in buttons" :key="b.key" type="button" :title="b.title" :aria-label="b.title" :aria-pressed="b.is()" class="rounded px-2 py-1 text-sm text-slate-700 hover:bg-white" :class="[b.cls, b.is() ? 'bg-white shadow-sm ring-1 ring-slate-300' : '']" @mousedown.prevent @click="b.on">{{ b.label }}</button>
-                <button v-if="images" type="button" title="Insert a picture" aria-label="Insert a picture" class="rounded px-2 py-1 text-sm text-slate-700 hover:bg-white disabled:opacity-50" :disabled="uploading" @mousedown.prevent @click="fileInput.click()">{{ uploading ? 'Uploading…' : 'Picture' }}</button>
+                <button v-for="b in buttons" :key="b.key" type="button" :title="b.title" :aria-label="b.title" :aria-pressed="b.is()" class="rounded px-2 py-1 text-sm text-slate-700 hover:bg-surface" :class="[b.cls, b.is() ? 'bg-surface shadow-sm ring-1 ring-slate-300' : '']" @mousedown.prevent @click="b.on">{{ b.label }}</button>
+                <button v-if="images" type="button" title="Insert a picture" aria-label="Insert a picture" class="rounded px-2 py-1 text-sm text-slate-700 hover:bg-surface disabled:opacity-50" :disabled="uploading" @mousedown.prevent @click="fileInput.click()">{{ uploading ? 'Uploading…' : 'Picture' }}</button>
                 <span class="ml-auto flex gap-1">
-                    <button type="button" title="Undo" aria-label="Undo" class="rounded px-2 py-1 text-sm text-slate-600 hover:bg-white disabled:opacity-30" :disabled="!editor?.can().undo()" @mousedown.prevent @click="run((c) => c.undo())">↶</button>
-                    <button type="button" title="Redo" aria-label="Redo" class="rounded px-2 py-1 text-sm text-slate-600 hover:bg-white disabled:opacity-30" :disabled="!editor?.can().redo()" @mousedown.prevent @click="run((c) => c.redo())">↷</button>
+                    <button type="button" title="Undo" aria-label="Undo" class="rounded px-2 py-1 text-sm text-slate-600 hover:bg-surface disabled:opacity-30" :disabled="!editor?.can().undo()" @mousedown.prevent @click="run((c) => c.undo())">↶</button>
+                    <button type="button" title="Redo" aria-label="Redo" class="rounded px-2 py-1 text-sm text-slate-600 hover:bg-surface disabled:opacity-30" :disabled="!editor?.can().redo()" @mousedown.prevent @click="run((c) => c.redo())">↷</button>
                 </span>
                 <input v-if="images" ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="upload" />
             </div>

@@ -9,7 +9,7 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
 <template>
     <Head title="Log in" />
     <div class="flex min-h-screen items-center justify-center px-4">
-        <form class="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm" @submit.prevent="submit">
+        <form class="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-surface p-6 shadow-sm" @submit.prevent="submit">
             <img v-if="$page.props.logoUrl" :src="$page.props.logoUrl" alt="" class="h-12 w-auto" />
             <h1 class="text-xl font-semibold text-indigo-700">{{ $page.props.appName }}</h1>
             <p class="text-sm text-slate-500">Log in with your username and password.</p>

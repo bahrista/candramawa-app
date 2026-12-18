@@ -1,5 +1,6 @@
 /*
- * Cangkang dashboard bergaya Kreata (diporting dari kreata-rumah-kreator-indonesia/resources/css/shell.css).
+ * Cangkang dashboard bergaya Cloudflare (gelap): sidebar hitam, menu aktif berupa pil abu, aksen oranye.
+ * Struktur diporting dari kreata-rumah-kreator-indonesia/resources/css/shell.css.
  *
  * Ditulis sebagai CSS komponen (bukan utilitas di Blade) karena status
  * "ciut" (desktop) dan "drawer" (HP) mengubah banyak elemen sekaligus.
@@ -15,6 +16,7 @@
         --shell-side: 220px;
         display: grid;
         grid-template-columns: var(--shell-side) minmax(0, 1fr);
+        grid-template-rows: 56px minmax(0, 1fr);
         min-height: 100dvh;
         transition: grid-template-columns 0.15s;
     }
@@ -22,13 +24,14 @@
     /* Sidebar */
     .shell-side {
         position: sticky;
-        top: 0;
+        top: 56px;
         display: flex;
         flex-direction: column;
-        height: 100dvh;
+        height: calc(100dvh - 56px);
         overflow-x: hidden;
         overflow-y: auto;
-        background: var(--color-ink);
+        border-right: 1px solid var(--color-side-line);
+        background: var(--color-canvas);
         color: var(--color-side-text);
     }
 
@@ -40,7 +43,8 @@
         gap: 10px;
         height: 56px;
         padding: 0 16px;
-        color: var(--color-white);
+        border-bottom: 1px solid var(--color-side-line);
+        color: #ffffff;
         font-family: var(--font-display);
         font-weight: 800;
     }
@@ -52,8 +56,8 @@
         width: 28px;
         height: 28px;
         border-radius: 7px;
-        background: var(--color-white);
-        color: var(--color-ink);
+        background: var(--color-indigo-500);
+        color: #ffffff;
         font-size: 16px;
     }
 
@@ -79,6 +83,7 @@
         min-width: 0;
         margin: 2px 12px 6px;
         padding: 9px 12px;
+        border: 1px solid var(--color-side-line);
         border-radius: 10px;
         background: var(--color-side-card);
     }
@@ -92,12 +97,12 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: var(--color-green-bg);
+        background: #3ecf6e;
     }
 
     .shell-acct-role {
         display: block;
-        color: var(--color-white);
+        color: #ffffff;
         font-size: 13.5px;
         font-weight: 600;
         line-height: 1.3;
@@ -166,8 +171,10 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        width: 100%;
-        padding: 10px 16px;
+        width: calc(100% - 20px);
+        margin: 1px 10px;
+        padding: 9px 12px;
+        border-radius: 8px;
         color: var(--color-side-text);
         font-size: 14px;
         text-align: left;
@@ -177,44 +184,21 @@
 
     .nav-item:hover {
         background: var(--color-side-hover);
-        color: var(--color-white);
+        color: #ffffff;
     }
 
     .nav-item[aria-current='page'] {
-        background: var(--color-graphite);
-        color: var(--color-white);
+        background: #242424;
+        color: #ffffff;
         font-weight: 600;
-    }
-
-    /* Penanda hijau di kiri dan takik ke kanvas di kanan (prototipe). */
-    .nav-item[aria-current='page']::before {
-        content: '';
-        position: absolute;
-        top: 7px;
-        bottom: 7px;
-        left: 0;
-        width: 3px;
-        border-radius: 0 3px 3px 0;
-        background: var(--color-green-bg);
-    }
-
-    .nav-item[aria-current='page']::after {
-        content: '';
-        position: absolute;
-        top: 50%;
-        right: 0;
-        transform: translateY(-50%);
-        border-top: 8px solid transparent;
-        border-right: 8px solid var(--color-mist);
-        border-bottom: 8px solid transparent;
     }
 
     .nav-count {
         margin-left: auto;
         padding: 1px 7px;
         border-radius: 999px;
-        background: var(--color-crimson);
-        color: var(--color-white);
+        background: var(--color-indigo-600);
+        color: #ffffff;
         font-size: 11px;
         font-weight: 700;
     }
@@ -222,7 +206,7 @@
     .nav-tag {
         margin-left: auto;
         padding: 0 7px;
-        border: 1px solid #555555;
+        border: 1px solid #3a3a3a;
         border-radius: 999px;
         color: var(--color-side-muted);
         font-size: 10px;
@@ -231,7 +215,7 @@
     }
 
     .nav-item[aria-current='page'] .nav-tag {
-        border-color: var(--color-stone);
+        border-color: #555555;
         color: #e0e0e0;
     }
 
@@ -248,7 +232,7 @@
         padding: 12px 16px;
         border: 0;
         border-top: 1px solid var(--color-side-line);
-        background: var(--color-ink);
+        background: var(--color-canvas);
         color: var(--color-side-muted);
         text-align: left;
         white-space: nowrap;
@@ -256,7 +240,7 @@
 
     .shell-collapse:hover {
         background: var(--color-side-hover);
-        color: var(--color-white);
+        color: #ffffff;
     }
 
     /* Kolom utama */
@@ -268,10 +252,12 @@
         min-width: 0;
     }
 
+    /* Header satu baris penuh di atas sidebar dan konten: kiri nama aplikasi + pemilih brand, kanan pencarian, notifikasi, akun. */
     .topbar {
         position: sticky;
         top: 0;
-        z-index: 30;
+        z-index: 50;
+        grid-column: 1 / -1;
         display: flex;
         flex: none;
         align-items: center;
@@ -279,7 +265,107 @@
         height: 56px;
         padding: 0 24px;
         border-bottom: 1px solid var(--color-line);
-        background: var(--color-white);
+        background: var(--color-canvas);
+    }
+
+    .topbar-brand {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 10px;
+        margin-right: 6px;
+        color: #ffffff;
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .topbar-brand[data-logo] .shell-mark {
+        display: none;
+    }
+
+    .brand-switch {
+        position: relative;
+        min-width: 0;
+        padding-left: 14px;
+        border-left: 1px solid var(--color-line);
+    }
+
+    .brand-switch-btn,
+    .topbar-icon {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--color-ink);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+
+    .brand-switch-btn:hover,
+    .topbar-icon:hover {
+        background: var(--color-mist);
+    }
+
+    .brand-switch-name {
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brand-menu {
+        right: auto;
+        left: 14px;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    .brand-menu-sep {
+        height: 1px;
+        margin: 4px 0;
+        background: var(--color-line-soft);
+    }
+
+    .brand-dot {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        background: var(--color-btn-strong);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .account-item[aria-selected='true'] {
+        background: var(--color-mist);
+    }
+
+    .topbar-icon {
+        position: relative;
+        padding: 8px;
+        color: var(--color-stone-text);
+    }
+
+    .topbar-dot {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--color-indigo-600);
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
     }
 
     .topbar-spacer {
@@ -315,16 +401,15 @@
        memaksa yang lain menyusut; di layar sempit tinggal ikon. */
     .topbar-search {
         display: flex;
-        flex: 100 1 0;
+        flex: none;
         align-items: center;
         gap: 8px;
-        min-width: 120px;
-        max-width: 320px;
+        width: 280px;
         height: 36px;
         padding: 0 10px 0 12px;
         border: 1px solid var(--color-line-strong);
         border-radius: 9px;
-        background: var(--color-paper);
+        background: var(--color-surface);
         color: var(--color-stone-text);
         font-size: 13.5px;
         text-align: left;
@@ -332,7 +417,7 @@
 
     .topbar-search:hover {
         border-color: var(--color-stone);
-        background: var(--color-white);
+        background: var(--color-mist);
     }
 
     .topbar-search-text {
@@ -347,7 +432,7 @@
         padding: 1px 6px;
         border: 1px solid var(--color-line-strong);
         border-radius: 5px;
-        background: var(--color-white);
+        background: var(--color-mist);
         color: var(--color-stone-text);
         font-family: inherit;
         font-size: 11px;
@@ -363,14 +448,15 @@
         align-items: flex-start;
         justify-content: center;
         padding: 12vh 16px 16px;
-        background: rgb(0 0 0 / 0.45);
+        background: rgb(0 0 0 / 0.7);
     }
 
     .palette {
         width: min(560px, 100%);
         overflow: hidden;
+        border: 1px solid var(--color-line-strong);
         border-radius: 14px;
-        background: var(--color-white);
+        background: var(--color-surface);
         box-shadow: var(--shadow-menu);
     }
 
@@ -381,6 +467,7 @@
         border: 0;
         border-bottom: 1px solid var(--color-line);
         border-radius: 14px 14px 0 0;
+        background: transparent;
         font-size: 16px;
     }
 
@@ -489,7 +576,7 @@
         padding: 6px;
         border: 1px solid var(--color-line);
         border-radius: 10px;
-        background: var(--color-white);
+        background: var(--color-surface);
         box-shadow: var(--shadow-menu);
     }
 
@@ -669,7 +756,7 @@
 
         .shell-side {
             position: fixed;
-            inset: 0 auto 0 0;
+            inset: 56px auto 0 0;
             z-index: 40;
             width: 260px;
             height: auto;
@@ -725,6 +812,26 @@
 
         .shell-footer {
             padding: 0 14px 18px;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .topbar-brand-name,
+        .shell-logo {
+            display: none;
+        }
+
+        .brand-switch {
+            padding-left: 0;
+            border-left: 0;
+        }
+
+        .brand-switch-name {
+            max-width: 110px;
+        }
+
+        .brand-menu {
+            left: 0;
         }
     }
 

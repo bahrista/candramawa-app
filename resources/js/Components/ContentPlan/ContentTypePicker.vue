@@ -53,7 +53,7 @@ const remove = (key) => emit('change', { add: [], remove: [key] });
     <fieldset :disabled="disabled">
         <legend class="mb-1 text-sm font-medium text-slate-700">Content type <span class="text-red-500" aria-hidden="true">*</span> <span class="font-normal text-slate-400">(choose one or more)</span></legend>
 
-        <div class="rounded-md border bg-white" :class="error ? 'border-red-400' : 'border-slate-300'">
+        <div class="rounded-md border bg-surface" :class="error ? 'border-red-400' : 'border-slate-300'">
             <!-- search + expand/collapse -->
             <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-2">
                 <input v-model="query" type="search" placeholder="Search content types…" aria-label="Search content types" class="min-w-[10rem] flex-1 rounded border border-slate-200 px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />

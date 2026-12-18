@@ -16,7 +16,7 @@ const save = () => form.put(`/brands/${props.brand.id}/team`, { preserveScroll: 
             <b>Content Manager</b> and <b>Brand Owner</b> can plan new content. Production roles are picked from this team when a content plan is assigned.
         </p>
 
-        <section v-for="r in roles" :key="r.value" class="rounded-lg border border-[#dcdcde] bg-white p-5">
+        <section v-for="r in roles" :key="r.value" class="rounded-lg border border-line bg-surface p-5">
             <h2 class="font-medium">{{ r.label }}</h2>
             <p class="mb-3 text-sm text-slate-500">{{ r.description }}</p>
 

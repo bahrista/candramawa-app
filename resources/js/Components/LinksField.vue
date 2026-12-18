@@ -17,7 +17,7 @@ const update = (i, field, value) => emit('update:modelValue', props.modelValue.m
 const add = () => emit('update:modelValue', [...props.modelValue, { url: '', label: '' }]);
 const remove = (i) => emit('update:modelValue', props.modelValue.filter((_, idx) => idx !== i));
 
-const input = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100';
+const input = 'rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100';
 </script>
 
 <template>

@@ -31,12 +31,12 @@ const testStorage = () => router.post(`/brands/${props.brand.id}/storage/test`, 
         <h1 class="mb-6 text-2xl font-semibold">Edit {{ brand.name }}</h1>
         <BrandForm :form="form" :existing-logo-url="brand.logo_url" submit-label="Save changes" :cancel-href="`/brands/${brand.id}`" @submit="submit" />
 
-        <form v-if="storage" class="mt-6 max-w-2xl space-y-4 rounded-lg border border-slate-200 bg-white p-5" @submit.prevent="saveStorage">
+        <form v-if="storage" class="mt-6 max-w-2xl space-y-4 rounded-lg border border-slate-200 bg-surface p-5" @submit.prevent="saveStorage">
             <h2 class="font-medium">Storage</h2>
             <p class="text-sm text-slate-500">Where this brand's logo, product photos and content plan media are kept. Only a Superadmin can change it.</p>
             <label class="block">
                 <span class="mb-1 block text-sm font-medium text-slate-700">Storage</span>
-                <select v-model="storageForm.driver" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                <select v-model="storageForm.driver" class="w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm">
                     <option value="default">Shared (Settings &gt; Media Storage)</option>
                     <option value="s3">This brand's own S3 bucket</option>
                 </select>
@@ -59,7 +59,7 @@ const testStorage = () => router.post(`/brands/${props.brand.id}/storage/test`, 
             <p class="text-xs text-slate-500">Existing logo and photos are copied to the new storage when you save.</p>
         </form>
 
-        <section v-if="canDelete" class="mt-6 max-w-2xl rounded-lg border border-red-200 bg-white p-5">
+        <section v-if="canDelete" class="mt-6 max-w-2xl rounded-lg border border-red-200 bg-surface p-5">
             <h2 class="font-medium text-red-700">Delete brand</h2>
             <p class="mt-1 text-sm text-slate-600">The brand moves to <b>Deleted brands</b> and its content plans are hidden. You can restore it later.</p>
             <button type="button" class="mt-3 rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50" @click="destroy">Delete brand</button>

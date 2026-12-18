@@ -63,7 +63,7 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
 
 <template>
     <div class="space-y-6">
-        <section class="rounded-lg border border-[#dcdcde] bg-white p-5">
+        <section class="rounded-lg border border-line bg-surface p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 class="font-medium">Publish kit</h2>
@@ -78,9 +78,9 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
             </dl>
         </section>
 
-        <p v-if="!types.length" class="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">No content types chosen yet.</p>
+        <p v-if="!types.length" class="rounded-lg border border-dashed border-slate-300 bg-surface px-4 py-10 text-center text-sm text-slate-500">No content types chosen yet.</p>
 
-        <section v-for="t in types" :key="t.key" class="rounded-lg border border-[#dcdcde] bg-white p-5">
+        <section v-for="t in types" :key="t.key" class="rounded-lg border border-line bg-surface p-5">
             <h3 class="mb-4 flex flex-wrap items-center gap-2 font-medium">
                 <TypeIcon :icon="t.icon" :size="20" /> {{ t.full_label }}
                 <span v-if="plan.publish_label" class="text-sm font-normal text-slate-500">· {{ plan.publish_label }}</span>
@@ -90,7 +90,7 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
             <div class="mb-5">
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-sm font-medium text-slate-700">Files <span class="font-normal text-slate-400">({{ filesOf(t.key).length }})</span></span>
-                    <button v-if="downloadable[t.key] > 1" type="button" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="downloadAll(t.key)">Download all ({{ downloadable[t.key] }})</button>
+                    <button v-if="downloadable[t.key] > 1" type="button" class="rounded-md border border-slate-300 bg-surface px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="downloadAll(t.key)">Download all ({{ downloadable[t.key] }})</button>
                 </div>
                 <ul v-if="filesOf(t.key).length" class="grid gap-3 sm:grid-cols-2">
                     <li v-for="(f, i) in filesOf(t.key)" :key="i" class="flex items-center gap-3 rounded-md border border-slate-200 p-2">
@@ -185,7 +185,7 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
         </section>
 
         <div v-if="canEditLinks && types.length" class="flex justify-end">
-            <button type="button" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50" :disabled="savingLinks" @click="saveLinks">Save published links</button>
+            <button type="button" class="rounded-md bg-btn-strong px-4 py-2 text-sm font-medium text-white hover:bg-btn disabled:opacity-50" :disabled="savingLinks" @click="saveLinks">Save published links</button>
         </div>
     </div>
 </template>

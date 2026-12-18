@@ -20,9 +20,9 @@ const preset = (kind) => {
 </script>
 
 <template>
-    <form class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-3" @submit.prevent="apply">
+    <form class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3" @submit.prevent="apply">
         <label class="text-xs text-stone-text">Brand
-            <select v-model="f.brand" class="mt-1 block rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-ink" @change="apply">
+            <select v-model="f.brand" class="mt-1 block rounded-md border border-slate-300 bg-surface px-2 py-1.5 text-sm text-ink" @change="apply">
                 <option value="">All brands</option>
                 <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
             </select>

@@ -15,5 +15,5 @@ const style = computed(() => ({ width: props.size + 'px', height: props.size + '
 
 <template>
     <img v-if="url" :src="url" :alt="name" :style="style" class="shrink-0 rounded-full object-cover" />
-    <span v-else :style="style" class="flex shrink-0 items-center justify-center rounded-full bg-wp-sidebar font-semibold text-white">{{ initials }}</span>
+    <span v-else :style="style" class="flex shrink-0 items-center justify-center rounded-full bg-btn-strong font-semibold text-white">{{ initials }}</span>
 </template>

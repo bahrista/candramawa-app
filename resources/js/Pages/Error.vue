@@ -16,7 +16,7 @@ const copy = computed(() =>
 <template>
     <Head :title="copy.title" />
     <component :is="loggedIn ? AppLayout : 'div'" :class="loggedIn ? '' : 'flex min-h-screen items-center justify-center px-4'">
-        <div class="mx-auto max-w-md rounded-lg border border-[#dcdcde] bg-white p-8 text-center">
+        <div class="mx-auto max-w-md rounded-lg border border-line bg-surface p-8 text-center">
             <div class="text-5xl font-semibold text-slate-300">{{ status }}</div>
             <h1 class="mt-3 text-xl font-semibold">{{ copy.title }}</h1>
             <p class="mt-2 text-sm text-slate-600">{{ copy.text }}</p>

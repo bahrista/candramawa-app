@@ -44,14 +44,14 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
     <Head title="Profile" />
     <AppLayout>
         <h1 class="mb-6 text-2xl font-semibold">Profile</h1>
-        <div v-if="locked" class="mb-6 border-l-4 border-amber-500 bg-white px-4 py-3 text-sm shadow-sm">
+        <div v-if="locked" class="mb-6 border-l-4 border-amber-500 bg-surface px-4 py-3 text-sm shadow-sm">
             You are using a temporary password. Please set a new password to continue.
         </div>
 
         <div class="grid gap-6 lg:grid-cols-2">
             <div class="space-y-6">
                 <!-- Photo -->
-                <section class="rounded-lg border border-[#dcdcde] bg-white p-5">
+                <section class="rounded-lg border border-line bg-surface p-5">
                     <h2 class="mb-4 font-medium">Photo</h2>
                     <div class="flex items-center gap-4">
                         <Avatar :name="profile.name" :url="profile.avatar_url" :size="72" />
@@ -70,7 +70,7 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
                 </section>
 
                 <!-- Account -->
-                <form class="space-y-4 rounded-lg border border-[#dcdcde] bg-white p-5" @submit.prevent="info.put('/profile')">
+                <form class="space-y-4 rounded-lg border border-line bg-surface p-5" @submit.prevent="info.put('/profile')">
                     <h2 class="font-medium">Account</h2>
                     <div class="text-sm text-slate-500">Username: <span class="font-mono text-slate-800">{{ profile.username }}</span></div>
                     <TextField v-model="info.name" label="Name" required :error="info.errors.name" />
@@ -83,7 +83,7 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
 
             <div class="space-y-6">
                 <!-- Password -->
-                <form class="space-y-4 rounded-lg border border-[#dcdcde] bg-white p-5" @submit.prevent="savePassword">
+                <form class="space-y-4 rounded-lg border border-line bg-surface p-5" @submit.prevent="savePassword">
                     <h2 class="font-medium">Change password</h2>
                     <TextField v-model="pw.current_password" label="Current password" type="password" autocomplete="current-password" required :error="pw.errors.current_password" />
                     <TextField v-model="pw.password" label="New password" type="password" autocomplete="new-password" required hint="At least 8 characters." :error="pw.errors.password" />
@@ -94,10 +94,10 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
                 <TwoFactorCard v-if="!locked" :two-factor="twoFactor" />
 
                 <!-- Sessions -->
-                <section v-if="!locked" class="rounded-lg border border-[#dcdcde] bg-white p-5">
+                <section v-if="!locked" class="rounded-lg border border-line bg-surface p-5">
                     <h2 class="mb-1 font-medium">Active sessions</h2>
                     <p class="mb-4 text-sm text-slate-500">Devices where you are currently logged in.</p>
-                    <ul class="divide-y divide-[#f0f0f1]">
+                    <ul class="divide-y divide-line-soft">
                         <li v-for="s in sessions" :key="s.id" class="flex items-center justify-between py-2 text-sm">
                             <div>
                                 <div class="font-medium">{{ s.device }}
@@ -107,9 +107,9 @@ const logoutOthers = () => others.post('/profile/sessions/others', { preserveScr
                             </div>
                         </li>
                     </ul>
-                    <form v-if="sessions.length > 1" class="mt-4 space-y-3 border-t border-[#f0f0f1] pt-4" @submit.prevent="logoutOthers">
+                    <form v-if="sessions.length > 1" class="mt-4 space-y-3 border-t border-line-soft pt-4" @submit.prevent="logoutOthers">
                         <TextField v-model="others.current_password" label="Confirm your password" type="password" autocomplete="current-password" required :error="others.errors.current_password" />
-                        <button class="rounded-md bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-900" :disabled="others.processing">Log out other devices</button>
+                        <button class="rounded-md bg-btn px-3 py-2 text-sm font-medium text-white hover:bg-btn-strong" :disabled="others.processing">Log out other devices</button>
                     </form>
                 </section>
             </div>

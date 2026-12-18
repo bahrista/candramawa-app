@@ -15,9 +15,9 @@ defineProps({ brand: Object, items: Array, canManage: Boolean });
             <Link v-if="canManage" :href="`/brands/${brand.id}/products/create`" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Add product or service</Link>
         </div>
 
-        <ul v-if="items.length" class="divide-y divide-[#f0f0f1] rounded-lg border border-[#dcdcde] bg-white">
+        <ul v-if="items.length" class="divide-y divide-line-soft rounded-lg border border-line bg-surface">
             <li v-for="item in items" :key="item.id" class="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
-                <img v-if="item.photo_url" :src="item.photo_url" :alt="item.name" class="h-14 w-14 shrink-0 rounded-md border border-[#dcdcde] object-cover" />
+                <img v-if="item.photo_url" :src="item.photo_url" :alt="item.name" class="h-14 w-14 shrink-0 rounded-md border border-line object-cover" />
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <Link :href="item.share_url" class="font-medium text-indigo-600 hover:underline" :class="!item.is_active && 'text-slate-500'">{{ item.name }}</Link>
@@ -33,6 +33,6 @@ defineProps({ brand: Object, items: Array, canManage: Boolean });
                 </div>
             </li>
         </ul>
-        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">No products or services yet.</div>
+        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-surface px-4 py-10 text-center text-sm text-slate-500">No products or services yet.</div>
     </div>
 </template>

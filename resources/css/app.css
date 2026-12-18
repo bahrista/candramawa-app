@@ -8,40 +8,106 @@
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
     --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 
-    /* Palet Kreata (hitam, abu, hijau/merah status). "indigo" dipetakan ke skala ink supaya tombol dan tautan lama ikut berubah. */
-    --color-ink: #111111;
-    --color-graphite: #3a3a3a;
-    --color-stone: #8a8a8a;
-    --color-stone-text: #6b6b6b;
-    --color-mist: #efefed;
-    --color-paper: #fcfcfb;
-    --color-line: #dededa;
-    --color-line-soft: #ebebe8;
-    --color-line-strong: #cfcfcb;
-    --color-green-bg: #d9f2c9;
-    --color-green-tx: #1f4d12;
-    --color-crimson: #b21e1e;
-    --color-crimson-bg: #f8e3e3;
-    --color-side-text: #cfcfcf;
-    --color-side-muted: #a8a8a8;
-    --color-side-caption: #7d7d7d;
-    --color-side-hover: #1d1d1d;
-    --color-side-card: #1b1b1b;
-    --color-side-line: #2a2a2a;
-    --color-row-hover: #fafaf9;
-    --color-separator: #c5c5c1;
+    /*
+     * Tema gelap ala dasbor Cloudflare: kanvas hitam, kartu abu sangat gelap, garis tipis, aksen oranye.
+     * Kelas Tailwind lama (slate, red, green, ...) dipetakan ulang ke skala gelap di sini supaya semua halaman
+     * ikut berubah tanpa mengubah satu per satu: angka kecil = latar gelap, angka besar = teks terang.
+     * "indigo" = aksen (oranye); Pengaturan > Branding & General masih bisa menimpanya lewat :root di <head>.
+     */
+    --color-canvas: #000000;
+    --color-surface: #0d0d0d;
+    --color-btn: #2b2b2b;
+    --color-btn-strong: #3a3a3a;
+    --color-ink: #f2f2f2;
+    --color-graphite: #d4d4d4;
+    --color-stone: #7a7a7a;
+    --color-stone-text: #9a9a9a;
+    --color-mist: #1a1a1a;
+    --color-paper: #090909;
+    --color-line: #262626;
+    --color-line-soft: #1c1c1c;
+    --color-line-strong: #353535;
+    --color-green-bg: #12351c;
+    --color-green-tx: #86e3a4;
+    --color-crimson: #f0524f;
+    --color-crimson-bg: #2c1212;
+    --color-side-text: #c9c9c9;
+    --color-side-muted: #9a9a9a;
+    --color-side-caption: #7a7a7a;
+    --color-side-hover: #161616;
+    --color-side-card: #121212;
+    --color-side-line: #222222;
+    --color-row-hover: #141414;
+    --color-separator: #3a3a3a;
     --text-fine: 0.78125rem;
-    --shadow-menu: 0 12px 28px rgb(0 0 0 / 0.12);
+    --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.6);
 
-    --color-indigo-50: #efefed;
-    --color-indigo-500: #3a3a3a;
-    --color-indigo-600: #111111;
-    --color-indigo-700: #3a3a3a;
+    --color-slate-50: #121212;
+    --color-slate-100: #1a1a1a;
+    --color-slate-200: #262626;
+    --color-slate-300: #353535;
+    --color-slate-400: #7a7a7a;
+    --color-slate-500: #9a9a9a;
+    --color-slate-600: #b3b3b3;
+    --color-slate-700: #cfcfcf;
+    --color-slate-800: #e4e4e4;
+    --color-slate-900: #f5f5f5;
 
-    --color-wp-canvas: #efefed;
+    --color-red-50: #2c1212;
+    --color-red-200: #5b2222;
+    --color-red-300: #7f2d2d;
+    --color-red-400: #e5484d;
+    --color-red-500: #f87171;
+    --color-red-600: #f0524f;
+    --color-red-700: #ff6b68;
+    --color-green-50: #0f2a19;
+    --color-green-100: #14361f;
+    --color-green-500: #22c55e;
+    --color-green-600: #1f9d55;
+    --color-green-700: #4ade80;
+    --color-green-800: #86efac;
+    --color-emerald-600: #059669;
+    --color-amber-50: #2b2108;
+    --color-amber-100: #3a2c0a;
+    --color-amber-200: #5a430f;
+    --color-amber-300: #7a5a12;
+    --color-amber-400: #f59e0b;
+    --color-amber-500: #f59e0b;
+    --color-amber-600: #fbbf24;
+    --color-amber-700: #fbbf24;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-violet-50: #1f1633;
+    --color-violet-100: #2b1f4a;
+    --color-violet-400: #a78bfa;
+    --color-violet-500: #8b5cf6;
+    --color-violet-700: #c4b5fd;
+    --color-violet-800: #ddd6fe;
+    --color-sky-100: #0c2a3d;
+    --color-sky-500: #0ea5e9;
+    --color-sky-600: #0284c7;
+    --color-sky-700: #0369a1;
+    --color-sky-800: #7dd3fc;
+    --color-blue-50: #0c1a33;
+    --color-blue-500: #3b82f6;
+    --color-blue-700: #93c5fd;
+
+    --color-indigo-50: #2a1608;
+    --color-indigo-100: #3d2009;
+    --color-indigo-300: #b45309;
+    --color-indigo-400: #fb923c;
+    --color-indigo-500: #f6821f;
+    --color-indigo-600: #d9620a;
+    --color-indigo-700: #f6821f;
+
+    --color-wp-canvas: #000000;
 
     --radius-md: 6px;
     --radius-lg: 10px;
+}
+
+html {
+    color-scheme: dark;
 }
 
 body {
@@ -67,10 +133,10 @@ h2 {
 .rich-content ol { list-style: decimal; padding-left: 1.4rem; }
 .rich-content li + li { margin-top: 0.2em; }
 .rich-content li > p { margin: 0; }
-.rich-content blockquote { border-left: 3px solid #cfcfcb; padding-left: 0.9rem; color: #6b6b6b; }
+.rich-content blockquote { border-left: 3px solid #353535; padding-left: 0.9rem; color: #9a9a9a; }
 .rich-content a { text-decoration: underline; text-underline-offset: 2px; }
 .rich-content img { max-width: 100%; height: auto; border-radius: 0.5rem; }
-.rich-content hr { border: 0; border-top: 1px solid #dcdcde; }
+.rich-content hr { border: 0; border-top: 1px solid #262626; }
 .rich-content .ProseMirror { outline: none; min-height: inherit; }
-.rich-content .ProseMirror img.ProseMirror-selectednode { outline: 2px solid #111; }
-.rich-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #94a3b8; float: left; height: 0; pointer-events: none; }
+.rich-content .ProseMirror img.ProseMirror-selectednode { outline: 2px solid #f6821f; }
+.rich-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #7a7a7a; float: left; height: 0; pointer-events: none; }

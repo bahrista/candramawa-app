@@ -9,7 +9,7 @@ const submit = () => form.post('/two-factor-challenge', { onFinish: () => form.r
 <template>
     <Head title="Two-factor authentication" />
     <div class="flex min-h-screen items-center justify-center px-4">
-        <form class="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm" @submit.prevent="submit">
+        <form class="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-surface p-6 shadow-sm" @submit.prevent="submit">
             <h1 class="text-xl font-semibold text-indigo-700">Two-factor authentication</h1>
             <p class="text-sm text-slate-500">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</p>
             <TextField v-model="form.code" label="Code" autocomplete="one-time-code" required :error="form.errors.code" />

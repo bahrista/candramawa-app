@@ -28,7 +28,7 @@ onBeforeUnmount(() => clearTimeout(timer));
         class="whitespace-nowrap text-sm transition"
         :class="[
             variant === 'link' ? 'text-indigo-600 hover:underline' : 'rounded-md border px-2.5 py-1 font-medium',
-            variant !== 'link' && (state === 'copied' ? 'border-green-600 bg-green-50 text-green-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'),
+            variant !== 'link' && (state === 'copied' ? 'border-green-600 bg-green-50 text-green-700' : 'border-slate-300 bg-surface text-slate-700 hover:bg-slate-50'),
             state === 'failed' && 'text-red-600',
         ]"
         @click="copy"

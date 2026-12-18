@@ -31,7 +31,7 @@ const reject = (u) => {
         <form class="mb-4" @submit.prevent="find">
             <input v-model="search" placeholder="Search name, username or email" class="w-full max-w-sm rounded-md border border-slate-300 px-3 py-2 text-sm" />
         </form>
-        <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div class="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-slate-500">
                     <tr><th class="px-4 py-2">Name</th><th class="px-4 py-2">Username</th><th class="px-4 py-2">Role</th><th class="px-4 py-2">Status</th><th class="px-4 py-2"></th></tr>
@@ -74,7 +74,7 @@ const reject = (u) => {
         </div>
         <div v-if="users.last_page > 1" class="mt-4 flex flex-wrap gap-1">
             <template v-for="l in users.links" :key="l.label">
-                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white'" />
+                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-surface'" />
                 <span v-else v-html="l.label" class="rounded border border-slate-200 px-3 py-1 text-sm text-slate-400" />
             </template>
         </div>

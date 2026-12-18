@@ -53,7 +53,7 @@ const remove = (i) => emit('update:modelValue', props.modelValue.filter((_, idx)
     <div>
         <span v-if="label" class="mb-1 block text-sm font-medium text-slate-700">{{ label }}</span>
         <div
-            class="flex min-h-[2.5rem] flex-wrap items-center gap-1.5 rounded-md border bg-white px-2 py-1.5 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500"
+            class="flex min-h-[2.5rem] flex-wrap items-center gap-1.5 rounded-md border bg-surface px-2 py-1.5 shadow-sm focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500"
             :class="[error ? 'border-red-400' : 'border-slate-300', disabled && 'bg-slate-100']"
         >
             <span v-for="(tag, i) in modelValue" :key="tag" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs" :class="tag.startsWith('@') ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700'">

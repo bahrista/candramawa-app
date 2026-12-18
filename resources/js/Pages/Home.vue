@@ -13,32 +13,32 @@ const statusTone = { draft: 'bg-slate-100 text-slate-700', in_production: 'bg-am
     <AppLayout>
         <h1 class="text-2xl font-semibold">Welcome, {{ user.name }}</h1>
 
-        <div v-if="admin?.pending" class="flex items-center justify-between rounded-lg border border-line bg-white px-4 py-3 text-sm" style="border-left: 4px solid #b21e1e">
+        <div v-if="admin?.pending" class="flex items-center justify-between rounded-lg border border-line bg-surface px-4 py-3 text-sm" style="border-left: 4px solid #b21e1e">
             <span><b>{{ admin.pending }}</b> registration{{ admin.pending === 1 ? '' : 's' }} waiting for approval.</span>
             <Link href="/users" class="font-semibold text-indigo-600 hover:underline">Review</Link>
         </div>
 
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Link href="/brands" class="rounded-lg border border-line bg-white p-4 hover:bg-row-hover">
+            <Link href="/brands" class="rounded-lg border border-line bg-surface p-4 hover:bg-row-hover">
                 <div class="text-xs text-stone-text">Brands</div>
                 <div class="mt-1 font-display text-3xl font-semibold">{{ stats.brands }}</div>
             </Link>
-            <Link href="/content-plans" class="rounded-lg border border-line bg-white p-4 hover:bg-row-hover">
+            <Link href="/content-plans" class="rounded-lg border border-line bg-surface p-4 hover:bg-row-hover">
                 <div class="text-xs text-stone-text">Content plans</div>
                 <div class="mt-1 font-display text-3xl font-semibold">{{ stats.plans }}</div>
             </Link>
-            <Link href="/content-plans" class="rounded-lg border border-line bg-white p-4 hover:bg-row-hover">
+            <Link href="/content-plans" class="rounded-lg border border-line bg-surface p-4 hover:bg-row-hover">
                 <div class="text-xs text-stone-text">Publishing in 7 days</div>
                 <div class="mt-1 font-display text-3xl font-semibold">{{ stats.this_week }}</div>
             </Link>
-            <Link href="/content-plans" class="rounded-lg border bg-white p-4 hover:bg-row-hover" :class="stats.overdue ? 'border-crimson' : 'border-line'">
+            <Link href="/content-plans" class="rounded-lg border bg-surface p-4 hover:bg-row-hover" :class="stats.overdue ? 'border-crimson' : 'border-line'">
                 <div class="text-xs text-stone-text">Past deadline</div>
                 <div class="mt-1 font-display text-3xl font-semibold" :class="stats.overdue ? 'text-crimson' : ''">{{ stats.overdue }}</div>
             </Link>
         </div>
 
         <div class="grid gap-4 lg:grid-cols-2">
-            <section class="rounded-lg border border-line bg-white p-4">
+            <section class="rounded-lg border border-line bg-surface p-4">
                 <h2 class="mb-3 text-base font-semibold">Content by status</h2>
                 <ul class="space-y-2 text-sm">
                     <li v-for="s in stats.by_status" :key="s.value" class="flex items-center justify-between">
@@ -48,7 +48,7 @@ const statusTone = { draft: 'bg-slate-100 text-slate-700', in_production: 'bg-am
                 </ul>
             </section>
 
-            <section class="rounded-lg border border-line bg-white p-4">
+            <section class="rounded-lg border border-line bg-surface p-4">
                 <h2 class="mb-3 text-base font-semibold">Next to publish</h2>
                 <ul v-if="upcoming.length" class="divide-y divide-line-soft text-sm">
                     <li v-for="p in upcoming" :key="p.id" class="py-2">
@@ -60,7 +60,7 @@ const statusTone = { draft: 'bg-slate-100 text-slate-700', in_production: 'bg-am
             </section>
         </div>
 
-        <section v-if="admin" class="rounded-lg border border-line bg-white p-4">
+        <section v-if="admin" class="rounded-lg border border-line bg-surface p-4">
             <div class="mb-3 flex items-center justify-between">
                 <h2 class="text-base font-semibold">Recent activity</h2>
                 <Link href="/settings/activity" class="text-sm text-indigo-600 hover:underline">See all</Link>

@@ -34,11 +34,11 @@ const submit = () => form.post('/settings/general', { forceFormData: true, prese
 <template>
     <Head title="Settings · General" />
     <SettingsLayout>
-        <form class="max-w-xl space-y-4 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
+        <form class="max-w-xl space-y-4 rounded-lg border border-slate-200 bg-surface p-6" @submit.prevent="submit">
             <TextField v-model="form.app_name" label="App name" required :error="form.errors.app_name" />
             <label class="block">
                 <span class="mb-1 block text-sm font-medium text-slate-700">Display timezone</span>
-                <select v-model="form.timezone" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                <select v-model="form.timezone" class="w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm">
                     <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
                 </select>
                 <span v-if="form.errors.timezone" class="mt-1 block text-xs text-red-600">{{ form.errors.timezone }}</span>

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 // Horizontal bars: one row per item ({ label, total, approved? }). The longest bar fills the width.
-const props = defineProps({ items: Array, color: { type: String, default: 'bg-slate-800' } });
+const props = defineProps({ items: Array, color: { type: String, default: 'bg-btn' } });
 const max = computed(() => Math.max(1, ...props.items.map((i) => i.total)));
 </script>
 

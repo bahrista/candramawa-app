@@ -36,7 +36,7 @@ const remove = (r) => {
         </div>
         <div v-if="errors.role" class="mb-4 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">{{ errors.role }}</div>
 
-        <form v-if="editingId" class="mb-6 max-w-xl space-y-4 rounded-lg border border-slate-200 bg-white p-5" @submit.prevent="save">
+        <form v-if="editingId" class="mb-6 max-w-xl space-y-4 rounded-lg border border-slate-200 bg-surface p-5" @submit.prevent="save">
             <TextField v-model="form.name" label="Role name" required :error="form.errors.name" />
             <TextField v-model="form.description" label="Description (optional)" :error="form.errors.description" />
             <fieldset>
@@ -51,7 +51,7 @@ const remove = (r) => {
             </div>
         </form>
 
-        <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div class="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-slate-500">
                     <tr><th class="px-4 py-2">Role</th><th class="px-4 py-2">Permissions</th><th class="px-4 py-2">Users</th><th class="px-4 py-2" /></tr>

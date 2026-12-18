@@ -27,8 +27,8 @@ const pickPlatform = (key) => emit('update:activeType', props.types.find((t) => 
 </script>
 
 <template>
-    <div class="overflow-hidden rounded-lg border border-[#dcdcde] bg-white">
-        <div class="flex items-center justify-between border-b border-[#f0f0f1] px-4 py-3">
+    <div class="overflow-hidden rounded-lg border border-line bg-surface">
+        <div class="flex items-center justify-between border-b border-line-soft px-4 py-3">
             <h2 class="font-medium">Preview</h2>
             <span class="text-xs text-slate-500">Approximate</span>
         </div>
@@ -42,7 +42,7 @@ const pickPlatform = (key) => emit('update:activeType', props.types.find((t) => 
                     role="tab"
                     :aria-selected="active.platform === p.key"
                     class="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition"
-                    :class="active.platform === p.key ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                    :class="active.platform === p.key ? 'bg-btn text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
                     @click="pickPlatform(p.key)"
                 >
                     <PlatformIcon :platform="p.key" :size="14" /> {{ p.label }}
@@ -57,7 +57,7 @@ const pickPlatform = (key) => emit('update:activeType', props.types.find((t) => 
                     role="tab"
                     :aria-selected="activeType === t.key"
                     class="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition"
-                    :class="activeType === t.key ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'"
+                    :class="activeType === t.key ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-surface text-slate-600 hover:bg-slate-50'"
                     @click="emit('update:activeType', t.key)"
                 >
                     <TypeIcon :icon="t.icon" :size="14" /> {{ t.label }}
@@ -80,7 +80,7 @@ const pickPlatform = (key) => emit('update:activeType', props.types.find((t) => 
             Choose a content type in <b>The brief</b> to see its preview here.
         </div>
 
-        <p class="border-t border-[#f0f0f1] bg-slate-50 px-4 py-2 text-xs text-slate-500">
+        <p class="border-t border-line-soft bg-slate-50 px-4 py-2 text-xs text-slate-500">
             Previews load from Google Drive. Share each file as <b>“Anyone with the link”</b>, or be signed in to a Google account that has access.
         </p>
     </div>
