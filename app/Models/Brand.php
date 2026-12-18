@@ -52,10 +52,19 @@ class Brand extends Model
         ];
     }
 
-    /** Files held by this brand: its logo and its product photos. */
+    public function mediaFiles(): HasMany
+    {
+        return $this->hasMany(MediaFile::class);
+    }
+
+    /** Files held by this brand: its logo, product photos and the photos uploaded to its content plans. */
     public function filePaths(): array
     {
-        return array_values(array_filter([$this->logo_path, ...$this->products()->pluck('photo_path')->all()]));
+        return array_values(array_filter([
+            $this->logo_path,
+            ...$this->products()->pluck('photo_path')->all(),
+            ...$this->mediaFiles()->pluck('name')->map(fn ($n) => 'content-media/'.$n)->all(),
+        ]));
     }
 
     public function creator(): BelongsTo

@@ -248,6 +248,7 @@ class BrandController extends Controller
 
         DB::transaction(function () use ($brand) {
             ContentPlan::query()->withoutGlobalScope('brand_not_deleted')->where('brand_id', $brand->id)->get()->each->delete();
+            $brand->mediaFiles()->delete();
             $brand->forceDelete();
         });
 
@@ -365,8 +366,8 @@ class BrandController extends Controller
 
         $message = $new ? "{$brand->name} now has its own S3 storage." : "{$brand->name} uses the shared Media Storage again.";
         if ($brand->storageDisk() !== null || $new === null) {
-            [$copied, $failed] = Media::copyBrandFiles($brand, $from, $to);
-            $message .= " {$copied} existing file(s) copied.".($failed ? " {$failed} could not be copied: run php artisan media:copy --brand={$brand->id}." : '');
+            [$copied, $failed, $left] = Media::copyBrandFiles($brand, $from, $to, 40);
+            $message .= " {$copied} existing file(s) copied.".(($failed || $left) ? ' '.($failed + $left)." more still on the old storage (they stay visible): run php artisan media:copy --brand={$brand->id}." : '');
         }
 
         ActivityLog::record('brand.storage', "Changed storage of brand {$brand->name} (".($new ? 's3' : 'shared').')');

@@ -94,4 +94,26 @@ class BrandStorageTest extends TestCase
         $this->assertSame([2, 0], [$copied, $failed]);
         Storage::disk('to')->assertExists('product-photos/p.jpg');
     }
+
+    public function test_content_photos_belong_to_a_brand_and_are_copied_with_it(): void
+    {
+        Storage::fake('media');
+        $brand = Brand::factory()->create();
+        $admin = User::factory()->superadmin()->create();
+
+        $this->actingAs($admin)->postJson('/content-media', ['image' => \Illuminate\Http\UploadedFile::fake()->image('a.png')])->assertUnprocessable();
+
+        $url = $this->postJson('/content-media', ['brand_id' => $brand->id, 'image' => \Illuminate\Http\UploadedFile::fake()->image('a.png')])->assertOk()->json('url');
+        $file = $admin->mediaFiles()->first();
+        $this->assertSame($brand->id, $file->brand_id);
+        $this->assertContains('content-media/'.$file->name, $brand->filePaths());
+        $this->get($url)->assertOk();
+
+        $stranger = User::factory()->create();
+        $this->actingAs($stranger)->postJson('/content-media', ['brand_id' => $brand->id, 'image' => \Illuminate\Http\UploadedFile::fake()->image('b.png')])->assertForbidden();
+
+        // Deleting the photo removes the file.
+        $this->actingAs($admin)->deleteJson("/content-media/{$file->id}")->assertOk();
+        Storage::disk('media')->assertMissing('content-media/'.$file->name);
+    }
 }

@@ -45,6 +45,16 @@ final class Media
         return null;
     }
 
+    /** The disk and file for an uploaded content photo, found by name (its brand's storage first). */
+    public static function contentFile(string $name): ?array
+    {
+        $path = 'content-media/'.$name;
+        $brand = \App\Models\MediaFile::query()->where('name', $name)->first()?->brand;
+        $disk = $brand ? self::locate($brand, $path) : (self::disk()->exists($path) ? self::disk() : null);
+
+        return $disk ? [$disk, $path] : null;
+    }
+
     public static function brandResponse(Brand $brand, string $path, array $headers = []): StreamedResponse
     {
         $disk = self::locate($brand, $path);
@@ -64,11 +74,20 @@ final class Media
         self::disk()->delete($path);
     }
 
-    /** Copy the brand's files from one disk to another; returns [copied, failed]. */
-    public static function copyBrandFiles(Brand $brand, Filesystem $from, Filesystem $to): array
+    /**
+     * Copy the brand's files from one disk to another; returns [copied, failed, left].
+     * $limit keeps a web request short: the rest stays readable from the old storage until `media:copy --brand=ID`.
+     */
+    public static function copyBrandFiles(Brand $brand, Filesystem $from, Filesystem $to, ?int $limit = null): array
     {
-        $copied = $failed = 0;
+        $copied = $failed = $left = 0;
         foreach ($brand->filePaths() as $path) {
+            if ($limit !== null && $copied + $failed >= $limit) {
+                $left++;
+
+                continue;
+            }
+
             try {
                 if ($to->exists($path)) {
                     continue;
@@ -85,7 +104,7 @@ final class Media
             }
         }
 
-        return [$copied, $failed];
+        return [$copied, $failed, $left];
     }
 
     public static function maxKb(): int

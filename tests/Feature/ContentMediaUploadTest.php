@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Brand;
 use App\Models\ContentPlan;
 use App\Models\User;
 use App\Rules\MediaLink;
@@ -19,9 +20,10 @@ class ContentMediaUploadTest extends TestCase
     public function test_a_photo_can_be_uploaded_and_read_back_but_only_when_logged_in(): void
     {
         Storage::fake(Media::DISK);
-        $user = User::factory()->create();
+        $user = User::factory()->superadmin()->create();
+        $brand = Brand::factory()->create();
 
-        $res = $this->actingAs($user)->postJson('/content-media', ['image' => UploadedFile::fake()->image('a.png')])->assertOk();
+        $res = $this->actingAs($user)->postJson('/content-media', ['brand_id' => $brand->id, 'image' => UploadedFile::fake()->image('a.png')])->assertOk();
         $url = $res->json('url');
 
         $this->assertMatchesRegularExpression(MediaLink::UPLOAD, $url);
@@ -34,8 +36,9 @@ class ContentMediaUploadTest extends TestCase
     public function test_only_photos_are_accepted(): void
     {
         Storage::fake(Media::DISK);
-        $this->actingAs(User::factory()->create())
-            ->postJson('/content-media', ['image' => UploadedFile::fake()->create('v.mp4', 100, 'video/mp4')])
+        $brand = Brand::factory()->create();
+        $this->actingAs(User::factory()->superadmin()->create())
+            ->postJson('/content-media', ['brand_id' => $brand->id, 'image' => UploadedFile::fake()->create('v.mp4', 100, 'video/mp4')])
             ->assertUnprocessable();
     }
 
@@ -57,11 +60,12 @@ class ContentMediaUploadTest extends TestCase
     public function test_the_library_lists_only_my_photos_and_delete_checks_use(): void
     {
         Storage::fake(Media::DISK);
-        $me = User::factory()->create();
-        $other = User::factory()->create();
+        $brand = Brand::factory()->create();
+        $me = User::factory()->superadmin()->create();
+        $other = User::factory()->superadmin()->create();
 
-        $mine = $this->actingAs($me)->postJson('/content-media', ['image' => UploadedFile::fake()->image('a.png')])->json('url');
-        $this->actingAs($other)->postJson('/content-media', ['image' => UploadedFile::fake()->image('b.png')])->assertOk();
+        $mine = $this->actingAs($me)->postJson('/content-media', ['brand_id' => $brand->id, 'image' => UploadedFile::fake()->image('a.png')])->json('url');
+        $this->actingAs($other)->postJson('/content-media', ['brand_id' => $brand->id, 'image' => UploadedFile::fake()->image('b.png')])->assertOk();
 
         $list = $this->actingAs($me)->getJson('/content-media')->assertOk();
         $this->assertSame([$mine], collect($list->json('items'))->pluck('url')->all());
