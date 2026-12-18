@@ -93,6 +93,11 @@ class ContentPlan extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ContentPlanComment::class)->oldest()->oldest('id');
+    }
+
     public function revisions(): HasMany
     {
         return $this->hasMany(ContentPlanRevision::class)->latest('created_at')->latest('id');

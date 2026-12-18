@@ -12,12 +12,14 @@ use App\Http\Controllers\ContentMediaController;
 use App\Http\Controllers\ContentPlanController;
 use App\Http\Controllers\EditorImageController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserController;
@@ -46,6 +48,10 @@ Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('brandin
 Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+
+    Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -136,6 +142,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
         Route::put('/{contentPlan}/published-links', [ContentPlanController::class, 'publishedLinks'])->name('published-links');
         Route::post('/{contentPlan}/unpublish', [ContentPlanController::class, 'unpublish'])->name('unpublish');
         Route::post('/{contentPlan}/revision', [ContentPlanController::class, 'requestRevision'])->name('revision');
+        Route::post('/{contentPlan}/comments', [ContentPlanController::class, 'comment'])->name('comment');
         Route::delete('/{contentPlan}', [ContentPlanController::class, 'destroy'])->name('destroy');
     });
 

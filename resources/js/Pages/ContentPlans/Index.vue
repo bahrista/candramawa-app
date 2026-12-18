@@ -98,14 +98,14 @@ const input = 'rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-
 <template>
     <Head title="All Content" />
     <AppLayout>
-        <div class="mb-3 flex items-center justify-between">
-            <h1 class="text-2xl font-semibold">All Content</h1>
-            <div class="flex items-center gap-3">
+        <div class="mb-3 flex items-center justify-between gap-2">
+            <h1 class="text-xl font-semibold sm:text-2xl">All Content</h1>
+            <div class="flex items-center gap-2 sm:gap-3">
                 <div class="inline-flex overflow-hidden rounded-md border border-slate-300 bg-surface text-sm" role="group" aria-label="View">
                     <button type="button" class="px-3 py-2 font-medium" :class="!isCalendar ? 'bg-btn-strong text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="!isCalendar" @click="setView('list')">List</button>
                     <button type="button" class="border-l border-slate-300 px-3 py-2 font-medium" :class="isCalendar ? 'bg-btn-strong text-white' : 'text-slate-700 hover:bg-slate-50'" :aria-pressed="isCalendar" @click="setView('calendar')">Calendar</button>
                 </div>
-                <Link href="/content-plans/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Add Content Plan</Link>
+                <Link href="/content-plans/create" class="whitespace-nowrap rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"><span class="sm:hidden">+ Add</span><span class="hidden sm:inline">Add Content Plan</span></Link>
             </div>
         </div>
 
@@ -125,24 +125,24 @@ const input = 'rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-
         </ul>
 
         <!-- Filters -->
-        <div class="mb-4 flex flex-wrap items-center gap-2">
-            <input v-model="f.search" type="search" placeholder="Search title or brand" :class="[input, 'w-56']" @input="searchLater" @keydown.enter="visit()" />
-            <select v-model="f.brand" :class="input" aria-label="Brand" @change="visit()">
+        <div class="mb-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+            <input v-model="f.search" type="search" placeholder="Search title or brand" :class="[input, 'col-span-2 w-full sm:w-56']" @input="searchLater" @keydown.enter="visit()" />
+            <select v-model="f.brand" :class="[input, 'w-full sm:w-auto']" aria-label="Brand" @change="visit()">
                 <option value="">All brands</option>
                 <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
             </select>
-            <select v-model="f.content_type" :class="input" aria-label="Content type" @change="visit()">
+            <select v-model="f.content_type" :class="[input, 'w-full sm:w-auto']" aria-label="Content type" @change="visit()">
                 <option value="">All content types</option>
                 <optgroup v-for="p in contentTypes" :key="p.key" :label="p.label">
                     <option :value="`platform:${p.key}`">All {{ p.label }}</option>
                     <option v-for="t in p.types" :key="t.key" :value="t.key">{{ t.full_label }}</option>
                 </optgroup>
             </select>
-            <label v-if="!isCalendar" class="flex items-center gap-1.5 text-sm text-slate-600">
-                Publish from <input v-model="f.from" type="date" :class="input" @change="visit()" />
+            <label v-if="!isCalendar" class="flex min-w-0 flex-col gap-0.5 text-xs text-slate-600 sm:flex-row sm:items-center sm:gap-1.5 sm:text-sm">
+                Publish from <input v-model="f.from" type="date" :class="[input, 'w-full min-w-0']" @change="visit()" />
             </label>
-            <label v-if="!isCalendar" class="flex items-center gap-1.5 text-sm text-slate-600">
-                to <input v-model="f.to" type="date" :class="input" @change="visit()" />
+            <label v-if="!isCalendar" class="flex min-w-0 flex-col gap-0.5 text-xs text-slate-600 sm:flex-row sm:items-center sm:gap-1.5 sm:text-sm">
+                to <input v-model="f.to" type="date" :class="[input, 'w-full min-w-0']" @change="visit()" />
             </label>
             <label class="flex items-center gap-1.5 text-sm text-slate-700">
                 <input v-model="f.mine" type="checkbox" @change="visit()" /> Assigned to me
@@ -153,7 +153,40 @@ const input = 'rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-
         <ContentCalendar v-if="isCalendar && calendar" :calendar="calendar" :type-of="typeOf" @go="(month) => visit({ month })" />
 
         <template v-else-if="plans">
-        <div class="overflow-x-auto rounded-lg border border-line bg-surface">
+        <!-- Phone: compact cards, no sideways scrolling -->
+        <ul class="divide-y divide-line-soft overflow-hidden rounded-lg border border-line bg-surface md:hidden">
+            <li v-for="p in plans.data" :key="p.id">
+                <Link :href="`/content-plans/${p.id}`" class="block px-3 py-2.5 active:bg-paper">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="min-w-0 break-words text-sm font-medium text-indigo-600">{{ p.title }}</span>
+                        <span class="flex shrink-0 flex-col items-end gap-1">
+                            <StatusBadge :status="p.status" :label="p.status_label" />
+                            <span v-if="p.needs_revision" class="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-800">Revision</span>
+                        </span>
+                    </div>
+                    <div class="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                        <BrandLogo v-if="p.brand" :name="p.brand.name" :url="p.brand.logo_url" :color="p.brand.color" :size="16" />
+                        <span class="min-w-0 truncate">{{ p.brand?.name }}<template v-if="p.content_pillar"> · {{ p.content_pillar }}</template></span>
+                    </div>
+                    <div class="mt-1.5 flex items-center justify-between gap-2 text-xs">
+                        <span class="min-w-0 truncate text-slate-600">
+                            <template v-if="p.publish_label">{{ p.publish_label }}</template><template v-else>No publish date</template>
+                            <span v-if="p.is_overdue" class="ml-1 rounded bg-red-50 px-1 py-0.5 text-[10px] font-medium text-red-700">Overdue</span>
+                        </span>
+                        <span class="flex shrink-0 items-center gap-2">
+                            <span class="flex text-slate-400"><PlatformIcon v-for="g in byPlatform(p.content_types).slice(0, 4)" :key="g.platform" :platform="g.platform" :size="14" /></span>
+                            <span class="flex -space-x-1.5"><span v-for="(person, role) in p.team" :key="role" class="rounded-full ring-2 ring-surface"><Avatar :name="person.name" :url="person.avatar_url" :size="20" /></span></span>
+                        </span>
+                    </div>
+                </Link>
+            </li>
+            <li v-if="!plans.data.length" class="px-4 py-10 text-center text-sm text-slate-500">
+                <template v-if="hasFilters()">No content matches these filters.</template>
+                <template v-else>No content yet. <Link href="/content-plans/create" class="text-indigo-600 hover:underline">Add your first content plan</Link>.</template>
+            </li>
+        </ul>
+
+        <div class="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
             <table class="w-full min-w-[980px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr>
@@ -209,7 +242,7 @@ const input = 'rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-
                             </template>
                             <span v-else class="text-slate-400">—</span>
                         </td>
-                        <td class="px-3 py-3"><StatusBadge :status="p.status" :label="p.status_label" /></td>
+                        <td class="px-3 py-3"><StatusBadge :status="p.status" :label="p.status_label" /><div v-if="p.needs_revision" class="mt-1"><span class="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-800" title="The reviewer asked for changes">Revision</span></div></td>
                         <td class="px-3 py-3">
                             <div class="flex -space-x-1.5">
                                 <span v-for="(person, role) in p.team" :key="role" :title="`${role}: ${person.name}`" class="rounded-full ring-2 ring-surface">

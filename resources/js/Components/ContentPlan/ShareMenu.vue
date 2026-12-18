@@ -65,7 +65,10 @@ onBeforeUnmount(() => {
             Share
         </button>
 
-        <div v-if="open" class="absolute right-0 z-30 mt-2 w-[22rem] max-w-[92vw] rounded-lg border border-line bg-surface p-4 shadow-lg" role="dialog" aria-label="Share this content plan">
+        <!-- Phone: a sheet that slides up from the bottom and scrolls; larger screens: a dropdown -->
+        <div v-if="open" class="fixed inset-0 z-20 bg-black/50 sm:hidden" aria-hidden="true" @click="open = false" />
+        <div v-if="open" class="share-sheet fixed inset-x-0 bottom-0 z-30 max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-surface p-4 pb-6 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:mt-2 sm:max-h-[calc(100vh-8rem)] sm:w-[22rem] sm:rounded-lg sm:pb-4" role="dialog" aria-label="Share this content plan">
+            <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 sm:hidden" aria-hidden="true" />
             <div v-if="isDraft" class="text-sm text-slate-600">
                 <p class="font-medium text-slate-800">Drafts are private</p>
                 <p class="mt-1">Only you can see a draft. Submit it to production first, then share the link with the team.</p>
@@ -91,3 +94,19 @@ onBeforeUnmount(() => {
         </div>
     </div>
 </template>
+
+<style scoped>
+@media (max-width: 639px) {
+    .share-sheet {
+        animation: share-up 0.2s ease-out;
+    }
+}
+@keyframes share-up {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+</style>

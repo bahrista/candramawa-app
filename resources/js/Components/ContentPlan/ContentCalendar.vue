@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import PlatformIcon from './PlatformIcon.vue';
 import StatusBadge from '../StatusBadge.vue';
@@ -42,12 +42,21 @@ const byDay = computed(() => {
 const dot = { draft: 'bg-slate-400', in_production: 'bg-amber-500', in_review: 'bg-violet-500', approved: 'bg-green-600', published: 'bg-sky-500' };
 const platforms = (p) => [...new Set(p.content_types.map((k) => props.typeOf(k)?.platform).filter(Boolean))];
 const visible = (day) => (open[day.key] ? byDay.value[day.key] : byDay.value[day.key].slice(0, SHOWN));
-// Phone view: only the days that have plans, as an agenda
-const agenda = computed(() => Object.keys(byDay.value).sort().map((key) => {
-    const [y, m, d] = key.split('-').map(Number);
-    const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-    return { key, label, plans: byDay.value[key] };
-}));
+// Phone view: the tapped day (today, or the first day with content, until you tap one)
+const picked = ref(null);
+const selected = computed(() => {
+    const keys = weeks.value.flat().filter((d) => d.inMonth).map((d) => d.key);
+    if (picked.value && weeks.value.flat().some((d) => d.key === picked.value)) return picked.value;
+    if (keys.includes(props.calendar.today)) return props.calendar.today;
+    return Object.keys(byDay.value).sort()[0] ?? keys[0];
+});
+const pick = (key) => (picked.value = key);
+const selectedPlans = computed(() => byDay.value[selected.value] ?? []);
+const selectedLabel = computed(() => {
+    const [y, m, d] = selected.value.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+});
+watch(() => props.calendar.month, () => (picked.value = null));
 const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p.publish_time ? ' · ' + p.publish_time : ''}`;
 </script>
 
@@ -62,26 +71,50 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
             </div>
         </div>
 
-        <ol v-if="agenda.length" class="space-y-3 md:hidden">
-            <li v-for="day in agenda" :key="day.key" class="overflow-hidden rounded-lg border border-line bg-surface">
-                <div class="flex items-center gap-2 border-b border-line-soft bg-slate-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide" :class="day.key === calendar.today ? 'text-slate-900' : 'text-slate-500'">
-                    {{ day.label }}<span v-if="day.key === calendar.today" class="rounded-full bg-btn-strong px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-white">Today</span>
+        <!-- Phone: a month grid like Google Calendar; tap a day to see its content below -->
+        <div class="md:hidden">
+            <div class="overflow-hidden rounded-lg border border-line bg-surface">
+                <div class="grid grid-cols-7 border-b border-line bg-slate-50 text-center text-[11px] font-semibold uppercase text-slate-500">
+                    <div v-for="d in WEEKDAYS" :key="d" class="py-1.5">{{ d.slice(0, 1) }}</div>
                 </div>
-                <ul class="divide-y divide-line-soft">
-                    <li v-for="p in day.plans" :key="p.id">
+                <div v-for="(week, wi) in weeks" :key="wi" class="grid grid-cols-7" :class="wi ? 'border-t border-line-soft' : ''">
+                    <button
+                        v-for="d in week"
+                        :key="d.key"
+                        type="button"
+                        class="flex h-14 flex-col items-center gap-1 pt-1.5"
+                        :class="[d.inMonth ? '' : 'opacity-40', selected === d.key ? 'bg-slate-100' : '']"
+                        :aria-label="`${d.key}${byDay[d.key] ? `, ${byDay[d.key].length} content` : ''}`"
+                        :aria-pressed="selected === d.key"
+                        @click="pick(d.key)"
+                    >
+                        <span class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs" :class="d.key === calendar.today ? 'bg-btn-strong font-semibold text-white' : 'text-slate-700'">{{ d.day }}</span>
+                        <span v-if="byDay[d.key]" class="flex items-center gap-0.5">
+                            <span v-for="(p, i) in byDay[d.key].slice(0, 3)" :key="i" class="h-1.5 w-1.5 rounded-full" :class="dot[p.status] ?? dot.draft" />
+                            <span v-if="byDay[d.key].length > 3" class="text-[9px] leading-none text-slate-500">+</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <section class="mt-3 overflow-hidden rounded-lg border border-line bg-surface">
+                <div class="border-b border-line-soft bg-slate-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ selectedLabel }}</div>
+                <ul v-if="selectedPlans.length" class="divide-y divide-line-soft">
+                    <li v-for="p in selectedPlans" :key="p.id">
                         <Link :href="`/content-plans/${p.id}`" class="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
                             <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="dot[p.status] ?? dot.draft" />
                             <span class="w-11 shrink-0 tabular-nums text-xs text-slate-500">{{ p.publish_time }}</span>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-medium text-slate-800">{{ p.title }}</span>
-                                <span class="block truncate text-xs text-slate-500">{{ p.brand?.name }} · {{ p.status_label }}</span>
+                                <span class="block truncate text-xs text-slate-500">{{ p.brand?.name }} · {{ p.status_label }}<template v-if="p.needs_revision"> · Revision</template></span>
                             </span>
                             <span class="flex shrink-0 text-slate-400"><PlatformIcon v-for="k in platforms(p).slice(0, 2)" :key="k" :platform="k" :size="14" /></span>
                         </Link>
                     </li>
                 </ul>
-            </li>
-        </ol>
+                <p v-else class="px-3 py-4 text-sm text-slate-500">Nothing scheduled this day.</p>
+            </section>
+        </div>
 
         <div class="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
             <div class="min-w-[760px]">
