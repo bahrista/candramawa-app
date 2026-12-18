@@ -15,6 +15,18 @@ const drawer = ref(false);
 const menuOpen = ref(false);
 const paletteOpen = ref(false);
 const menuRoot = ref(null);
+const brandRoot = ref(null);
+const bellRoot = ref(null);
+const brandOpen = ref(false);
+const bellOpen = ref(false);
+
+const navBrands = computed(() => page.props.navBrands || []);
+// Brand yang sedang dibuka (/brands/{id}...) tampil di pemilih brand.
+const currentBrand = computed(() => {
+    const m = page.url.match(/^\/brands\/(\d+)/);
+    return m ? navBrands.value.find((b) => b.id === Number(m[1])) : null;
+});
+const notifCount = computed(() => page.props.pendingRegistrations || 0);
 
 // Sidebar yang diciutkan (desktop) dan grup menu yang dilipat diingat di perangkat.
 const collapsed = ref(false);
@@ -89,10 +101,12 @@ const logout = () => router.post('/logout');
 
 const closeOnOutside = (e) => {
     if (menuRoot.value && !menuRoot.value.contains(e.target)) menuOpen.value = false;
+    if (brandRoot.value && !brandRoot.value.contains(e.target)) brandOpen.value = false;
+    if (bellRoot.value && !bellRoot.value.contains(e.target)) bellOpen.value = false;
 };
 const onEsc = (e) => {
     if (e.key === 'Escape') {
-        menuOpen.value = false;
+        menuOpen.value = brandOpen.value = bellOpen.value = false;
         drawer.value = false;
     }
 };
@@ -104,7 +118,7 @@ onMounted(() => {
     document.addEventListener('keydown', onEsc);
     removeNav = router.on('navigate', () => {
         drawer.value = false;
-        menuOpen.value = false;
+        menuOpen.value = brandOpen.value = bellOpen.value = false;
     });
 });
 onBeforeUnmount(() => {
@@ -116,21 +130,76 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="shell" :data-drawer="drawer ? '' : null">
-        <aside class="shell-side" aria-label="Menu">
-            <div class="shell-brand" :data-logo="page.props.logoUrl ? '' : null">
-                <span class="shell-mark" aria-hidden="true">{{ (page.props.appName || 'C')[0].toUpperCase() }}</span>
-                <img v-if="page.props.logoUrl" :src="page.props.logoUrl" :alt="page.props.appName" class="shell-label shell-logo" />
-                <span v-else class="shell-label truncate">{{ page.props.appName }}</span>
-            </div>
+        <header class="topbar">
+            <button type="button" class="topbar-burger" aria-label="Open menu" :aria-expanded="drawer" @click="drawer = true">
+                <Icon name="menu" />
+            </button>
 
-            <div class="shell-acct">
-                <span class="shell-acct-dot" aria-hidden="true" />
-                <div>
-                    <b class="shell-acct-role">{{ user.role_name }}</b>
-                    <span class="shell-acct-note">{{ user.job_title || '@' + user.username }}</span>
+            <Link href="/" class="topbar-brand" :data-logo="page.props.logoUrl ? '' : null">
+                <span class="shell-mark" aria-hidden="true">{{ (page.props.appName || 'C')[0].toUpperCase() }}</span>
+                <img v-if="page.props.logoUrl" :src="page.props.logoUrl" :alt="page.props.appName" class="shell-logo" />
+                <span v-else class="topbar-brand-name">{{ page.props.appName }}</span>
+            </Link>
+
+            <div v-if="!locked" ref="brandRoot" class="brand-switch">
+                <button type="button" class="brand-switch-btn" aria-haspopup="listbox" :aria-expanded="brandOpen" @click="brandOpen = !brandOpen">
+                    <Icon name="brands" />
+                    <span class="brand-switch-name">{{ currentBrand?.name || 'All brands' }}</span>
+                    <Icon name="chev" class="account-chev" style="transform: none" />
+                </button>
+                <div v-if="brandOpen" class="account-menu brand-menu" role="listbox">
+                    <Link href="/brands" class="account-item" role="option"><Icon name="list" />All brands</Link>
+                    <div v-if="navBrands.length" class="brand-menu-sep" />
+                    <Link v-for="b in navBrands" :key="b.id" :href="`/brands/${b.id}`" role="option" class="account-item" :aria-selected="currentBrand?.id === b.id">
+                        <span class="brand-dot" aria-hidden="true">{{ b.name[0].toUpperCase() }}</span>
+                        <span class="truncate">{{ b.name }}</span>
+                    </Link>
                 </div>
             </div>
 
+            <span class="topbar-spacer" />
+
+            <button v-if="!locked" type="button" class="topbar-search" aria-haspopup="dialog" @click="paletteOpen = true">
+                <Icon name="search" />
+                <span class="topbar-search-text">Search pages</span>
+                <kbd class="kbd" aria-hidden="true">Ctrl K</kbd>
+            </button>
+
+            <div v-if="!locked" ref="bellRoot" class="account">
+                <button type="button" class="topbar-icon" aria-label="Notifications" aria-haspopup="menu" :aria-expanded="bellOpen" @click="bellOpen = !bellOpen">
+                    <Icon name="bell" />
+                    <span v-if="notifCount" class="topbar-dot">{{ notifCount }}</span>
+                </button>
+                <div v-if="bellOpen" class="account-menu" role="menu">
+                    <div class="account-who"><b>Notifications</b></div>
+                    <Link v-if="page.props.pendingRegistrations" href="/users" role="menuitem" class="account-item">
+                        <Icon name="users" /><span><b>{{ page.props.pendingRegistrations }}</b> registration{{ page.props.pendingRegistrations === 1 ? '' : 's' }} waiting for approval</span>
+                    </Link>
+                    <p v-else class="px-3 py-3 text-sm text-stone-text">You're all caught up.</p>
+                </div>
+            </div>
+
+            <div ref="menuRoot" class="account">
+                <button type="button" class="account-button" aria-haspopup="menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+                    <span class="account-hello">{{ user.name }}</span>
+                    <Avatar :name="user.name" :url="user.avatar_url" :size="32" />
+                </button>
+
+                <div v-if="menuOpen" class="account-menu" role="menu">
+                    <div class="account-who">
+                        <Avatar :name="user.name" :url="user.avatar_url" :size="40" />
+                        <div class="min-w-0">
+                            <b class="truncate">{{ user.name }}</b>
+                            <span>{{ user.role_name }} · {{ user.job_title || '@' + user.username }}</span>
+                        </div>
+                    </div>
+                    <Link href="/profile" role="menuitem" class="account-item"><Icon name="user" />Account profile</Link>
+                    <button type="button" role="menuitem" class="account-item is-danger" @click="logout"><Icon name="out" />Log out</button>
+                </div>
+            </div>
+        </header>
+
+        <aside class="shell-side" aria-label="Menu">
             <nav class="shell-nav">
                 <div v-for="g in groups" :key="g.key" class="nav-group" :data-collapsed="g.title && isFolded(g) ? 'true' : 'false'">
                     <button v-if="g.title" type="button" class="nav-group-btn" :aria-expanded="!isFolded(g)" @click="toggleGroup(g)">
@@ -156,40 +225,6 @@ onBeforeUnmount(() => {
         <div v-if="drawer" class="shell-scrim" @click="drawer = false" />
 
         <div class="shell-main">
-            <header class="topbar">
-                <button type="button" class="topbar-burger" aria-label="Open menu" :aria-expanded="drawer" @click="drawer = true">
-                    <Icon name="menu" />
-                </button>
-
-                <button v-if="!locked" type="button" class="topbar-search" aria-haspopup="dialog" @click="paletteOpen = true">
-                    <Icon name="search" />
-                    <span class="topbar-search-text">Search pages</span>
-                    <kbd class="kbd" aria-hidden="true">Ctrl K</kbd>
-                </button>
-
-                <span class="topbar-spacer" />
-
-                <div ref="menuRoot" class="account">
-                    <button type="button" class="account-button" aria-haspopup="menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-                        <span class="account-hello">Howdy, <b>{{ user.name }}</b></span>
-                        <Avatar :name="user.name" :url="user.avatar_url" :size="32" />
-                        <Icon name="chev" class="account-chev" />
-                    </button>
-
-                    <div v-if="menuOpen" class="account-menu" role="menu">
-                        <div class="account-who">
-                            <Avatar :name="user.name" :url="user.avatar_url" :size="40" />
-                            <div class="min-w-0">
-                                <b class="truncate">{{ user.name }}</b>
-                                <span>{{ user.job_title || user.role_name }}</span>
-                            </div>
-                        </div>
-                        <Link href="/profile" role="menuitem" class="account-item"><Icon name="user" />Account profile</Link>
-                        <button type="button" role="menuitem" class="account-item is-danger" @click="logout"><Icon name="out" />Log out</button>
-                    </div>
-                </div>
-            </header>
-
             <main id="content" class="shell-content">
                 <div class="page">
                     <div v-if="flash" class="rounded-lg border border-line bg-surface px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #2e7d32">{{ flash }}</div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Brand;
 use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -23,6 +24,10 @@ class HandleInertiaRequests extends Middleware
             'pendingRegistrations' => fn () => $user?->hasPermission('users.manage')
                 ? User::query()->where('approval_status', User::STATUS_PENDING)->count()
                 : 0,
+            // Daftar brand untuk pemilih brand di header (hanya yang boleh dilihat pengguna).
+            'navBrands' => fn () => $user && ! $user->must_change_password
+                ? Brand::query()->visibleTo($user)->orderBy('name')->limit(100)->get(['id', 'name'])
+                : [],
             'allowRegistration' => Settings::bool('allow_registration'),
             'auth' => [
                 'user' => $user ? [

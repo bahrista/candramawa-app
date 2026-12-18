@@ -16,6 +16,7 @@
         --shell-side: 220px;
         display: grid;
         grid-template-columns: var(--shell-side) minmax(0, 1fr);
+        grid-template-rows: 56px minmax(0, 1fr);
         min-height: 100dvh;
         transition: grid-template-columns 0.15s;
     }
@@ -23,10 +24,10 @@
     /* Sidebar */
     .shell-side {
         position: sticky;
-        top: 0;
+        top: 56px;
         display: flex;
         flex-direction: column;
-        height: 100dvh;
+        height: calc(100dvh - 56px);
         overflow-x: hidden;
         overflow-y: auto;
         border-right: 1px solid var(--color-side-line);
@@ -251,10 +252,12 @@
         min-width: 0;
     }
 
+    /* Header satu baris penuh di atas sidebar dan konten: kiri nama aplikasi + pemilih brand, kanan pencarian, notifikasi, akun. */
     .topbar {
         position: sticky;
         top: 0;
-        z-index: 30;
+        z-index: 50;
+        grid-column: 1 / -1;
         display: flex;
         flex: none;
         align-items: center;
@@ -263,6 +266,106 @@
         padding: 0 24px;
         border-bottom: 1px solid var(--color-line);
         background: var(--color-canvas);
+    }
+
+    .topbar-brand {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 10px;
+        margin-right: 6px;
+        color: #ffffff;
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .topbar-brand[data-logo] .shell-mark {
+        display: none;
+    }
+
+    .brand-switch {
+        position: relative;
+        min-width: 0;
+        padding-left: 14px;
+        border-left: 1px solid var(--color-line);
+    }
+
+    .brand-switch-btn,
+    .topbar-icon {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--color-ink);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+
+    .brand-switch-btn:hover,
+    .topbar-icon:hover {
+        background: var(--color-mist);
+    }
+
+    .brand-switch-name {
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brand-menu {
+        right: auto;
+        left: 14px;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    .brand-menu-sep {
+        height: 1px;
+        margin: 4px 0;
+        background: var(--color-line-soft);
+    }
+
+    .brand-dot {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        background: var(--color-btn-strong);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .account-item[aria-selected='true'] {
+        background: var(--color-mist);
+    }
+
+    .topbar-icon {
+        position: relative;
+        padding: 8px;
+        color: var(--color-stone-text);
+    }
+
+    .topbar-dot {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--color-indigo-600);
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
     }
 
     .topbar-spacer {
@@ -298,11 +401,10 @@
        memaksa yang lain menyusut; di layar sempit tinggal ikon. */
     .topbar-search {
         display: flex;
-        flex: 100 1 0;
+        flex: none;
         align-items: center;
         gap: 8px;
-        min-width: 120px;
-        max-width: 320px;
+        width: 280px;
         height: 36px;
         padding: 0 10px 0 12px;
         border: 1px solid var(--color-line-strong);
@@ -654,7 +756,7 @@
 
         .shell-side {
             position: fixed;
-            inset: 0 auto 0 0;
+            inset: 56px auto 0 0;
             z-index: 40;
             width: 260px;
             height: auto;
@@ -710,6 +812,26 @@
 
         .shell-footer {
             padding: 0 14px 18px;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .topbar-brand-name,
+        .shell-logo {
+            display: none;
+        }
+
+        .brand-switch {
+            padding-left: 0;
+            border-left: 0;
+        }
+
+        .brand-switch-name {
+            max-width: 110px;
+        }
+
+        .brand-menu {
+            left: 0;
         }
     }
 
