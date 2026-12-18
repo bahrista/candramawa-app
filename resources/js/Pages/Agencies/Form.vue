@@ -23,7 +23,7 @@ const title = computed(() => (props.agency ? `Edit ${props.agency.name}` : 'New 
     <Head :title="title" />
     <AppLayout>
         <h1 class="mb-6 text-2xl font-semibold">{{ title }}</h1>
-        <form class="max-w-2xl space-y-5 rounded-lg border border-line bg-white p-5" @submit.prevent="submit">
+        <form class="max-w-2xl space-y-5 rounded-lg border border-line bg-surface p-5" @submit.prevent="submit">
             <TextField v-model="form.name" label="Name" :error="form.errors.name" />
             <TextField v-model="form.description" label="Description (optional)" :error="form.errors.description" />
 

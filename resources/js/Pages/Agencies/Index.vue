@@ -19,7 +19,7 @@ const destroy = (a) => {
             <Link href="/agencies/create" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">New agency</Link>
         </div>
 
-        <div v-if="agencies.length" class="overflow-hidden rounded-lg border border-line bg-white">
+        <div v-if="agencies.length" class="overflow-hidden rounded-lg border border-line bg-surface">
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase text-stone-text">
                     <tr><th class="px-4 py-2">Agency</th><th class="px-3 py-2">Brands</th><th class="px-3 py-2">Members</th><th class="px-3 py-2"></th></tr>
@@ -38,6 +38,6 @@ const destroy = (a) => {
                 </tbody>
             </table>
         </div>
-        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-stone-text">No agencies yet.</div>
+        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-surface px-4 py-10 text-center text-stone-text">No agencies yet.</div>
     </AppLayout>
 </template>
