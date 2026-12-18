@@ -53,6 +53,7 @@ const rawGroups = computed(() => {
             key: 'content',
             title: 'Content Plan',
             items: [
+                { label: 'Tasks', href: '/tasks', icon: 'tasks', match: '/tasks', badge: page.props.taskCount || 0 },
                 { label: 'Add Content Plan', href: '/content-plans/create', icon: 'content', active: (u) => u === '/content-plans/create' },
                 { label: 'All Content', href: '/content-plans', icon: 'list', active: (u) => u === '/content-plans' || /^\/content-plans\/\d+/.test(u) },
             ],

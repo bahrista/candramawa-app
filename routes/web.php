@@ -19,6 +19,7 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserController;
@@ -48,6 +49,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
     Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
+    Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
 

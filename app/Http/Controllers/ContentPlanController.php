@@ -12,6 +12,7 @@ use App\Models\ContentPlan;
 use App\Models\ContentPlanComment;
 use App\Models\User;
 use App\Notifications\PlanCommented;
+use App\Notifications\PlanSubmitted;
 use App\Notifications\RevisionRequested;
 use App\Support\ActivityLog;
 use App\Support\ContentTypes;
@@ -19,6 +20,7 @@ use App\Support\LocalTime;
 use App\Support\Media;
 use App\Support\Present;
 use App\Support\RichText;
+use App\Support\Tasks;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Http\RedirectResponse;
@@ -116,6 +118,7 @@ class ContentPlanController extends Controller
         $this->persist($request, $plan);
 
         $action = $request->planAction();
+        $this->notifySubmitted($plan, $action, null, $request->user());
 
         return $action === 'save'
             ? redirect()->route('content-plans.show', $plan)->with('success', 'Draft saved.')
@@ -135,9 +138,11 @@ class ContentPlanController extends Controller
 
     public function update(ContentPlanRequest $request, ContentPlan $contentPlan): RedirectResponse
     {
+        $before = $contentPlan->status;
         $this->persist($request, $contentPlan);
 
         $action = $request->planAction();
+        $this->notifySubmitted($contentPlan, $action, $before, $request->user());
 
         return $action === 'save'
             ? redirect()->route('content-plans.show', $contentPlan)->with('success', 'Changes saved.')
@@ -353,6 +358,29 @@ class ContentPlanController extends Controller
                 $post->save();
             }
         });
+    }
+
+    /** Tell the production team (to production) or the reviewers (to review) that it is their turn. */
+    private function notifySubmitted(ContentPlan $plan, string $action, ?ContentStatus $before, User $by): void
+    {
+        $stage = match ($action) {
+            'production' => ContentStatus::InProduction,
+            'review' => ContentStatus::InReview,
+            default => null,
+        };
+
+        if ($stage === null || $before === $stage) {
+            return;
+        }
+
+        $plan->loadMissing('multimediaCreator', 'copywriter');
+        $people = $stage === ContentStatus::InReview
+            ? Tasks::reviewers($plan)
+            : collect([$plan->multimediaCreator, $plan->copywriter]);
+
+        $people->filter(fn (?User $u) => $u !== null && $u->is_active && $u->id !== $by->id)
+            ->unique('id')
+            ->each(fn (User $u) => $u->notify(new PlanSubmitted($plan, $by, $stage === ContentStatus::InReview ? 'review' : 'production')));
     }
 
     private function submitted(string $action): string

@@ -26,6 +26,7 @@ class HandleInertiaRequests extends Middleware
             'pendingRegistrations' => fn () => $user?->hasPermission('users.manage')
                 ? User::query()->where('approval_status', User::STATUS_PENDING)->count()
                 : 0,
+            'taskCount' => fn () => $user && ! $user->must_change_password ? \App\Support\Tasks::count($user) : 0,
             'notifications' => fn () => $user ? [
                 'unread' => $user->unreadNotifications()->count(),
                 'items' => $user->notifications()->limit(10)->get()->map(fn ($n) => [

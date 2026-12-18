@@ -522,6 +522,30 @@ class ContentPlanTest extends TestCase
             ->assertSessionHasErrors('content_types.0');
     }
 
+    public function test_submitting_notifies_reviewers_or_the_production_team_and_fills_tasks(): void
+    {
+        $me = User::factory()->create();
+        $brand = $this->brandOf($me);
+        $owner = User::factory()->create();
+        BrandMember::create(['brand_id' => $brand->id, 'user_id' => $owner->id, 'role' => BrandRole::BrandOwner]);
+        $creator = User::factory()->create();
+        $writer = User::factory()->create();
+        $ids = ['multimedia_creator_id' => $creator->id, 'copywriter_id' => $writer->id];
+        $plan = ContentPlan::factory()->withPosts(['instagram_single', 'instagram_story'])
+            ->create(['content_manager_id' => $me->id, 'brand_id' => $brand->id] + $ids);
+
+        $this->actingAs($me)->put("/content-plans/{$plan->id}", $this->payload($brand, ['action' => 'production'] + $ids))->assertSessionHasNoErrors();
+        $this->assertSame(1, $creator->unreadNotifications()->count());
+        $this->assertSame(1, $writer->unreadNotifications()->count());
+        $this->actingAs($creator)->get('/tasks')->assertInertia(fn ($p) => $p->where('sections.0.kind', 'produce')->where('sections.0.plans.0.id', $plan->id));
+
+        $this->actingAs($me)->put("/content-plans/{$plan->id}", $this->reviewPayload($brand, $ids))->assertSessionHasNoErrors();
+        $this->assertSame(1, $owner->unreadNotifications()->count());
+        $this->assertSame(0, $me->unreadNotifications()->count());
+        $this->actingAs($owner)->get('/tasks')->assertInertia(fn ($p) => $p->where('sections.0.kind', 'review'));
+        $this->actingAs($creator)->get('/tasks')->assertInertia(fn ($p) => $p->where('sections', []));
+    }
+
     public function test_unticking_a_content_type_removes_its_details(): void
     {
         $me = User::factory()->create();
