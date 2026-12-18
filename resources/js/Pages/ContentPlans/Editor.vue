@@ -312,6 +312,18 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
             :errors="page.props.errors ?? {}"
         />
 
+        <div v-if="plan?.status === 'in_production' && plan.revisions?.length && !approvalMode" class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            <b>Revision requested<span v-if="plan.revisions[0].by"> by {{ plan.revisions[0].by.name }}</span><span v-if="plan.revisions[0].at_label"> · {{ plan.revisions[0].at_label }}</span></b>
+            <p class="mt-1 whitespace-pre-wrap break-words">{{ plan.revisions[0].comment }}</p>
+            <p class="mt-1 text-xs">Make the changes, then submit to review again.</p>
+            <details v-if="plan.revisions.length > 1" class="mt-2 text-xs">
+                <summary class="cursor-pointer font-medium">Earlier requests ({{ plan.revisions.length - 1 }})</summary>
+                <ul class="mt-1 space-y-2">
+                    <li v-for="r in plan.revisions.slice(1)" :key="r.id"><span class="opacity-70">{{ r.by?.name ?? 'Someone' }} · {{ r.at_label }}</span><br />{{ r.comment }}</li>
+                </ul>
+            </details>
+        </div>
+
         <div v-if="banner && !approvalMode" class="mb-4 border-l-4 border-indigo-500 bg-surface px-4 py-3 text-sm shadow-sm">{{ banner }}</div>
 
         <div v-if="errorKeys.length && !approvalMode" id="error-summary" class="mb-4 border-l-4 border-red-500 bg-surface px-4 py-3 text-sm shadow-sm" role="alert">

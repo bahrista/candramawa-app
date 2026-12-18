@@ -10,6 +10,7 @@ use App\Models\BrandKnowledgeItem;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
 use App\Models\User;
+use App\Notifications\RevisionRequested;
 use App\Support\ActivityLog;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
@@ -61,6 +62,7 @@ class ContentPlanController extends Controller
 
         $listed = (clone $base)
             ->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
+            ->withCount('revisions')
             ->with(self::ROW_RELATIONS);
 
         $calendar = null;
@@ -258,6 +260,12 @@ class ContentPlanController extends Controller
         });
 
         if ($outcome) {
+            $contentPlan->loadMissing('multimediaCreator', 'copywriter');
+            collect([$contentPlan->multimediaCreator, $contentPlan->copywriter])
+                ->filter(fn (?User $u) => $u !== null && $u->is_active && $u->id !== $request->user()->id)
+                ->unique('id')
+                ->each(fn (User $u) => $u->notify(new RevisionRequested($contentPlan, $request->user(), trim($data['comment']))));
+
             ActivityLog::record('content_plan.revision', "Requested a revision on plan “{$contentPlan->title}”", $contentPlan);
         }
 
@@ -455,6 +463,8 @@ class ContentPlanController extends Controller
             'publish_time' => $plan->publish_at?->copy()->setTimezone(LocalTime::zone())->format('H:i'),
             'deadline_label' => LocalTime::label($plan->deadline_at),
             'is_overdue' => $plan->isOverdue(),
+            // Sent back by the reviewer and not yet resubmitted
+            'needs_revision' => $plan->status === ContentStatus::InProduction && ($plan->revisions_count ?? 0) > 0,
             'team' => array_filter([
                 'Content Manager' => Present::person($plan->contentManager),
                 'Multimedia Creator' => Present::person($plan->multimediaCreator),

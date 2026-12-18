@@ -26,6 +26,16 @@ class HandleInertiaRequests extends Middleware
             'pendingRegistrations' => fn () => $user?->hasPermission('users.manage')
                 ? User::query()->where('approval_status', User::STATUS_PENDING)->count()
                 : 0,
+            'notifications' => fn () => $user ? [
+                'unread' => $user->unreadNotifications()->count(),
+                'items' => $user->notifications()->limit(10)->get()->map(fn ($n) => [
+                    'id' => $n->id,
+                    'text' => $n->data['text'] ?? '',
+                    'comment' => $n->data['comment'] ?? null,
+                    'read' => $n->read_at !== null,
+                    'ago' => $n->created_at?->diffForHumans(),
+                ])->all(),
+            ] : ['unread' => 0, 'items' => []],
             // Daftar brand untuk pemilih brand di header (hanya yang boleh dilihat pengguna).
             'navBrands' => fn () => $user && ! $user->must_change_password
                 ? Brand::query()->with('agency:id,name')->visibleTo($user)->orderBy('name')->limit(100)->get(['id', 'name', 'agency_id'])->map(fn (Brand $b) => ['id' => $b->id, 'name' => $b->name, 'agency' => $b->agency?->name])

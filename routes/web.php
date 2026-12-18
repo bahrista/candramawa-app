@@ -12,6 +12,7 @@ use App\Http\Controllers\ContentMediaController;
 use App\Http\Controllers\ContentPlanController;
 use App\Http\Controllers\EditorImageController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterController;
@@ -46,6 +47,9 @@ Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('brandin
 Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');

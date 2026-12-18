@@ -29,7 +29,7 @@ const pick = (type, id = null) => {
     router.post('/workspace', { type, id }, { preserveScroll: true });
 };
 const isPicked = (type, id) => workspace.value?.type === type && workspace.value?.id === id;
-const notifCount = computed(() => page.props.pendingRegistrations || 0);
+const notifCount = computed(() => (page.props.pendingRegistrations || 0) + (page.props.notifications?.unread || 0));
 
 // Sidebar yang diciutkan (desktop) dan grup menu yang dilipat diingat di perangkat.
 const collapsed = ref(false);
@@ -190,7 +190,15 @@ onBeforeUnmount(() => {
                     <Link v-if="page.props.pendingRegistrations" href="/users" role="menuitem" class="account-item">
                         <Icon name="users" /><span><b>{{ page.props.pendingRegistrations }}</b> registration{{ page.props.pendingRegistrations === 1 ? '' : 's' }} waiting for approval</span>
                     </Link>
-                    <p v-else class="px-3 py-3 text-sm text-stone-text">You're all caught up.</p>
+                    <Link v-for="n in page.props.notifications?.items ?? []" :key="n.id" :href="`/notifications/${n.id}`" role="menuitem" class="account-item !items-start" :class="n.read ? 'opacity-60' : ''">
+                        <Icon name="bell" /><span class="min-w-0 whitespace-normal">
+                            <b v-if="!n.read" class="mr-1 inline-block h-2 w-2 rounded-full bg-indigo-600 align-middle" />{{ n.text }}
+                            <span v-if="n.comment" class="block break-words text-xs opacity-80">“{{ n.comment }}”</span>
+                            <span class="block text-xs opacity-60">{{ n.ago }}</span>
+                        </span>
+                    </Link>
+                    <button v-if="page.props.notifications?.unread" type="button" class="account-item" @click="router.post('/notifications/read-all', {}, { preserveScroll: true })">Mark all as read</button>
+                    <p v-if="!notifCount && !(page.props.notifications?.items ?? []).length" class="px-3 py-3 text-sm text-stone-text">You're all caught up.</p>
                 </div>
             </div>
 

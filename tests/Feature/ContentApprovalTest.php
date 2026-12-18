@@ -75,6 +75,38 @@ class ContentApprovalTest extends TestCase
         $this->assertSame($manager->id, $plan->revisions()->first()->user_id);
     }
 
+    public function test_a_revision_request_notifies_the_production_team_and_flags_the_plan(): void
+    {
+        [$manager, $brand, $plan] = $this->setUpPlan();
+        $creator = User::factory()->create();
+        BrandMember::create(['brand_id' => $brand->id, 'user_id' => $creator->id, 'role' => BrandRole::MultimediaCreator]);
+        $plan->forceFill(['multimedia_creator_id' => $creator->id])->save();
+
+        $this->actingAs($manager)->post("/content-plans/{$plan->id}/revision", ['comment' => 'Use the blue photo']);
+
+        $this->assertSame(1, $creator->unreadNotifications()->count());
+        $this->assertSame(0, $manager->unreadNotifications()->count());
+        $this->assertSame($plan->id, $creator->notifications()->first()->data['plan_id']);
+
+        $this->actingAs($creator)->get('/content-plans')->assertInertia(fn ($p) => $p
+            ->where('plans.data.0.needs_revision', true)->where('notifications.unread', 1));
+
+        $id = $creator->notifications()->first()->id;
+        $this->get("/notifications/{$id}")->assertRedirect("/content-plans/{$plan->id}?view=production");
+        $this->assertSame(0, $creator->unreadNotifications()->count());
+    }
+
+    public function test_another_user_cannot_open_my_notification(): void
+    {
+        [$manager, $brand, $plan] = $this->setUpPlan();
+        $creator = User::factory()->create();
+        $plan->forceFill(['multimedia_creator_id' => $creator->id])->save();
+        $this->actingAs($manager)->post("/content-plans/{$plan->id}/revision", ['comment' => 'x']);
+        $id = $creator->notifications()->first()->id;
+
+        $this->actingAs($manager)->get("/notifications/{$id}")->assertNotFound();
+    }
+
     public function test_an_approved_plan_can_be_sent_back_and_loses_its_approval(): void
     {
         [$manager, , $plan] = $this->setUpPlan();
