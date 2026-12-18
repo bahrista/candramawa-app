@@ -33,7 +33,7 @@ const cards = computed(() => [
         <ReportFilters url="/reports/content" :filters="filters" :brands="brands" />
 
         <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <div v-for="c in cards" :key="c.label" class="rounded-lg border bg-white p-4" :class="c.alert ? 'border-crimson' : 'border-line'">
+            <div v-for="c in cards" :key="c.label" class="rounded-lg border bg-surface p-4" :class="c.alert ? 'border-crimson' : 'border-line'">
                 <div class="text-xs text-stone-text">{{ c.label }}</div>
                 <div class="mt-1 font-display text-2xl font-semibold" :class="c.alert ? 'text-crimson' : ''">{{ c.value }}</div>
                 <div v-if="c.sub" class="mt-0.5 text-[11px] text-stone-text">{{ c.sub }}</div>
@@ -41,7 +41,7 @@ const cards = computed(() => [
         </div>
 
         <div class="grid gap-4 lg:grid-cols-3">
-            <section class="rounded-lg border border-line bg-white p-4 lg:col-span-2">
+            <section class="rounded-lg border border-line bg-surface p-4 lg:col-span-2">
                 <h2 class="mb-1 text-base font-semibold">Content by publish month</h2>
                 <div class="mb-3 flex flex-wrap gap-3 text-xs text-stone-text"><span v-for="s in report.statuses" :key="s.value" class="flex items-center gap-1"><i class="inline-block size-2.5 rounded-sm" :class="tone[s.value]"></i>{{ s.label }}</span></div>
                 <div v-if="report.months.length" class="flex h-48 items-end gap-2 overflow-x-auto pb-1">
@@ -56,17 +56,17 @@ const cards = computed(() => [
                 <p v-else class="text-sm text-stone-text">No plans with a publish date for this selection.</p>
             </section>
 
-            <section class="rounded-lg border border-line bg-white p-4">
+            <section class="rounded-lg border border-line bg-surface p-4">
                 <h2 class="mb-3 text-base font-semibold">Status</h2>
                 <ul class="space-y-2 text-sm">
                     <li v-for="s in report.statuses" :key="s.value" class="flex items-center justify-between"><span class="flex items-center gap-2"><i class="inline-block size-2.5 rounded-sm" :class="tone[s.value]"></i>{{ s.label }}</span><b>{{ s.total }}</b></li>
                 </ul>
             </section>
 
-            <section class="rounded-lg border border-line bg-white p-4"><h2 class="mb-3 text-base font-semibold">By content pillar</h2><BarList :items="report.pillars" color="bg-indigo-600" /></section>
-            <section class="rounded-lg border border-line bg-white p-4"><h2 class="mb-3 text-base font-semibold">By platform</h2><BarList :items="report.platforms" color="bg-slate-700" /><p class="mt-2 text-[11px] text-stone-text">A plan counts for every platform it has a post for.</p></section>
-            <section class="rounded-lg border border-line bg-white p-4"><h2 class="mb-3 text-base font-semibold">By content type</h2><BarList :items="report.types" color="bg-sky-600" /><p class="mt-2 text-[11px] text-stone-text">A plan counts for every content type it has a post for.</p></section>
-            <section class="rounded-lg border border-line bg-white p-4"><h2 class="mb-3 text-base font-semibold">By brand</h2><BarList :items="report.brands" color="bg-emerald-600" /></section>
+            <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By content pillar</h2><BarList :items="report.pillars" color="bg-indigo-600" /></section>
+            <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By platform</h2><BarList :items="report.platforms" color="bg-slate-700" /><p class="mt-2 text-[11px] text-stone-text">A plan counts for every platform it has a post for.</p></section>
+            <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By content type</h2><BarList :items="report.types" color="bg-sky-600" /><p class="mt-2 text-[11px] text-stone-text">A plan counts for every content type it has a post for.</p></section>
+            <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By brand</h2><BarList :items="report.brands" color="bg-emerald-600" /></section>
         </div>
     </AppLayout>
 </template>

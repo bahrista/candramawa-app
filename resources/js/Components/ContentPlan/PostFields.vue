@@ -40,7 +40,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
 </script>
 
 <template>
-    <section class="space-y-5 rounded-lg border border-[#dcdcde] bg-white p-5">
+    <section class="space-y-5 rounded-lg border border-line bg-surface p-5">
         <h2 class="flex items-center gap-2 font-medium"><TypeIcon :icon="type.icon" :size="20" /> {{ type.full_label }}</h2>
 
         <div>
@@ -91,7 +91,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
                 @focus-media="emit('focus-media')"
             />
             <p v-if="err('thread')" class="text-xs text-red-600">{{ err('thread') }}</p>
-            <button v-if="!disabled && post.thread.length < type.thread_max - 1" type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="addEntry">+ Add to thread</button>
+            <button v-if="!disabled && post.thread.length < type.thread_max - 1" type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="addEntry">+ Add to thread</button>
         </div>
 
         <TagInput v-if="type.has_text" v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />

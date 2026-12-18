@@ -46,12 +46,12 @@ const tabs = computed(() => [
                 </div>
             </div>
             <div class="flex gap-2 text-sm">
-                <Link v-if="abilities.update" :href="`/brands/${brand.id}/edit`" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50">Edit brand</Link>
+                <Link v-if="abilities.update" :href="`/brands/${brand.id}/edit`" class="rounded-md border border-slate-300 bg-surface px-3 py-2 font-medium text-slate-700 hover:bg-slate-50">Edit brand</Link>
                 <Link v-if="abilities.createContent" :href="`/content-plans/create?brand=${brand.id}`" class="rounded-md bg-indigo-600 px-3 py-2 font-medium text-white hover:bg-indigo-700">Plan new content</Link>
             </div>
         </div>
 
-        <div role="tablist" class="mb-5 flex flex-wrap gap-x-1 border-b border-[#dcdcde]">
+        <div role="tablist" class="mb-5 flex flex-wrap gap-x-1 border-b border-line">
             <Link
                 v-for="t in tabs"
                 :key="t.key"

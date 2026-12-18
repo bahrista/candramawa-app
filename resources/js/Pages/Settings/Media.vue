@@ -14,11 +14,11 @@ const test = () => router.post('/settings/media/test', {}, { preserveScroll: tru
     <Head title="Settings · Media Storage" />
     <SettingsLayout>
         <div class="max-w-xl space-y-6">
-            <form class="space-y-4 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
+            <form class="space-y-4 rounded-lg border border-slate-200 bg-surface p-6" @submit.prevent="submit">
                 <p class="text-sm text-slate-500">Where avatars and logos are stored. Files stay private and are always served through the app.</p>
                 <label class="block">
                     <span class="mb-1 block text-sm font-medium text-slate-700">Storage</span>
-                    <select v-model="form.media_driver" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <select v-model="form.media_driver" class="w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm">
                         <option value="local">This server (storage folder)</option>
                         <option value="s3">S3-compatible (Amazon S3, Cloudflare R2, DigitalOcean Spaces, MinIO)</option>
                     </select>
@@ -42,7 +42,7 @@ const test = () => router.post('/settings/media/test', {}, { preserveScroll: tru
                 <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50" :disabled="form.processing">Save</button>
             </form>
 
-            <section class="space-y-3 rounded-lg border border-slate-200 bg-white p-6">
+            <section class="space-y-3 rounded-lg border border-slate-200 bg-surface p-6">
                 <h2 class="font-medium">Test the connection</h2>
                 <p class="text-sm text-slate-500">Currently in use: <b>{{ active === 's3' ? 'S3-compatible storage' : 'this server' }}</b>. Save first, then test.</p>
                 <p v-if="errors.test" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ errors.test }}</p>

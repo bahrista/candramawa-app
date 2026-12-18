@@ -15,14 +15,14 @@ const sendTest = () => test.post('/settings/email/test', { preserveScroll: true 
     <Head title="Settings · Email" />
     <SettingsLayout>
         <div class="max-w-xl space-y-6">
-            <form class="space-y-4 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="submit">
+            <form class="space-y-4 rounded-lg border border-slate-200 bg-surface p-6" @submit.prevent="submit">
                 <p class="text-sm text-slate-500">SMTP settings used for password reset emails. Leave the host empty to use the server's .env settings.</p>
                 <TextField v-model="form.mail_host" label="SMTP host" hint="e.g. mail.candramawa.co.id" :error="form.errors.mail_host" />
                 <div class="grid grid-cols-2 gap-4">
                     <TextField v-model="form.mail_port" label="Port" :error="form.errors.mail_port" />
                     <label class="block">
                         <span class="mb-1 block text-sm font-medium text-slate-700">Encryption</span>
-                        <select v-model="form.mail_encryption" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <select v-model="form.mail_encryption" class="w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm">
                             <option value="tls">TLS / STARTTLS (587)</option>
                             <option value="ssl">SSL (465)</option>
                             <option value="none">None</option>
@@ -36,7 +36,7 @@ const sendTest = () => test.post('/settings/email/test', { preserveScroll: true 
                 <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50" :disabled="form.processing">Save</button>
             </form>
 
-            <form class="space-y-3 rounded-lg border border-slate-200 bg-white p-6" @submit.prevent="sendTest">
+            <form class="space-y-3 rounded-lg border border-slate-200 bg-surface p-6" @submit.prevent="sendTest">
                 <h2 class="font-medium">Send a test email</h2>
                 <p class="text-sm text-slate-500">Save the settings first, then send a test.</p>
                 <TextField v-model="test.to" label="Send to" type="email" required :error="test.errors.to" />

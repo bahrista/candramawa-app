@@ -29,7 +29,7 @@ const remove = (p) => {
 };
 
 const deleteError = computed(() => usePage().props.errors?.pillar);
-const input = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
+const input = 'rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
 </script>
 
 <template>
@@ -39,9 +39,9 @@ const input = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sha
             A pillar already used by content can be archived instead of deleted: it stays on old content for reports but is no longer offered.
         </p>
 
-        <div v-if="deleteError" class="border-l-4 border-red-500 bg-white px-4 py-2 text-sm shadow-sm" role="alert">{{ deleteError }}</div>
+        <div v-if="deleteError" class="border-l-4 border-red-500 bg-surface px-4 py-2 text-sm shadow-sm" role="alert">{{ deleteError }}</div>
 
-        <form v-if="canManage" class="rounded-lg border border-[#dcdcde] bg-white p-5" @submit.prevent="submitAdd">
+        <form v-if="canManage" class="rounded-lg border border-line bg-surface p-5" @submit.prevent="submitAdd">
             <h2 class="mb-3 font-medium">Add a pillar</h2>
             <div class="flex flex-wrap items-start gap-3">
                 <div class="min-w-[12rem] flex-1">
@@ -55,13 +55,13 @@ const input = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sha
             </div>
         </form>
 
-        <div class="overflow-x-auto rounded-lg border border-[#dcdcde] bg-white">
+        <div class="overflow-x-auto rounded-lg border border-line bg-surface">
             <table class="w-full min-w-[34rem] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr><th class="px-4 py-2.5">Pillar</th><th class="px-4 py-2.5">Used by</th><th class="px-4 py-2.5">Status</th><th v-if="canManage" class="px-4 py-2.5"></th></tr>
                 </thead>
                 <tbody>
-                    <tr v-for="p in pillars" :key="p.id" class="border-t border-[#f0f0f1] align-top">
+                    <tr v-for="p in pillars" :key="p.id" class="border-t border-line-soft align-top">
                         <td class="px-4 py-3">
                             <form v-if="editingId === p.id" class="space-y-2" @submit.prevent="saveEdit(p)">
                                 <input v-model="edit.name" type="text" maxlength="100" aria-label="Pillar name" :class="[input, 'w-full', edit.errors.name && 'border-red-400']" />

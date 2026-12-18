@@ -50,7 +50,7 @@ function move(pos, step) {
                     <div v-else-if="it.link.kind === 'folder'" class="grid h-full place-items-center bg-slate-100 px-1 text-center text-xs text-slate-600">Google Drive folder</div>
                     <DriveMedia v-else :url="it.value" :frame-fallback="false" />
                     <span v-if="multiple" class="absolute left-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-black/65 text-[11px] text-white">{{ pos + 1 }}</span>
-                    <button v-if="!disabled" type="button" class="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white/95 text-slate-600 shadow hover:bg-red-50 hover:text-red-600" :aria-label="`Remove ${label} ${pos + 1}`" @click="remove(it.index)">✕</button>
+                    <button v-if="!disabled" type="button" class="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-surface/95 text-slate-600 shadow hover:bg-red-50 hover:text-red-600" :aria-label="`Remove ${label} ${pos + 1}`" @click="remove(it.index)">✕</button>
                 </div>
                 <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
                     <span class="flex gap-1" v-if="multiple && !disabled">
@@ -63,7 +63,7 @@ function move(pos, step) {
             </li>
         </ul>
 
-        <button v-if="!disabled && !full" type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="picking = true">
+        <button v-if="!disabled && !full" type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="picking = true">
             {{ items.length ? (multiple ? 'Add more media' : 'Change media') : 'Add media' }}
         </button>
         <MediaPicker :open="picking" :multiple="multiple" :max="room" :max-mb="maxMb" @close="picking = false" @pick="onPick" />

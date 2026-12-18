@@ -31,7 +31,7 @@ const destroy = () => {
         ]" />
         <h1 class="mb-6 text-2xl font-semibold">{{ item ? 'Edit knowledge entry' : 'New knowledge entry' }}</h1>
 
-        <form class="max-w-3xl space-y-5 rounded-lg border border-[#dcdcde] bg-white p-5" @submit.prevent="submit">
+        <form class="max-w-3xl space-y-5 rounded-lg border border-line bg-surface p-5" @submit.prevent="submit">
             <TextField v-model="form.title" label="Title" star maxlength="255" :error="form.errors.title" />
             <TextField v-model="form.category" label="Category (optional)" list="knowledge-categories" placeholder="e.g. Tone of voice" maxlength="100" :error="form.errors.category" />
             <datalist id="knowledge-categories"><option v-for="c in categories" :key="c" :value="c" /></datalist>

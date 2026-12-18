@@ -38,7 +38,7 @@ const label = (u) => (u.job_title ? `${u.name} — ${u.job_title}` : u.name);
 
         <select
             v-if="!disabled"
-            class="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            class="w-full max-w-xs rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
             :aria-label="placeholder"
             @change="add"
         >

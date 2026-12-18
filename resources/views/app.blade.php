@@ -9,7 +9,7 @@
     <style>{!! \App\Support\Appearance::css() !!}</style>
     @inertiaHead
 </head>
-<body class="bg-mist text-ink antialiased">
+<body class="bg-canvas text-ink antialiased">
     @inertia
 </body>
 </html>

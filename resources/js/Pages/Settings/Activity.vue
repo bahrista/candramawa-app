@@ -11,12 +11,12 @@ const filter = (e) => router.get('/settings/activity', { type: e.target.value ||
     <SettingsLayout>
         <div class="mb-4 flex items-center gap-3">
             <label class="text-sm text-slate-600" for="type">Show</label>
-            <select id="type" :value="props.type ?? ''" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" @change="filter">
+            <select id="type" :value="props.type ?? ''" class="rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm" @change="filter">
                 <option value="">Everything</option>
                 <option v-for="(label, key) in types" :key="key" :value="key">{{ label }}</option>
             </select>
         </div>
-        <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div class="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-slate-500">
                     <tr><th class="px-4 py-2">When</th><th class="px-4 py-2">Who</th><th class="px-4 py-2">What</th><th class="px-4 py-2">IP</th></tr>
@@ -34,7 +34,7 @@ const filter = (e) => router.get('/settings/activity', { type: e.target.value ||
         </div>
         <div v-if="entries.last_page > 1" class="mt-4 flex flex-wrap gap-1">
             <template v-for="l in entries.links" :key="l.label">
-                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white'" />
+                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-surface'" />
                 <span v-else v-html="l.label" class="rounded border border-slate-200 px-3 py-1 text-sm text-slate-400" />
             </template>
         </div>

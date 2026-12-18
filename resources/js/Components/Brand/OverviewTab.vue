@@ -16,13 +16,13 @@ const cards = computed(() => [
 <template>
     <div class="space-y-6">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Link v-for="c in cards" :key="c.tab" :href="`/brands/${brand.id}?tab=${c.tab}`" preserve-scroll class="rounded-lg border border-[#dcdcde] bg-white p-4 hover:border-indigo-500">
+            <Link v-for="c in cards" :key="c.tab" :href="`/brands/${brand.id}?tab=${c.tab}`" preserve-scroll class="rounded-lg border border-line bg-surface p-4 hover:border-indigo-500">
                 <div class="text-2xl font-semibold">{{ c.value }}</div>
                 <div class="text-sm text-slate-500">{{ c.label }}</div>
             </Link>
         </div>
 
-        <section class="rounded-lg border border-[#dcdcde] bg-white p-5">
+        <section class="rounded-lg border border-line bg-surface p-5">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-medium">Content</h2>
                 <div class="flex gap-2 text-sm">
@@ -39,7 +39,7 @@ const cards = computed(() => [
             </dl>
         </section>
 
-        <section class="rounded-lg border border-[#dcdcde] bg-white p-5 text-sm">
+        <section class="rounded-lg border border-line bg-surface p-5 text-sm">
             <h2 class="mb-2 font-medium">About</h2>
             <p class="whitespace-pre-wrap text-slate-700">{{ brand.description || 'No description yet.' }}</p>
             <p class="mt-3 text-xs text-slate-500">Created {{ brand.created_label }}<template v-if="brand.created_by"> by {{ brand.created_by }}</template></p>

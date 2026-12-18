@@ -14,7 +14,7 @@ const shape = computed(() => (props.round ? 'rounded-full' : 'rounded-lg'));
 </script>
 
 <template>
-    <img v-if="url" :src="url" :alt="name" :style="style" class="shrink-0 border border-[#dcdcde] bg-white object-contain" :class="shape" />
+    <img v-if="url" :src="url" :alt="name" :style="style" class="shrink-0 border border-line bg-surface object-contain" :class="shape" />
     <span v-else :style="{ ...style, backgroundColor: color }" class="flex shrink-0 items-center justify-center font-semibold text-white" :class="shape">
         {{ (name || '?').trim().charAt(0).toUpperCase() }}
     </span>

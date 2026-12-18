@@ -60,7 +60,7 @@ const destroy = () => {
         ]" />
         <h1 class="mb-6 text-2xl font-semibold">{{ item ? 'Edit product or service' : 'New product or service' }}</h1>
 
-        <form class="max-w-3xl space-y-5 rounded-lg border border-[#dcdcde] bg-white p-5" @submit.prevent="submit">
+        <form class="max-w-3xl space-y-5 rounded-lg border border-line bg-surface p-5" @submit.prevent="submit">
             <div class="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
                 <SelectField v-model="form.type" label="Type" star :options="[{ value: 'product', label: 'Product' }, { value: 'service', label: 'Service' }]" :error="form.errors.type" />
                 <TextField v-model="form.name" label="Name" star maxlength="255" :error="form.errors.name" />

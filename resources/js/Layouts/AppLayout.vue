@@ -192,8 +192,8 @@ onBeforeUnmount(() => {
 
             <main id="content" class="shell-content">
                 <div class="page">
-                    <div v-if="flash" class="rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #2e7d32">{{ flash }}</div>
-                    <div v-if="flashError" class="rounded-lg border border-line bg-white px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #c62828" role="alert">{{ flashError }}</div>
+                    <div v-if="flash" class="rounded-lg border border-line bg-surface px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #2e7d32">{{ flash }}</div>
+                    <div v-if="flashError" class="rounded-lg border border-line bg-surface px-4 py-3 text-sm shadow-sm" style="border-left: 4px solid #c62828" role="alert">{{ flashError }}</div>
                     <slot />
                 </div>
             </main>

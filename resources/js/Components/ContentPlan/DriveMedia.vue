@@ -29,7 +29,7 @@ function onError() {
                 v-if="link.kind === 'folder' || mode === 'frame'"
                 :key="link.id"
                 :src="link.previewUrl"
-                class="h-full w-full border-0 bg-white"
+                class="h-full w-full border-0 bg-surface"
                 loading="lazy"
                 allow="autoplay; fullscreen"
                 referrerpolicy="no-referrer"

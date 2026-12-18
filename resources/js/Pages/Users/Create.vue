@@ -11,7 +11,7 @@ const form = useForm({ name: '', username: '', email: '', role: 'user', password
     <Head title="New user" />
     <AppLayout>
         <h1 class="mb-6 text-2xl font-semibold">New user</h1>
-        <form class="max-w-lg space-y-4 rounded-lg border border-slate-200 bg-white p-5" @submit.prevent="form.post('/users')">
+        <form class="max-w-lg space-y-4 rounded-lg border border-slate-200 bg-surface p-5" @submit.prevent="form.post('/users')">
             <TextField v-model="form.name" label="Name" required :error="form.errors.name" />
             <TextField v-model="form.username" label="Username" required hint="Lowercase letters, numbers, dots and underscores. 3 to 50 characters." :error="form.errors.username" />
             <TextField v-model="form.email" label="Email (optional)" type="email" :error="form.errors.email" />

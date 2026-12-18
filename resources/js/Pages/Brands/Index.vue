@@ -25,7 +25,7 @@ const find = () => router.get('/brands', { search: search.value }, { preserveSta
         </form>
 
         <div v-if="brands.data.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <div v-for="b in brands.data" :key="b.id" class="flex flex-col rounded-lg border border-[#dcdcde] bg-white p-4" :style="{ borderTop: '4px solid ' + b.color }">
+            <div v-for="b in brands.data" :key="b.id" class="flex flex-col rounded-lg border border-line bg-surface p-4" :style="{ borderTop: '4px solid ' + b.color }">
                 <div class="flex items-center gap-3">
                     <BrandLogo :name="b.name" :url="b.logo_url" :color="b.color" :size="48" />
                     <div class="min-w-0">
@@ -40,14 +40,14 @@ const find = () => router.get('/brands', { search: search.value }, { preserveSta
                 </div>
             </div>
         </div>
-        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-slate-500">
+        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-surface px-4 py-10 text-center text-slate-500">
             No brands yet.
             <Link href="/brands/create" class="text-indigo-600 hover:underline">Create your first brand</Link>.
         </div>
 
         <div v-if="brands.last_page > 1" class="mt-4 flex flex-wrap gap-1">
             <template v-for="l in brands.links" :key="l.label">
-                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white'" />
+                <Link v-if="l.url" :href="l.url" v-html="l.label" class="rounded border px-3 py-1 text-sm" :class="l.active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-surface'" />
                 <span v-else v-html="l.label" class="rounded border border-slate-200 px-3 py-1 text-sm text-slate-400" />
             </template>
         </div>

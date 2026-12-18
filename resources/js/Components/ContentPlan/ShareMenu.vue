@@ -60,12 +60,12 @@ onBeforeUnmount(() => {
 
 <template>
     <div ref="root" class="relative">
-        <button type="button" class="flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" :aria-expanded="open" @click="open = !open">
+        <button type="button" class="flex items-center gap-1.5 rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" :aria-expanded="open" @click="open = !open">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" /></svg>
             Share
         </button>
 
-        <div v-if="open" class="absolute right-0 z-30 mt-2 w-[22rem] max-w-[92vw] rounded-lg border border-[#dcdcde] bg-white p-4 shadow-lg" role="dialog" aria-label="Share this content plan">
+        <div v-if="open" class="absolute right-0 z-30 mt-2 w-[22rem] max-w-[92vw] rounded-lg border border-line bg-surface p-4 shadow-lg" role="dialog" aria-label="Share this content plan">
             <div v-if="isDraft" class="text-sm text-slate-600">
                 <p class="font-medium text-slate-800">Drafts are private</p>
                 <p class="mt-1">Only you can see a draft. Submit it to production first, then share the link with the team.</p>
@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
                         <p class="mb-2 mt-0.5 text-xs text-slate-500">{{ a.hint }}</p>
                         <div class="flex flex-wrap items-center gap-2">
                             <CopyButton :text="() => url(a.view)" label="Copy link" />
-                            <a :href="whatsapp(a.message)" target="_blank" rel="noopener noreferrer" class="rounded-md border border-green-600 bg-white px-2.5 py-1 text-sm font-medium text-green-700 hover:bg-green-50">WhatsApp</a>
+                            <a :href="whatsapp(a.message)" target="_blank" rel="noopener noreferrer" class="rounded-md border border-green-600 bg-surface px-2.5 py-1 text-sm font-medium text-green-700 hover:bg-green-50">WhatsApp</a>
                             <CopyButton :text="a.message" label="Copy message" variant="link" />
                         </div>
                     </li>

@@ -141,7 +141,7 @@ function useDrive() {
 
 <template>
     <div v-if="open" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <div role="dialog" aria-modal="true" aria-label="Add media" class="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+        <div role="dialog" aria-modal="true" aria-label="Add media" class="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface shadow-xl">
             <div class="flex items-center justify-between border-b border-slate-200 px-5 pt-4">
                 <h2 class="pb-3 text-lg font-semibold">Add media</h2>
                 <button type="button" class="mb-3 rounded px-2 text-2xl leading-none text-slate-500 hover:text-slate-900" aria-label="Close" @click="emit('close')">×</button>
@@ -170,8 +170,8 @@ function useDrive() {
                                 <img :src="it.url" alt="" class="size-full object-cover" loading="lazy" />
                                 <span v-if="isSelected(it)" class="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-indigo-600 text-[11px] text-white">✓</span>
                             </button>
-                            <button type="button" class="absolute bottom-1.5 left-1.5 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-red-600 shadow hover:bg-red-50" @click.stop="confirmId = it.id">Delete</button>
-                            <div v-if="confirmId === it.id" class="absolute inset-0 grid place-items-center rounded-lg bg-white/95 p-2 text-center" role="alertdialog">
+                            <button type="button" class="absolute bottom-1.5 left-1.5 rounded-full bg-surface/95 px-2 py-0.5 text-[11px] font-medium text-red-600 shadow hover:bg-red-50" @click.stop="confirmId = it.id">Delete</button>
+                            <div v-if="confirmId === it.id" class="absolute inset-0 grid place-items-center rounded-lg bg-surface/95 p-2 text-center" role="alertdialog">
                                 <div class="space-y-2">
                                     <p class="text-xs font-semibold">Delete this photo?</p>
                                     <div class="flex justify-center gap-1.5">

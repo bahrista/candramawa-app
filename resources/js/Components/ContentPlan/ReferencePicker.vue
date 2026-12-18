@@ -46,7 +46,7 @@ const kindLabel = (r) => (r.kind === 'knowledge' ? 'Knowledge base' : 'Product /
                         placeholder="https://…"
                         :disabled="disabled"
                         :aria-label="`Reference link ${i + 1}`"
-                        class="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100"
+                        class="min-w-0 flex-1 rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100"
                         :class="{ 'border-red-400': errorFor(r, i) }"
                         @input="edit(i, $event.target.value)"
                     />

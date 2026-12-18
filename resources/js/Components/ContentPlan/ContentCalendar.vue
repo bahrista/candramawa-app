@@ -56,18 +56,18 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-semibold">{{ calendar.label }}</h2>
             <div class="flex items-center gap-1.5">
-                <button type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50" aria-label="Previous month" @click="emit('go', calendar.prev)">‹</button>
-                <button type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50" :disabled="calendar.month === calendar.current" @click="emit('go', calendar.current)">Today</button>
-                <button type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50" aria-label="Next month" @click="emit('go', calendar.next)">›</button>
+                <button type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm hover:bg-slate-50" aria-label="Previous month" @click="emit('go', calendar.prev)">‹</button>
+                <button type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50" :disabled="calendar.month === calendar.current" @click="emit('go', calendar.current)">Today</button>
+                <button type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm hover:bg-slate-50" aria-label="Next month" @click="emit('go', calendar.next)">›</button>
             </div>
         </div>
 
         <ol v-if="agenda.length" class="space-y-3 md:hidden">
-            <li v-for="day in agenda" :key="day.key" class="overflow-hidden rounded-lg border border-[#dcdcde] bg-white">
-                <div class="flex items-center gap-2 border-b border-[#f0f0f1] bg-slate-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide" :class="day.key === calendar.today ? 'text-slate-900' : 'text-slate-500'">
-                    {{ day.label }}<span v-if="day.key === calendar.today" class="rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-white">Today</span>
+            <li v-for="day in agenda" :key="day.key" class="overflow-hidden rounded-lg border border-line bg-surface">
+                <div class="flex items-center gap-2 border-b border-line-soft bg-slate-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide" :class="day.key === calendar.today ? 'text-slate-900' : 'text-slate-500'">
+                    {{ day.label }}<span v-if="day.key === calendar.today" class="rounded-full bg-btn-strong px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-white">Today</span>
                 </div>
-                <ul class="divide-y divide-[#f0f0f1]">
+                <ul class="divide-y divide-line-soft">
                     <li v-for="p in day.plans" :key="p.id">
                         <Link :href="`/content-plans/${p.id}`" class="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
                             <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="dot[p.status] ?? dot.draft" />
@@ -83,19 +83,19 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
             </li>
         </ol>
 
-        <div class="hidden overflow-x-auto rounded-lg border border-[#dcdcde] bg-white md:block">
+        <div class="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
             <div class="min-w-[760px]">
-                <div class="grid grid-cols-7 border-b border-[#dcdcde] bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <div class="grid grid-cols-7 border-b border-line bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <div v-for="d in WEEKDAYS" :key="d" class="px-2 py-2">{{ d }}</div>
                 </div>
-                <div v-for="(week, wi) in weeks" :key="wi" class="grid grid-cols-7" :class="wi ? 'border-t border-[#f0f0f1]' : ''">
-                    <div v-for="d in week" :key="d.key" class="min-h-[7.5rem] border-l border-[#f0f0f1] px-1.5 py-1.5 first:border-l-0" :class="d.inMonth ? 'bg-white' : 'bg-slate-50/70'">
+                <div v-for="(week, wi) in weeks" :key="wi" class="grid grid-cols-7" :class="wi ? 'border-t border-line-soft' : ''">
+                    <div v-for="d in week" :key="d.key" class="min-h-[7.5rem] border-l border-line-soft px-1.5 py-1.5 first:border-l-0" :class="d.inMonth ? 'bg-surface' : 'bg-slate-50/70'">
                         <div class="mb-1 flex justify-end">
-                            <span class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs" :class="d.key === calendar.today ? 'bg-slate-900 font-semibold text-white' : d.inMonth ? 'text-slate-700' : 'text-slate-400'">{{ d.day }}</span>
+                            <span class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs" :class="d.key === calendar.today ? 'bg-btn-strong font-semibold text-white' : d.inMonth ? 'text-slate-700' : 'text-slate-400'">{{ d.day }}</span>
                         </div>
                         <ul v-if="byDay[d.key]" class="space-y-1">
                             <li v-for="p in visible(d)" :key="p.id">
-                                <Link :href="`/content-plans/${p.id}`" :title="tip(p)" class="flex items-center gap-1.5 rounded border border-slate-200 bg-white px-1.5 py-1 text-xs leading-tight hover:border-slate-400 hover:bg-slate-50">
+                                <Link :href="`/content-plans/${p.id}`" :title="tip(p)" class="flex items-center gap-1.5 rounded border border-slate-200 bg-surface px-1.5 py-1 text-xs leading-tight hover:border-slate-400 hover:bg-slate-50">
                                     <span class="h-2 w-2 shrink-0 rounded-full" :class="dot[p.status] ?? dot.draft" />
                                     <span class="shrink-0 tabular-nums text-slate-500">{{ p.publish_time }}</span>
                                     <span class="min-w-0 flex-1 truncate font-medium text-slate-800">{{ p.title }}</span>
@@ -113,7 +113,7 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
 
         <p v-if="!calendar.plans.length" class="text-sm text-slate-500">Nothing is scheduled in {{ calendar.label }}.</p>
 
-        <section v-if="calendar.undated.length" class="rounded-lg border border-[#dcdcde] bg-white p-4">
+        <section v-if="calendar.undated.length" class="rounded-lg border border-line bg-surface p-4">
             <h3 class="mb-2 text-sm font-medium text-slate-700">No publish date yet <span class="font-normal text-slate-400">({{ calendar.undated.length }})</span></h3>
             <ul class="flex flex-wrap gap-2">
                 <li v-for="p in calendar.undated" :key="p.id">

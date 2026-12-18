@@ -40,7 +40,7 @@ const clearLogo = () => {
 </script>
 
 <template>
-    <form class="max-w-2xl space-y-5 rounded-lg border border-[#dcdcde] bg-white p-5" @submit.prevent="emit('submit')">
+    <form class="max-w-2xl space-y-5 rounded-lg border border-line bg-surface p-5" @submit.prevent="emit('submit')">
         <div>
             <span class="mb-2 block text-sm font-medium text-slate-700">Logo (optional)</span>
             <div class="flex items-center gap-4">
@@ -70,7 +70,7 @@ const clearLogo = () => {
         <div>
             <span class="mb-1 block text-sm font-medium text-slate-700">Brand colour</span>
             <div class="flex items-center gap-3">
-                <input v-model="form.color" type="color" class="h-10 w-14 cursor-pointer rounded border border-slate-300 bg-white p-1" />
+                <input v-model="form.color" type="color" class="h-10 w-14 cursor-pointer rounded border border-slate-300 bg-surface p-1" />
                 <span class="font-mono text-sm text-slate-600">{{ form.color }}</span>
             </div>
             <span v-if="form.errors.color" class="text-xs text-red-600">{{ form.errors.color }}</span>

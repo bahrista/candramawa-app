@@ -20,7 +20,7 @@ const remove = (b) => {
         </div>
         <p class="mb-4 max-w-2xl text-sm text-slate-600">Deleted brands and their content plans are hidden everywhere. Restore a brand to bring everything back.</p>
 
-        <div v-if="brands.length" class="overflow-hidden rounded-lg border border-[#dcdcde] bg-white">
+        <div v-if="brands.length" class="overflow-hidden rounded-lg border border-line bg-surface">
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                     <tr><th class="px-4 py-2">Brand</th><th class="px-4 py-2">Content plans</th><th class="px-4 py-2">Deleted</th><th class="px-4 py-2 text-right">Actions</th></tr>
@@ -38,6 +38,6 @@ const remove = (b) => {
                 </tbody>
             </table>
         </div>
-        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-slate-500">No deleted brands.</div>
+        <div v-else class="rounded-lg border border-dashed border-slate-300 bg-surface px-4 py-10 text-center text-slate-500">No deleted brands.</div>
     </AppLayout>
 </template>

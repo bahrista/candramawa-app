@@ -25,12 +25,12 @@ defineProps({ brand: Object, item: Object, canManage: Boolean });
             </div>
             <div class="flex items-center gap-3 text-sm">
                 <CopyButton :text="() => absoluteUrl(item.share_url)" label="Copy share link" />
-                <Link v-if="canManage" :href="`${item.share_url}/edit`" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50">Edit</Link>
+                <Link v-if="canManage" :href="`${item.share_url}/edit`" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50">Edit</Link>
             </div>
         </div>
 
-        <article class="max-w-3xl space-y-6 rounded-lg border border-[#dcdcde] bg-white p-6">
-            <img v-if="item.photo_url" :src="item.photo_url" :alt="item.name" class="max-h-80 w-full rounded-lg border border-[#dcdcde] object-cover" />
+        <article class="max-w-3xl space-y-6 rounded-lg border border-line bg-surface p-6">
+            <img v-if="item.photo_url" :src="item.photo_url" :alt="item.name" class="max-h-80 w-full rounded-lg border border-line object-cover" />
             <p v-if="item.price" class="text-lg font-semibold">{{ item.price }}</p>
 
             <section v-if="item.description">
@@ -50,7 +50,7 @@ defineProps({ brand: Object, item: Object, canManage: Boolean });
                 </ul>
             </section>
 
-            <p class="border-t border-[#f0f0f1] pt-4 text-xs text-slate-500">
+            <p class="border-t border-line-soft pt-4 text-xs text-slate-500">
                 Updated {{ item.updated_label }}<template v-if="item.created_by"> · added by {{ item.created_by }}</template>.
                 Anyone on this brand’s team can open the share link after logging in.
             </p>

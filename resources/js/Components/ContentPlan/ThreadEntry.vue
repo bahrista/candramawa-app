@@ -25,8 +25,8 @@ const linkError = (i) => props.errors[`${props.prefix}.media_links.${cleanedInde
         <div class="mb-2 flex items-center justify-between">
             <span class="text-sm font-medium text-slate-700">Thread entry {{ number }}</span>
             <div v-if="!disabled" class="flex items-center gap-1">
-                <button type="button" class="rounded px-1.5 py-1 text-slate-500 hover:bg-white disabled:opacity-30" :disabled="first" aria-label="Move up" @click="emit('move', -1)">↑</button>
-                <button type="button" class="rounded px-1.5 py-1 text-slate-500 hover:bg-white disabled:opacity-30" :disabled="last" aria-label="Move down" @click="emit('move', 1)">↓</button>
+                <button type="button" class="rounded px-1.5 py-1 text-slate-500 hover:bg-surface disabled:opacity-30" :disabled="first" aria-label="Move up" @click="emit('move', -1)">↑</button>
+                <button type="button" class="rounded px-1.5 py-1 text-slate-500 hover:bg-surface disabled:opacity-30" :disabled="last" aria-label="Move down" @click="emit('move', 1)">↓</button>
                 <button type="button" class="rounded px-1.5 py-1 text-sm text-slate-500 hover:bg-red-50 hover:text-red-600" @click="emit('remove')">Remove</button>
             </div>
         </div>

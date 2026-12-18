@@ -19,7 +19,7 @@ const setPassword = () => pw.put(`/users/${t.id}/password`, { onSuccess: () => p
     <AppLayout>
         <h1 class="mb-6 text-2xl font-semibold">Edit {{ t.username }}</h1>
         <div class="grid gap-6 md:grid-cols-2">
-            <form class="space-y-4 rounded-lg border border-slate-200 bg-white p-5" @submit.prevent="form.put(`/users/${t.id}`)">
+            <form class="space-y-4 rounded-lg border border-slate-200 bg-surface p-5" @submit.prevent="form.put(`/users/${t.id}`)">
                 <TextField v-model="form.name" label="Name" required :error="form.errors.name" />
                 <TextField v-model="form.username" label="Username" required :error="form.errors.username" />
                 <TextField v-model="form.email" label="Email (optional)" type="email" :error="form.errors.email" />
@@ -35,13 +35,13 @@ const setPassword = () => pw.put(`/users/${t.id}/password`, { onSuccess: () => p
                     <Link href="/users" class="px-3 py-2 text-sm text-slate-600">Back</Link>
                 </div>
             </form>
-            <form class="space-y-4 rounded-lg border border-slate-200 bg-white p-5" @submit.prevent="setPassword">
+            <form class="space-y-4 rounded-lg border border-slate-200 bg-surface p-5" @submit.prevent="setPassword">
                 <h2 class="font-medium">Set temporary password</h2>
                 <p class="text-sm text-slate-500">Ends all sessions of this user. They must change the password at next login.</p>
                 <TextField v-model="pw.password" label="New temporary password" type="text" required autocomplete="off" :error="pw.errors.password" />
-                <button class="rounded-md bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-900" :disabled="pw.processing">Set password</button>
+                <button class="rounded-md bg-btn px-3 py-2 text-sm font-medium text-white hover:bg-btn-strong" :disabled="pw.processing">Set password</button>
             </form>
-            <section v-if="t.two_factor" class="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+            <section v-if="t.two_factor" class="space-y-3 rounded-lg border border-slate-200 bg-surface p-5">
                 <h2 class="font-medium">Two-factor authentication</h2>
                 <p class="text-sm text-slate-500">This user has two-factor on. Turn it off only if they lost their phone and recovery codes.</p>
                 <button type="button" class="rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700" @click="resetTwoFactor">Turn off two-factor</button>

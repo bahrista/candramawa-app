@@ -64,7 +64,7 @@ const toneClass = { green: 'border-green-500', amber: 'border-amber-500', slate:
 
 <template>
     <div class="mx-auto max-w-3xl space-y-4 pb-4">
-        <section class="rounded-lg border border-[#dcdcde] bg-white p-5">
+        <section class="rounded-lg border border-line bg-surface p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 class="text-lg font-semibold">{{ plan.title }}</h2>
@@ -76,7 +76,7 @@ const toneClass = { green: 'border-green-500', amber: 'border-amber-500', slate:
             </div>
         </section>
 
-        <div v-if="notice" class="border-l-4 bg-white px-4 py-3 text-sm shadow-sm" :class="toneClass[notice.tone]">{{ notice.text }}</div>
+        <div v-if="notice" class="border-l-4 bg-surface px-4 py-3 text-sm shadow-sm" :class="toneClass[notice.tone]">{{ notice.text }}</div>
 
         <div v-if="latest && plan.status === 'in_production'" class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <b>Last revision request<span v-if="latest.by"> by {{ latest.by.name }}</span><span v-if="latest.at_label"> · {{ latest.at_label }}</span></b>
@@ -86,24 +86,24 @@ const toneClass = { green: 'border-green-500', amber: 'border-amber-500', slate:
         <PreviewPane :active-type="activeType" :brand="brand" :types="types" :posts="posts" :publish-at="publishAt" @update:active-type="emit('update:activeType', $event)" />
 
         <!-- actions -->
-        <div class="sticky bottom-0 z-10 -mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#dcdcde] bg-white/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
+        <div class="sticky bottom-0 z-10 -mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-surface/95 px-4 py-2.5 backdrop-blur lg:-mx-8 lg:px-8 lg:py-3">
             <Link href="/content-plans" class="hidden text-sm text-slate-600 hover:underline sm:inline">← All Content</Link>
             <div class="flex w-full flex-wrap justify-end gap-2 sm:ml-auto sm:w-auto">
-                <button type="button" class="flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-slate-50 sm:flex-none sm:px-4 sm:text-sm" @click="details = true">View brief &amp; details</button>
-                <button type="button" class="flex-1 rounded-md border border-amber-400 bg-white px-3 py-2 text-[13px] font-medium text-amber-800 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-4 sm:text-sm" :disabled="busy || !abilities.canRequestRevision" :title="abilities.canRequestRevision ? '' : 'Only the content manager or a brand owner can send this back.'" @click="openRevision">Request revision</button>
+                <button type="button" class="flex-1 rounded-md border border-slate-300 bg-surface px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-slate-50 sm:flex-none sm:px-4 sm:text-sm" @click="details = true">View brief &amp; details</button>
+                <button type="button" class="flex-1 rounded-md border border-amber-400 bg-surface px-3 py-2 text-[13px] font-medium text-amber-800 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-4 sm:text-sm" :disabled="busy || !abilities.canRequestRevision" :title="abilities.canRequestRevision ? '' : 'Only the content manager or a brand owner can send this back.'" @click="openRevision">Request revision</button>
                 <button type="button" class="flex-1 rounded-md bg-green-700 px-3 py-2 text-[13px] font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:px-4 sm:text-sm" :disabled="busy || !abilities.canApprove" :title="abilities.canApprove ? '' : 'Approving is only possible while the plan is in review, and only for the content manager or a brand owner.'" @click="approve">Approve</button>
             </div>
         </div>
 
         <!-- brief & details (read only) -->
         <div v-if="details" class="fixed inset-0 z-40 flex justify-end bg-black/40" @click.self="details = false" @keydown.esc="details = false">
-            <aside role="dialog" aria-modal="true" aria-label="Brief and details" class="h-full w-full max-w-2xl overflow-y-auto bg-[#f6f7f7] p-4 shadow-xl sm:p-6" tabindex="-1">
+            <aside role="dialog" aria-modal="true" aria-label="Brief and details" class="h-full w-full max-w-2xl overflow-y-auto bg-paper p-4 shadow-xl sm:p-6" tabindex="-1">
                 <div class="mb-4 flex items-center justify-between">
                     <h2 class="text-lg font-semibold">Brief &amp; details</h2>
-                    <button type="button" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="details = false">Close</button>
+                    <button type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="details = false">Close</button>
                 </div>
 
-                <section class="mb-4 rounded-lg border border-[#dcdcde] bg-white p-5">
+                <section class="mb-4 rounded-lg border border-line bg-surface p-5">
                     <h3 class="mb-2 font-medium">The brief</h3>
                     <RichContent v-if="plan.brief" :html="plan.brief" />
                     <p v-else class="text-sm text-slate-500">No brief written.</p>
@@ -117,7 +117,7 @@ const toneClass = { green: 'border-green-500', amber: 'border-amber-500', slate:
 
                 <PublishKit :plan="plan" :brand="brand" :types="types" :posts="posts" :publisher="publisher" :can-edit-links="!!abilities.canPublishLinks" />
 
-                <section v-if="plan.revisions?.length" class="mt-4 rounded-lg border border-[#dcdcde] bg-white p-5">
+                <section v-if="plan.revisions?.length" class="mt-4 rounded-lg border border-line bg-surface p-5">
                     <h3 class="mb-2 font-medium">Revision history</h3>
                     <ul class="space-y-3 text-sm">
                         <li v-for="r in plan.revisions" :key="r.id">
@@ -131,13 +131,13 @@ const toneClass = { green: 'border-green-500', amber: 'border-amber-500', slate:
 
         <!-- request revision -->
         <div v-if="revising" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" @click.self="revising = false">
-            <form class="w-full max-w-md rounded-lg bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="revision-title" @submit.prevent="sendRevision" @keydown.esc="revising = false">
+            <form class="w-full max-w-md rounded-lg bg-surface p-5 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="revision-title" @submit.prevent="sendRevision" @keydown.esc="revising = false">
                 <h2 id="revision-title" class="font-semibold">Request revision</h2>
                 <p class="mt-1 text-sm text-slate-600">The plan goes back to production. Tell the team what needs to change.</p>
                 <textarea ref="commentField" v-model="comment" rows="5" maxlength="2000" required class="mt-3 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" placeholder="For example: change the first sentence of the caption and use the blue version of the photo."></textarea>
                 <p v-if="errors.comment" class="mt-1 text-sm text-red-600">{{ errors.comment }}</p>
                 <div class="mt-4 flex justify-end gap-2">
-                    <button type="button" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="revising = false">Cancel</button>
+                    <button type="button" class="rounded-md border border-slate-300 bg-surface px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="revising = false">Cancel</button>
                     <button type="submit" class="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50" :disabled="busy || !comment.trim()">Send back to production</button>
                 </div>
             </form>

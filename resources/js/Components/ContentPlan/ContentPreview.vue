@@ -62,7 +62,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
 <template>
     <div>
         <!-- Instagram feed (single post, carousel) -->
-        <div v-if="kind === 'feed' && platform !== 'facebook'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 shadow-sm">
+        <div v-if="kind === 'feed' && platform !== 'facebook'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-surface text-[13px] text-slate-900 shadow-sm">
             <div class="flex items-center gap-2.5 px-3 py-2">
                 <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="30" round />
                 <div class="min-w-0 flex-1 truncate font-semibold">{{ handle }}</div>
@@ -73,8 +73,8 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                 <DriveMedia v-model:mode="mode" :url="current" />
                 <template v-if="many">
                     <span class="absolute right-3 top-3 rounded-full bg-black/65 px-2 py-0.5 text-[11px] text-white">{{ index + 1 }}/{{ links.length }}</span>
-                    <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Previous slide" @click="go(-1)">‹</button>
-                    <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Next slide" @click="go(1)">›</button>
+                    <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Previous slide" @click="go(-1)">‹</button>
+                    <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Next slide" @click="go(1)">›</button>
                 </template>
             </div>
 
@@ -96,7 +96,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
         </div>
 
         <!-- Facebook feed: the text sits above the picture -->
-        <div v-else-if="kind === 'feed'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 shadow-sm">
+        <div v-else-if="kind === 'feed'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-surface text-[13px] text-slate-900 shadow-sm">
             <div class="flex items-center gap-2.5 px-3 py-2.5">
                 <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="36" round />
                 <div class="min-w-0 flex-1 leading-tight">
@@ -114,8 +114,8 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                 <DriveMedia v-model:mode="mode" :url="current" />
                 <template v-if="many">
                     <span class="absolute right-3 top-3 rounded-full bg-black/65 px-2 py-0.5 text-[11px] text-white">{{ index + 1 }}/{{ links.length }}</span>
-                    <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Previous photo" @click="go(-1)">‹</button>
-                    <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Next photo" @click="go(1)">›</button>
+                    <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Previous photo" @click="go(-1)">‹</button>
+                    <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Next photo" @click="go(1)">›</button>
                 </template>
             </div>
             <div v-if="mentions.length" class="px-3 pt-2 text-xs text-slate-500">With {{ mentions.join(', ') }}</div>
@@ -141,8 +141,8 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
 
             <template v-if="many">
                 <span class="absolute left-3 top-11 rounded-full bg-black/60 px-2 py-0.5 text-[11px]">{{ index + 1 }}/{{ links.length }}</span>
-                <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-slate-700 shadow hover:bg-white" aria-label="Previous slide" @click="go(-1)">‹</button>
-                <button type="button" class="absolute right-12 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-slate-700 shadow hover:bg-white" aria-label="Next slide" @click="go(1)">›</button>
+                <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-slate-700 shadow hover:bg-surface" aria-label="Previous slide" @click="go(-1)">‹</button>
+                <button type="button" class="absolute right-12 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-slate-700 shadow hover:bg-surface" aria-label="Next slide" @click="go(1)">›</button>
             </template>
 
             <div class="pointer-events-none absolute bottom-24 right-2.5 flex flex-col items-center gap-4">
@@ -167,7 +167,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
         <div v-else-if="kind === 'story'" class="relative mx-auto aspect-[9/16] w-full max-w-[270px] overflow-hidden rounded-2xl bg-black text-white shadow-sm">
             <DriveMedia v-model:mode="mode" :url="current" />
             <div class="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/55 to-transparent p-3">
-                <div class="mb-2 h-[3px] rounded-full bg-white/90" />
+                <div class="mb-2 h-[3px] rounded-full bg-surface/90" />
                 <div class="flex items-center gap-2 text-[12px]">
                     <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="28" round />
                     <span class="truncate font-semibold">{{ platform === 'facebook' ? name : handle }}</span>
@@ -181,7 +181,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
         </div>
 
         <!-- Text first: Threads, Twitter, YouTube community post -->
-        <div v-else-if="kind === 'text'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 shadow-sm">
+        <div v-else-if="kind === 'text'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-surface text-[13px] text-slate-900 shadow-sm">
             <div class="flex gap-2.5 px-3 pb-2 pt-3">
                 <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="36" round />
                 <div class="min-w-0 flex-1">
@@ -198,8 +198,8 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                         <DriveMedia v-model:mode="mode" :url="current" />
                         <template v-if="many">
                             <span class="absolute right-3 top-3 rounded-full bg-black/65 px-2 py-0.5 text-[11px] text-white">{{ index + 1 }}/{{ links.length }}</span>
-                            <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Previous photo" @click="go(-1)">‹</button>
-                            <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Next photo" @click="go(1)">›</button>
+                            <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Previous photo" @click="go(-1)">‹</button>
+                            <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Next photo" @click="go(1)">›</button>
                         </template>
                     </div>
                     <div class="mt-2 flex items-center gap-5 text-slate-500">
@@ -222,7 +222,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
         </div>
 
         <!-- Landscape video: YouTube -->
-        <div v-else-if="kind === 'landscape'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 shadow-sm">
+        <div v-else-if="kind === 'landscape'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-surface text-[13px] text-slate-900 shadow-sm">
             <div class="relative aspect-video w-full bg-black">
                 <DriveMedia v-model:mode="mode" :url="current" />
             </div>
@@ -240,13 +240,13 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
         <div v-else class="mx-auto w-full max-w-[360px] rounded-lg border border-slate-200 bg-slate-100 p-3 shadow-sm">
             <div class="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600">
                 <TypeIcon :icon="type.icon" :size="16" /> {{ type.full_label }}
-                <span v-if="many" class="ml-auto rounded-full bg-white px-2 py-0.5">{{ index + 1 }}/{{ links.length }}</span>
+                <span v-if="many" class="ml-auto rounded-full bg-surface px-2 py-0.5">{{ index + 1 }}/{{ links.length }}</span>
             </div>
-            <div class="relative aspect-[3/4] overflow-hidden rounded bg-white shadow">
+            <div class="relative aspect-[3/4] overflow-hidden rounded bg-surface shadow">
                 <DriveMedia v-model:mode="mode" :url="current" fit="contain" />
                 <template v-if="many">
-                    <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Previous file" @click="go(-1)">‹</button>
-                    <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white" aria-label="Next file" @click="go(1)">›</button>
+                    <button type="button" class="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Previous file" @click="go(-1)">‹</button>
+                    <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Next file" @click="go(1)">›</button>
                 </template>
             </div>
             <p v-if="caption" class="mt-2 line-clamp-3 whitespace-pre-wrap text-xs text-slate-600">{{ caption }}</p>
@@ -254,12 +254,12 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
 
         <!-- Viewer controls live outside the mockup so they never cover its own buttons -->
         <div v-if="link" class="mx-auto mt-3 flex w-full max-w-[360px] flex-wrap items-center justify-center gap-2 text-xs">
-            <button v-if="link.kind === 'file'" type="button" class="flex items-center gap-1 rounded-full border border-slate-300 bg-white px-3 py-1 font-medium text-slate-700 hover:bg-slate-50" @click="mode = mode === 'thumb' ? 'frame' : 'thumb'">
+            <button v-if="link.kind === 'file'" type="button" class="flex items-center gap-1 rounded-full border border-slate-300 bg-surface px-3 py-1 font-medium text-slate-700 hover:bg-slate-50" @click="mode = mode === 'thumb' ? 'frame' : 'thumb'">
                 <svg v-if="mode === 'thumb'" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M2 1l7 4-7 4z" /></svg>
                 {{ mode === 'thumb' ? 'Play / open viewer' : 'Show still image' }}
             </button>
-            <a v-if="link.downloadUrl" :href="link.downloadUrl" target="_blank" rel="noopener noreferrer" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-medium text-slate-700 hover:bg-slate-50">Download</a>
-            <a :href="link.openUrl" target="_blank" rel="noopener noreferrer" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-medium text-slate-700 hover:bg-slate-50">Open in Drive ↗</a>
+            <a v-if="link.downloadUrl" :href="link.downloadUrl" target="_blank" rel="noopener noreferrer" class="rounded-full border border-slate-300 bg-surface px-3 py-1 font-medium text-slate-700 hover:bg-slate-50">Download</a>
+            <a :href="link.openUrl" target="_blank" rel="noopener noreferrer" class="rounded-full border border-slate-300 bg-surface px-3 py-1 font-medium text-slate-700 hover:bg-slate-50">Open in Drive ↗</a>
         </div>
     </div>
 </template>
