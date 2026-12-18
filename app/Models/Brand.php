@@ -23,6 +23,41 @@ class Brand extends Model
 
     public const DEFAULT_COLOR = '#2271b1';
 
+    protected $hidden = ['storage'];
+
+    protected function casts(): array
+    {
+        return ['storage' => 'encrypted:array'];
+    }
+
+    /** The brand's own S3 disk definition when it has a complete one; null means the app-wide Media Storage. */
+    public function storageDisk(): ?array
+    {
+        $s = $this->storage;
+        if (! is_array($s) || blank($s['bucket'] ?? null) || blank($s['key'] ?? null) || blank($s['secret'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'driver' => 's3',
+            'key' => $s['key'],
+            'secret' => $s['secret'],
+            'region' => ($s['region'] ?? null) ?: 'auto',
+            'bucket' => $s['bucket'],
+            'endpoint' => ($s['endpoint'] ?? null) ?: null,
+            'use_path_style_endpoint' => (bool) ($s['path_style'] ?? false),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ];
+    }
+
+    /** Files held by this brand: its logo and its product photos. */
+    public function filePaths(): array
+    {
+        return array_values(array_filter([$this->logo_path, ...$this->products()->pluck('photo_path')->all()]));
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

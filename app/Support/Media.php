@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Brand;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -22,6 +23,69 @@ final class Media
     public static function disk(): Filesystem
     {
         return Storage::disk(self::DISK);
+    }
+
+    /** Where a brand's own files (logo, product photos) go: its own S3 bucket, else the app-wide storage. */
+    public static function forBrand(?Brand $brand): Filesystem
+    {
+        $config = $brand?->storageDisk();
+
+        return $config ? Storage::build($config) : self::disk();
+    }
+
+    /** The disk that currently holds a brand file: the brand's own first, then the app-wide one (not copied yet). */
+    public static function locate(Brand $brand, string $path): ?Filesystem
+    {
+        foreach ([self::forBrand($brand), self::disk()] as $disk) {
+            if ($disk->exists($path)) {
+                return $disk;
+            }
+        }
+
+        return null;
+    }
+
+    public static function brandResponse(Brand $brand, string $path, array $headers = []): StreamedResponse
+    {
+        $disk = self::locate($brand, $path);
+        abort_if($disk === null, 404);
+
+        return $disk->response($path, null, $headers);
+    }
+
+    /** Remove a brand file from wherever it lives (its own bucket and the app-wide storage). */
+    public static function forgetBrandFile(Brand $brand, ?string $path): void
+    {
+        if (! $path) {
+            return;
+        }
+
+        self::forBrand($brand)->delete($path);
+        self::disk()->delete($path);
+    }
+
+    /** Copy the brand's files from one disk to another; returns [copied, failed]. */
+    public static function copyBrandFiles(Brand $brand, Filesystem $from, Filesystem $to): array
+    {
+        $copied = $failed = 0;
+        foreach ($brand->filePaths() as $path) {
+            try {
+                if ($to->exists($path)) {
+                    continue;
+                }
+                $stream = $from->readStream($path);
+                if ($stream === null || $stream === false || ! $to->writeStream($path, $stream)) {
+                    $failed++;
+                } else {
+                    $copied++;
+                }
+                is_resource($stream) && fclose($stream);
+            } catch (\Throwable) {
+                $failed++;
+            }
+        }
+
+        return [$copied, $failed];
     }
 
     public static function maxKb(): int
