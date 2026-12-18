@@ -48,6 +48,12 @@ class BrandPolicy
         return $user->isSuperadmin();
     }
 
+    /** The brand's own S3 credentials: Superadmin only. */
+    public function manageStorage(User $user, Brand $brand): bool
+    {
+        return $user->isSuperadmin();
+    }
+
     public function manageAssets(User $user, Brand $brand): bool
     {
         return $this->update($user, $brand) || $brand->hasMember($user, BrandRole::ContentManager);
