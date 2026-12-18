@@ -21,11 +21,14 @@ const brandOpen = ref(false);
 const bellOpen = ref(false);
 
 const navBrands = computed(() => page.props.navBrands || []);
-// Brand yang sedang dibuka (/brands/{id}...) tampil di pemilih brand.
-const currentBrand = computed(() => {
-    const m = page.url.match(/^\/brands\/(\d+)/);
-    return m ? navBrands.value.find((b) => b.id === Number(m[1])) : null;
-});
+// Workspace dari header: semua, satu agency, atau satu brand. Daftar di bawahnya hanya menampilkan pilihan itu.
+const navAgencies = computed(() => page.props.navAgencies || []);
+const workspace = computed(() => page.props.workspace);
+const pick = (type, id = null) => {
+    brandOpen.value = false;
+    router.post('/workspace', { type, id }, { preserveScroll: true });
+};
+const isPicked = (type, id) => workspace.value?.type === type && workspace.value?.id === id;
 const notifCount = computed(() => page.props.pendingRegistrations || 0);
 
 // Sidebar yang diciutkan (desktop) dan grup menu yang dilipat diingat di perangkat.
@@ -145,16 +148,27 @@ onBeforeUnmount(() => {
             <div v-if="!locked" ref="brandRoot" class="brand-switch">
                 <button type="button" class="brand-switch-btn" aria-haspopup="listbox" :aria-expanded="brandOpen" @click="brandOpen = !brandOpen">
                     <Icon name="brands" />
-                    <span class="brand-switch-name">{{ currentBrand?.name || 'All brands' }}</span>
+                    <span class="brand-switch-name">{{ workspace ? workspace.name : 'All workspaces' }}</span>
                     <Icon name="chev" class="account-chev" style="transform: none" />
                 </button>
                 <div v-if="brandOpen" class="account-menu brand-menu" role="listbox">
-                    <Link href="/brands" class="account-item" role="option"><Icon name="list" />All brands</Link>
-                    <div v-if="navBrands.length" class="brand-menu-sep" />
-                    <Link v-for="b in navBrands" :key="b.id" :href="`/brands/${b.id}`" role="option" class="account-item" :aria-selected="currentBrand?.id === b.id">
-                        <span class="brand-dot" aria-hidden="true">{{ b.name[0].toUpperCase() }}</span>
-                        <span class="truncate">{{ b.name }}</span>
-                    </Link>
+                    <button type="button" class="account-item w-full" role="option" :aria-selected="!workspace" @click="pick('all')"><Icon name="list" />All workspaces</button>
+                    <template v-if="navAgencies.length">
+                        <div class="brand-menu-sep" />
+                        <div class="px-3 py-1 text-[11px] uppercase tracking-wide opacity-60">Agencies</div>
+                        <button v-for="a in navAgencies" :key="'a' + a.id" type="button" role="option" class="account-item w-full" :aria-selected="isPicked('agency', a.id)" @click="pick('agency', a.id)">
+                            <span class="brand-dot" aria-hidden="true">{{ a.name[0].toUpperCase() }}</span>
+                            <span class="truncate">{{ a.name }}</span>
+                        </button>
+                    </template>
+                    <template v-if="navBrands.length">
+                        <div class="brand-menu-sep" />
+                        <div class="px-3 py-1 text-[11px] uppercase tracking-wide opacity-60">Brands</div>
+                        <button v-for="b in navBrands" :key="'b' + b.id" type="button" role="option" class="account-item w-full" :aria-selected="isPicked('brand', b.id)" @click="pick('brand', b.id)">
+                            <span class="brand-dot" aria-hidden="true">{{ b.name[0].toUpperCase() }}</span>
+                            <span class="truncate">{{ b.name }}</span>
+                        </button>
+                    </template>
                 </div>
             </div>
 

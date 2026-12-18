@@ -65,7 +65,7 @@ class ReportController extends Controller
 
     private function brands(Request $request, bool $managed): array
     {
-        $query = $managed ? Brand::query()->creatableBy($request->user()) : Brand::query()->visibleTo($request->user());
+        $query = ($managed ? Brand::query()->creatableBy($request->user()) : Brand::query()->visibleTo($request->user()))->inWorkspace();
 
         return $query->orderBy('name')->get(['id', 'name'])->map(fn (Brand $b) => ['id' => $b->id, 'name' => $b->name])->all();
     }

@@ -67,4 +67,33 @@ class AgencyTest extends TestCase
         $this->actingAs($admin)->get('/reports/team?agency='.$agency->id)->assertInertia(fn (Assert $p) => $p->where('report.summary.plans', 2));
         $this->get('/reports/team')->assertInertia(fn (Assert $p) => $p->where('report.summary.plans', 3));
     }
+
+    public function test_the_workspace_narrows_brands_dashboard_and_reports(): void
+    {
+        $agency = Agency::create(['name' => 'Studio A']);
+        $in = Brand::factory()->create(['agency_id' => $agency->id]);
+        $alone = Brand::factory()->create();
+        $admin = User::factory()->superadmin()->create();
+        ContentPlan::factory()->create(['brand_id' => $in->id]);
+        ContentPlan::factory()->count(2)->create(['brand_id' => $alone->id]);
+
+        $this->actingAs($admin)->get('/brands')->assertInertia(fn (Assert $p) => $p->has('brands.data', 2)->where('workspace', null));
+
+        $this->post('/workspace', ['type' => 'agency', 'id' => $agency->id])->assertRedirect();
+        $this->get('/brands')->assertInertia(fn (Assert $p) => $p->has('brands.data', 1)->where('workspace.name', 'Studio A'));
+        $this->get('/reports/team')->assertInertia(fn (Assert $p) => $p->where('report.summary.plans', 1));
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->where('stats.plans', 1));
+
+        $this->post('/workspace', ['type' => 'brand', 'id' => $alone->id]);
+        $this->get('/reports/team')->assertInertia(fn (Assert $p) => $p->where('report.summary.plans', 2));
+
+        // A brand the person cannot see is ignored.
+        $other = User::factory()->create();
+        $this->actingAs($other)->post('/workspace', ['type' => 'brand', 'id' => $alone->id]);
+        $this->get('/brands')->assertInertia(fn (Assert $p) => $p->where('workspace', null));
+
+        $this->post('/workspace', ['type' => 'all']);
+        $this->actingAs($admin)->post('/workspace', ['type' => 'all']);
+        $this->get('/brands')->assertInertia(fn (Assert $p) => $p->has('brands.data', 2));
+    }
 }

@@ -23,6 +23,7 @@ final class Reports
     {
         return ContentPlan::query()
             ->visibleTo($user)
+            ->inWorkspace()
             ->when($managedOnly && ! $user->isSuperadmin(), fn ($q) => $q->whereIn('brand_id', Brand::query()->creatableBy($user)->select('id')))
             ->when($filters['agency'] ?? null, fn ($q, $id) => $q->whereIn('brand_id', Brand::withTrashed()->select('id')->where('agency_id', $id)))
             ->when($filters['brand'], fn ($q, $id) => $q->where('brand_id', $id))

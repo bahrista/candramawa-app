@@ -37,6 +37,7 @@ class BrandController extends Controller
         $brands = Brand::query()
             ->with('creator:id,name')
             ->visibleTo($user)
+            ->inWorkspace()
             ->when($search !== '', fn ($q) => $q->where(
                 'name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%'
             ))
