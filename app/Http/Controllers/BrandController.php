@@ -264,7 +264,8 @@ class BrandController extends Controller
     {
         return Brand::onlyTrashed()->visibleTo($user)->where(fn ($q) => $user->isSuperadmin() ? $q : $q
             ->where('created_by', $user->id)
-            ->orWhereIn('id', BrandMember::query()->select('brand_id')->where('user_id', $user->id)->where('role', BrandRole::BrandOwner->value)));
+            ->orWhereIn('id', BrandMember::query()->select('brand_id')->where('user_id', $user->id)->where('role', BrandRole::BrandOwner->value))
+            ->orWhereIn('agency_id', $user->agencies()->select('agencies.id')));
     }
 
     /** Who is on the brand, per role. Only brand managers can change it. */
@@ -403,6 +404,6 @@ class BrandController extends Controller
 
     private function present(Brand $brand): array
     {
-        return $brand->only(['id', 'name', 'description', 'color']) + ['logo_url' => $brand->logoUrl()];
+        return $brand->only(['id', 'name', 'description', 'color']) + ['logo_url' => $brand->logoUrl(), 'agency' => $brand->agency?->name];
     }
 }

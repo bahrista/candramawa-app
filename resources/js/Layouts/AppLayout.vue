@@ -63,6 +63,7 @@ const rawGroups = computed(() => {
             ],
         },
     ];
+    if (user.value.is_superadmin) groups[1].items.push({ label: 'Agencies', href: '/agencies', icon: 'brands', match: '/agencies' });
     // Every settings page is its own item in the System group (what the person may open depends on the role).
     const can = (needs) => (needs === 'superadmin' ? user.value.is_superadmin : user.value.permissions.includes(needs));
     const system = [

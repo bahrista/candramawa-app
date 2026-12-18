@@ -8,7 +8,7 @@ use App\Models\ContentPlan;
 use App\Models\User;
 
 /**
- * Brand managers: Superadmin, the brand's creator and its Brand Owners.
+ * Brand managers: Superadmin, the brand's creator, its Brand Owners and the members of its agency.
  *   update        edit the brand details and its team
  *   manageAssets  also Content Managers: content pillars, knowledge base, products and services
  *   createContent same group: plan new content for the brand
@@ -21,6 +21,7 @@ class BrandPolicy
         return $user->isSuperadmin()
             || $brand->created_by === $user->id
             || $brand->hasMember($user)
+            || $brand->isManagedByAgencyOf($user)
             || ContentPlan::query()->where('brand_id', $brand->id)->visibleTo($user)->exists();
     }
 
@@ -28,7 +29,8 @@ class BrandPolicy
     {
         return $user->isSuperadmin()
             || $brand->created_by === $user->id
-            || $brand->hasMember($user, BrandRole::BrandOwner);
+            || $brand->hasMember($user, BrandRole::BrandOwner)
+            || $brand->isManagedByAgencyOf($user);
     }
 
     /** Deleting (and restoring) a brand: the same people who may edit it. */

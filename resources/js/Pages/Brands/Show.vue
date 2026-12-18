@@ -42,6 +42,7 @@ const tabs = computed(() => [
                 <BrandLogo :name="brand.name" :url="brand.logo_url" :color="brand.color" :size="56" />
                 <div class="min-w-0">
                     <h1 class="truncate text-2xl font-semibold">{{ brand.name }}</h1>
+                    <p v-if="brand.agency" class="text-xs font-medium text-indigo-600">Agency: {{ brand.agency }}</p>
                     <p v-if="brand.description" class="line-clamp-1 text-sm text-slate-500">{{ brand.description }}</p>
                 </div>
             </div>

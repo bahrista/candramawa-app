@@ -58,6 +58,11 @@ class User extends Authenticatable
         return $this->belongsTo(self::class, 'created_by');
     }
 
+    public function agencies(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Agency::class, 'agency_user')->withTimestamps();
+    }
+
     public function hasTwoFactor(): bool
     {
         return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
