@@ -9,6 +9,9 @@ const props = defineProps({
     fit: { type: String, default: 'cover' },
     // Small tiles never load Drive's heavy viewer: they show a plain placeholder instead.
     frameFallback: { type: Boolean, default: true },
+    // Portrait (9:16) boxes: Drive's player lays a narrow frame out off-centre, so the video slides
+    // sideways. We give it a wide 16:9 frame instead (the video then sits dead centre) and crop to the middle.
+    portrait: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:mode']);
 
@@ -29,7 +32,8 @@ function onError() {
                 v-if="link.kind === 'folder' || mode === 'frame'"
                 :key="link.id"
                 :src="link.previewUrl"
-                class="h-full w-full border-0 bg-surface"
+                class="border-0 bg-surface"
+                :class="portrait && link.kind === 'file' ? 'absolute left-1/2 top-0 h-full w-[316%] -translate-x-1/2' : 'h-full w-full'"
                 loading="lazy"
                 allow="autoplay; fullscreen"
                 referrerpolicy="no-referrer"

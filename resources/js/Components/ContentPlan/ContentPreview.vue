@@ -128,7 +128,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
 
         <!-- Vertical video: Reel, TikTok -->
         <div v-else-if="kind === 'vertical'" class="relative mx-auto aspect-[9/16] w-full max-w-[270px] overflow-hidden rounded-2xl bg-black text-white shadow-sm">
-            <DriveMedia v-model:mode="mode" :url="current" />
+            <DriveMedia v-model:mode="mode" :url="current" portrait />
             <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/75 via-transparent to-black/30" />
 
             <div v-if="platform === 'tiktok'" class="pointer-events-none absolute inset-x-0 top-0 flex justify-center gap-4 p-3 text-[13px] font-semibold">
@@ -165,7 +165,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
 
         <!-- Story (Instagram, Facebook) -->
         <div v-else-if="kind === 'story'" class="relative mx-auto aspect-[9/16] w-full max-w-[270px] overflow-hidden rounded-2xl bg-black text-white shadow-sm">
-            <DriveMedia v-model:mode="mode" :url="current" />
+            <DriveMedia v-model:mode="mode" :url="current" portrait />
             <div class="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/55 to-transparent p-3">
                 <div class="mb-2 h-[3px] rounded-full bg-surface/90" />
                 <div class="flex items-center gap-2 text-[12px]">
