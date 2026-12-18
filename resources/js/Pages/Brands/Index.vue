@@ -1,10 +1,11 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import BrandLogo from '../../Components/BrandLogo.vue';
 
 const props = defineProps({ brands: Object, filters: Object, deletedCount: Number });
+const isSuperadmin = usePage().props.auth.user.is_superadmin;
 const search = ref(props.filters.search);
 const find = () => router.get('/brands', { search: search.value }, { preserveState: true, replace: true });
 </script>
@@ -16,7 +17,7 @@ const find = () => router.get('/brands', { search: search.value }, { preserveSta
             <h1 class="text-2xl font-semibold">Brands</h1>
             <div class="flex items-center gap-3">
                 <Link v-if="deletedCount" href="/brands/deleted" class="text-sm text-slate-600 hover:underline">Deleted brands ({{ deletedCount }})</Link>
-                <Link href="/brands/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">New brand</Link>
+                <Link v-if="isSuperadmin" href="/brands/create" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">New brand</Link>
             </div>
         </div>
 
@@ -43,7 +44,8 @@ const find = () => router.get('/brands', { search: search.value }, { preserveSta
         </div>
         <div v-else class="rounded-lg border border-dashed border-slate-300 bg-surface px-4 py-10 text-center text-slate-500">
             No brands yet.
-            <Link href="/brands/create" class="text-indigo-600 hover:underline">Create your first brand</Link>.
+            <Link v-if="isSuperadmin" href="/brands/create" class="text-indigo-600 hover:underline">Create your first brand</Link>
+            <span v-else>Ask a Superadmin to create a brand and add you to its team.</span>
         </div>
 
         <div v-if="brands.last_page > 1" class="mt-4 flex flex-wrap gap-1">

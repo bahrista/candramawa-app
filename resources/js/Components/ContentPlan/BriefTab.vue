@@ -66,7 +66,7 @@ const panel = 'rounded-lg border border-line bg-surface p-5';
             <h2 class="mb-4 font-medium">Content</h2>
             <div class="space-y-4">
                 <div v-if="!brands.length" class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    You can’t plan content for any brand yet. <Link href="/brands/create" class="font-medium underline">Create a brand</Link>, or ask a brand owner to add you to a brand’s team as Content Manager.
+                    You can’t plan content for any brand yet. Ask a Superadmin to add you to a brand’s team as Content Manager.
                 </div>
                 <SelectField v-else v-model="form.brand_id" label="Brand" star :options="brandOptions" placeholder="Choose a brand" :disabled="disabled" :error="err('brand_id')" />
 
