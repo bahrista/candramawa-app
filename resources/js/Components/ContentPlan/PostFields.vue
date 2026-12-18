@@ -57,7 +57,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
                 Media <span class="font-normal text-slate-400">({{ type.min_media === 0 ? `upload or Google Drive link, optional, up to ${type.max_media}` : type.multiple ? `upload or Google Drive link, ${type.min_media} to ${type.max_media}` : 'upload or Google Drive link' }})</span>
             </span>
 
-            <MediaField :list="post.media_links" :max="type.max_media" :max-mb="limits.media_mb" :disabled="disabled" :error-at="linkError" @changed="emit('focus-media')" />
+            <MediaField :brand-id="form.brand_id" :list="post.media_links" :max="type.max_media" :max-mb="limits.media_mb" :disabled="disabled" :error-at="linkError" @changed="emit('focus-media')" />
             <p v-if="err('media_links')" class="mt-1 text-xs text-red-600">{{ err('media_links') }}</p>
         </div>
 
@@ -82,6 +82,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
                 :type="type"
                 :errors="form.errors"
                 :prefix="entryPrefix(i)"
+                :brand-id="form.brand_id"
                 :first="i === 0"
                 :last="i === post.thread.length - 1"
                 :disabled="disabled"

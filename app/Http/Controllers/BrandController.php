@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\BrandRole;
 use App\Enums\ContentStatus;
 use App\Http\Requests\BrandRequest;
+use App\Support\ActivityLog;
 use App\Models\Brand;
 use App\Models\BrandMember;
 use App\Models\ContentPlan;
@@ -16,6 +17,9 @@ use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,7 +66,7 @@ class BrandController extends Controller
         $brand->created_by = $request->user()->id;
 
         if ($request->hasFile('logo')) {
-            $brand->logo_path = $request->file('logo')->store('brand-logos', Media::DISK);
+            $brand->logo_path = Media::disk()->putFile('brand-logos', $request->file('logo'));
         }
 
         DB::transaction(function () use ($brand, $request) {
@@ -158,7 +162,18 @@ class BrandController extends Controller
     {
         $this->authorize('update', $brand);
 
-        return Inertia::render('Brands/Edit', ['brand' => $this->present($brand), 'canDelete' => request()->user()->can('delete', $brand)]);
+        $user = request()->user();
+        $storage = $user->can('manageStorage', $brand) ? [
+            'driver' => $brand->storageDisk() ? 's3' : 'default',
+            'key' => $brand->storage['key'] ?? '',
+            'bucket' => $brand->storage['bucket'] ?? '',
+            'region' => $brand->storage['region'] ?? '',
+            'endpoint' => $brand->storage['endpoint'] ?? '',
+            'path_style' => (bool) ($brand->storage['path_style'] ?? false),
+            'has_secret' => filled($brand->storage['secret'] ?? null),
+        ] : null;
+
+        return Inertia::render('Brands/Edit', ['brand' => $this->present($brand), 'canDelete' => $user->can('delete', $brand), 'storage' => $storage]);
     }
 
     public function update(BrandRequest $request, Brand $brand): RedirectResponse
@@ -169,7 +184,7 @@ class BrandController extends Controller
         $old = $brand->logo_path;
 
         if ($request->hasFile('logo')) {
-            $brand->logo_path = $request->file('logo')->store('brand-logos', Media::DISK);
+            $brand->logo_path = Media::forBrand($brand)->putFile('brand-logos', $request->file('logo'));
         } elseif ($request->boolean('remove_logo')) {
             $brand->logo_path = null;
         }
@@ -177,7 +192,7 @@ class BrandController extends Controller
         $brand->save();
 
         if ($old && $old !== $brand->logo_path) {
-            Media::disk()->delete($old);
+            Media::forgetBrandFile($brand, $old);
         }
 
         return redirect()->route('brands.show', $brand)->with('success', 'Brand updated.');
@@ -228,16 +243,17 @@ class BrandController extends Controller
         $brand = Brand::onlyTrashed()->findOrFail($id);
         $this->authorize('forceDelete', $brand);
 
-        $files = array_filter([$brand->logo_path, ...$brand->products()->pluck('photo_path')->all()]);
+        $files = $brand->filePaths();
         $name = $brand->name;
 
         DB::transaction(function () use ($brand) {
             ContentPlan::query()->withoutGlobalScope('brand_not_deleted')->where('brand_id', $brand->id)->get()->each->delete();
+            $brand->mediaFiles()->delete();
             $brand->forceDelete();
         });
 
         foreach ($files as $file) {
-            Media::disk()->delete($file);
+            Media::forgetBrandFile($brand, $file);
         }
 
         return redirect()->route('brands.deleted')->with('success', "“{$name}” was deleted permanently.");
@@ -297,12 +313,92 @@ class BrandController extends Controller
     public function logo(Brand $brand): StreamedResponse
     {
         $this->authorize('view', $brand);
-        abort_unless($brand->logo_path && Media::disk()->exists($brand->logo_path), 404);
+        abort_unless($brand->logo_path, 404);
 
-        return Media::response($brand->logo_path, [
+        return Media::brandResponse($brand, $brand->logo_path, [
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /** Give the brand its own S3 bucket, or send it back to the app-wide Media Storage. */
+    public function updateStorage(Request $request, Brand $brand): RedirectResponse
+    {
+        $this->authorize('manageStorage', $brand);
+
+        $data = $request->validate([
+            'driver' => ['required', Rule::in(['default', 's3'])],
+            'key' => ['nullable', 'string', 'max:255'],
+            'secret' => ['nullable', 'string', 'max:255'],
+            'bucket' => ['nullable', 'string', 'max:255'],
+            'region' => ['nullable', 'string', 'max:60'],
+            'endpoint' => ['nullable', 'url', 'max:255'],
+            'path_style' => ['nullable', 'boolean'],
+        ]);
+
+        $new = null;
+        if ($data['driver'] === 's3') {
+            $secret = filled($data['secret'] ?? null) ? $data['secret'] : ($brand->storage['secret'] ?? null);
+            $missing = [];
+            foreach (['key', 'bucket'] as $field) {
+                if (blank($data[$field] ?? null)) {
+                    $missing[$field] = 'Required for S3 storage.';
+                }
+            }
+            if (blank($secret)) {
+                $missing['secret'] = 'Required for S3 storage.';
+            }
+            if ($missing) {
+                throw ValidationException::withMessages($missing);
+            }
+
+            $new = [
+                'key' => $data['key'], 'secret' => $secret, 'bucket' => $data['bucket'],
+                'region' => $data['region'] ?? null, 'endpoint' => $data['endpoint'] ?? null,
+                'path_style' => ! empty($data['path_style']),
+            ];
+        }
+
+        $from = Media::forBrand($brand);
+        $brand->storage = $new;
+        $brand->save();
+        $to = Media::forBrand($brand);
+
+        $message = $new ? "{$brand->name} now has its own S3 storage." : "{$brand->name} uses the shared Media Storage again.";
+        if ($brand->storageDisk() !== null || $new === null) {
+            [$copied, $failed, $left] = Media::copyBrandFiles($brand, $from, $to, 40);
+            $message .= " {$copied} existing file(s) copied.".(($failed || $left) ? ' '.($failed + $left)." more still on the old storage (they stay visible): run php artisan media:copy --brand={$brand->id}." : '');
+        }
+
+        ActivityLog::record('brand.storage', "Changed storage of brand {$brand->name} (".($new ? 's3' : 'shared').')');
+
+        return back()->with('success', $message);
+    }
+
+    /** Writes, reads and deletes a small file on the brand's saved storage. */
+    public function testStorage(Brand $brand): RedirectResponse
+    {
+        $this->authorize('manageStorage', $brand);
+
+        $config = $brand->storageDisk();
+        if ($config === null) {
+            return back()->with('success', 'This brand uses the shared Media Storage: nothing to test here.');
+        }
+
+        $path = 'media-test/'.Str::random(12).'.txt';
+
+        try {
+            $disk = Storage::build([...$config, 'throw' => true]);
+            $disk->put($path, 'ok');
+            $found = $disk->exists($path);
+            $disk->delete($path);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['test' => 'Connection failed: '.Str::limit($e->getMessage(), 200)]);
+        }
+
+        return $found
+            ? back()->with('success', 'Connection works: a test file was written, read and deleted.')
+            : back()->withErrors(['test' => 'The file was written but could not be read back.']);
     }
 
     private function present(Brand $brand): array

@@ -14,6 +14,7 @@ const props = defineProps({
     disabled: Boolean,
     errorAt: { type: Function, default: () => '' }, // (index in `list`) => message
     label: { type: String, default: 'media' },
+    brandId: { type: Number, default: null },
 });
 const emit = defineEmits(['changed']);
 
@@ -66,6 +67,6 @@ function move(pos, step) {
         <button v-if="!disabled && !full" type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="picking = true">
             {{ items.length ? (multiple ? 'Add more media' : 'Change media') : 'Add media' }}
         </button>
-        <MediaPicker :open="picking" :multiple="multiple" :max="room" :max-mb="maxMb" @close="picking = false" @pick="onPick" />
+        <MediaPicker :brand-id="brandId" :open="picking" :multiple="multiple" :max="room" :max-mb="maxMb" @close="picking = false" @pick="onPick" />
     </div>
 </template>

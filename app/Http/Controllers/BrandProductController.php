@@ -36,7 +36,7 @@ class BrandProductController extends Controller
         $item->brand_id = $brand->id;
         $item->created_by = $request->user()->id;
         if ($request->hasFile('photo')) {
-            $item->photo_path = $request->file('photo')->store('product-photos', Media::DISK);
+            $item->photo_path = Media::forBrand($brand)->putFile('product-photos', $request->file('photo'));
         }
         $item->save();
 
@@ -69,7 +69,7 @@ class BrandProductController extends Controller
         $old = $product->photo_path;
 
         if ($request->hasFile('photo')) {
-            $product->photo_path = $request->file('photo')->store('product-photos', Media::DISK);
+            $product->photo_path = Media::forBrand($brand)->putFile('product-photos', $request->file('photo'));
         } elseif ($request->boolean('remove_photo')) {
             $product->photo_path = null;
         }
@@ -77,7 +77,7 @@ class BrandProductController extends Controller
         $product->save();
 
         if ($old && $old !== $product->photo_path) {
-            Media::disk()->delete($old);
+            Media::forgetBrandFile($brand, $old);
         }
 
         return redirect()->route('brands.products.show', [$brand, $product])->with('success', 'Entry updated.');
@@ -90,9 +90,7 @@ class BrandProductController extends Controller
         $photo = $product->photo_path;
         $product->delete();
 
-        if ($photo) {
-            Media::disk()->delete($photo);
-        }
+        Media::forgetBrandFile($brand, $photo);
 
         return redirect()->route('brands.show', ['brand' => $brand, 'tab' => 'products'])->with('success', 'Entry deleted.');
     }
@@ -101,9 +99,9 @@ class BrandProductController extends Controller
     public function photo(Brand $brand, BrandProduct $product): StreamedResponse
     {
         $this->authorize('view', $brand);
-        abort_unless($product->photo_path && Media::disk()->exists($product->photo_path), 404);
+        abort_unless($product->photo_path, 404);
 
-        return Media::response($product->photo_path, [
+        return Media::brandResponse($brand, $product->photo_path, [
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);

@@ -12,6 +12,8 @@ const props = defineProps({
     // 'url': results are stored paths/links (content media). 'file': the caller wants File objects (logo, avatar, photos)
     // that it uploads itself; there the Upload tab only chooses a file and Drive links are not offered.
     mode: { type: String, default: 'url' },
+    // The brand whose storage receives uploaded photos (content media). Required to upload in 'url' mode.
+    brandId: { type: Number, default: null },
 });
 const emit = defineEmits(['close', 'pick', 'files']);
 const fileMode = computed(() => props.mode === 'file');
@@ -40,7 +42,7 @@ async function loadLibrary(reset = false) {
     if (!next.value) return;
     loading.value = true;
     try {
-        const res = await fetch(`/content-media?page=${next.value}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        const res = await fetch(`/content-media?page=${next.value}${props.brandId ? `&brand_id=${props.brandId}` : ''}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
         const data = await res.json();
         items.value.push(...data.items);
         next.value = data.next;
@@ -107,12 +109,17 @@ async function onFiles(e) {
     e.target.value = '';
     if (!files.length) return;
     if (fileMode.value) return emit('files', files);
+    if (!props.brandId) {
+        error.value = 'Choose a brand first (Brief tab). Photos are stored in the brand\'s own storage.';
+        return;
+    }
     busy.value = true;
     error.value = '';
     const urls = [];
     for (const file of files) {
         const body = new FormData();
         body.append('image', file);
+        body.append('brand_id', props.brandId);
         try {
             const res = await fetch('/content-media', { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() } });
             const data = await res.json().catch(() => ({}));

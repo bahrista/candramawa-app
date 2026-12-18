@@ -11,6 +11,7 @@ const props = defineProps({
     errors: { type: Object, default: () => ({}) }, // form errors
     prefix: { type: String, required: true }, // e.g. "posts.threads_post.thread.0" (index in the cleaned list)
     first: Boolean,
+    brandId: { type: Number, default: null },
     last: Boolean,
     disabled: Boolean,
     maxMb: { type: Number, default: 2 },
@@ -34,7 +35,7 @@ const linkError = (i) => props.errors[`${props.prefix}.media_links.${cleanedInde
         <TextAreaField v-model="entry.caption" :rows="3" :maxlength="type.caption_limit" counter :disabled="disabled" placeholder="Text for this part of the thread" :error="errors[`${prefix}.caption`]" />
 
         <div class="mt-2">
-            <MediaField :list="entry.media_links" :max="type.max_media" :max-mb="maxMb" :disabled="disabled" :error-at="linkError" @changed="emit('focus-media')" />
+            <MediaField :brand-id="brandId" :list="entry.media_links" :max="type.max_media" :max-mb="maxMb" :disabled="disabled" :error-at="linkError" @changed="emit('focus-media')" />
             <p v-if="errors[`${prefix}.media_links`]" class="mt-1 text-xs text-red-600">{{ errors[`${prefix}.media_links`] }}</p>
         </div>
     </div>

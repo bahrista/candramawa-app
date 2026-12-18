@@ -21,7 +21,7 @@ class MediaLink implements ValidationRule
         }
 
         if (preg_match(self::UPLOAD, $value)) {
-            if (! Media::disk()->exists('content-media/'.basename($value))) {
+            if (Media::contentFile(basename($value)) === null) {
                 $fail('This uploaded photo no longer exists. Upload it again.');
             }
 

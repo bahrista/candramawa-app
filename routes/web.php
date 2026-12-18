@@ -84,6 +84,8 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
         Route::put('/{brand}', [BrandController::class, 'update'])->name('update');
         Route::delete('/{brand}', [BrandController::class, 'destroy'])->name('destroy');
         Route::get('/{brand}/logo', [BrandController::class, 'logo'])->name('logo');
+        Route::put('/{brand}/storage', [BrandController::class, 'updateStorage'])->name('storage.update');
+        Route::post('/{brand}/storage/test', [BrandController::class, 'testStorage'])->name('storage.test');
         Route::put('/{brand}/team', [BrandController::class, 'updateTeam'])->name('team.update');
 
         // Everything below belongs to one brand; scoped bindings return 404 for another brand's entry.
