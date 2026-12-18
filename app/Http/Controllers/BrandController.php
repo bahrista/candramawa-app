@@ -35,7 +35,7 @@ class BrandController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $brands = Brand::query()
-            ->with('creator:id,name')
+            ->with(['creator:id,name', 'agency:id,name'])
             ->visibleTo($user)
             ->inWorkspace()
             ->when($search !== '', fn ($q) => $q->where(

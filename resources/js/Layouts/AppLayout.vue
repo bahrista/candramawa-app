@@ -48,7 +48,7 @@ const rawGroups = computed(() => {
     if (locked.value) return [];
     const groups = [
         { key: 'main', title: null, items: [{ label: 'Dashboard', href: '/', icon: 'dashboard', match: '/' }] },
-        { key: 'workspace', title: 'Workspace', items: [{ label: 'Brands', href: '/brands', icon: 'brands', match: '/brands' }] },
+        { key: 'workspace', title: 'Manage', items: [{ label: 'Brands', href: '/brands', icon: 'brands', match: '/brands' }] },
         {
             key: 'content',
             title: 'Content Plan',
@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
                         <div class="px-3 py-1 text-[11px] uppercase tracking-wide opacity-60">Brands</div>
                         <button v-for="b in navBrands" :key="'b' + b.id" type="button" role="option" class="account-item w-full" :aria-selected="isPicked('brand', b.id)" @click="pick('brand', b.id)">
                             <span class="brand-dot" aria-hidden="true">{{ b.name[0].toUpperCase() }}</span>
-                            <span class="truncate">{{ b.name }}</span>
+                            <span class="min-w-0"><span class="block truncate">{{ b.name }}</span><span v-if="b.agency" class="block truncate text-[11px] opacity-60">{{ b.agency }}</span></span>
                         </button>
                     </template>
                 </div>
