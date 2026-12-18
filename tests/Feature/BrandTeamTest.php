@@ -36,7 +36,7 @@ class BrandTeamTest extends TestCase
 
     public function test_the_person_who_creates_a_brand_starts_as_its_brand_owner(): void
     {
-        $me = User::factory()->create();
+        $me = User::factory()->superadmin()->create();
 
         $this->actingAs($me)->post('/brands', ['name' => 'Kopi Senja', 'color' => '#aa5500'])
             ->assertRedirect('/brands/'.Brand::firstOrFail()->id.'?tab=team');

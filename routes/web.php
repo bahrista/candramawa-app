@@ -87,11 +87,11 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
 
     Route::prefix('brands')->name('brands.')->group(function () {
         Route::get('/', [BrandController::class, 'index'])->name('index');
-        Route::get('/create', [BrandController::class, 'create'])->name('create');
+        Route::get('/create', [BrandController::class, 'create'])->middleware('superadmin')->name('create');
         Route::get('/deleted', [BrandController::class, 'deleted'])->name('deleted');
         Route::post('/{id}/restore', [BrandController::class, 'restore'])->whereNumber('id')->name('restore');
         Route::delete('/{id}/permanent', [BrandController::class, 'forceDelete'])->whereNumber('id')->name('force-delete');
-        Route::post('/', [BrandController::class, 'store'])->name('store');
+        Route::post('/', [BrandController::class, 'store'])->middleware('superadmin')->name('store');
         Route::get('/{brand}', [BrandController::class, 'show'])->name('show');
         Route::get('/{brand}/edit', [BrandController::class, 'edit'])->name('edit');
         Route::put('/{brand}', [BrandController::class, 'update'])->name('update');

@@ -36,7 +36,7 @@ class BrandTest extends TestCase
 
     public function test_user_creates_brand_and_becomes_its_owner(): void
     {
-        $u = User::factory()->create();
+        $u = User::factory()->superadmin()->create();
 
         $this->actingAs($u)->post('/brands', [
             'name' => '  Kopi Senja ', 'description' => 'Coffee', 'color' => '#FF8800',
@@ -50,23 +50,31 @@ class BrandTest extends TestCase
 
     public function test_default_color_applies_and_description_blank_is_null(): void
     {
-        $this->actingAs(User::factory()->create())->post('/brands', ['name' => 'A', 'description' => '', 'color' => ''])
+        $this->actingAs(User::factory()->superadmin()->create())->post('/brands', ['name' => 'A', 'description' => '', 'color' => ''])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('#2271b1', Brand::first()->color);
         $this->assertNull(Brand::first()->description);
     }
 
+    public function test_only_a_superadmin_creates_brands(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/brands/create')->assertForbidden();
+        $this->post('/brands', ['name' => 'X'])->assertForbidden();
+        $this->assertSame(0, Brand::count());
+    }
+
     public function test_validation(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->superadmin()->create())
             ->post('/brands', ['name' => '', 'color' => 'red'])
             ->assertSessionHasErrors(['name', 'color']);
     }
 
     public function test_created_by_cannot_be_forged_from_the_form(): void
     {
-        $u = User::factory()->create();
+        $u = User::factory()->superadmin()->create();
         $other = User::factory()->create();
 
         $this->actingAs($u)->post('/brands', ['name' => 'A', 'created_by' => $other->id]);
@@ -114,7 +122,7 @@ class BrandTest extends TestCase
     public function test_logo_replace_and_remove_delete_old_files(): void
     {
         Storage::fake('media');
-        $u = User::factory()->create();
+        $u = User::factory()->superadmin()->create();
         $this->actingAs($u)->post('/brands', ['name' => 'A', 'logo' => UploadedFile::fake()->image('1.png')]);
         $brand = Brand::first();
         $first = $brand->logo_path;
@@ -133,7 +141,7 @@ class BrandTest extends TestCase
     public function test_logo_rejects_non_images_and_oversize(): void
     {
         Storage::fake('media');
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->superadmin()->create());
 
         $this->post('/brands', ['name' => 'A', 'logo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])
             ->assertSessionHasErrors('logo');
