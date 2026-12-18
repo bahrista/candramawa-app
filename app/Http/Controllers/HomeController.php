@@ -18,7 +18,7 @@ class HomeController extends Controller
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
-        $plans = fn () => ContentPlan::query()->visibleTo($user);
+        $plans = fn () => ContentPlan::query()->visibleTo($user)->inWorkspace();
 
         $byStatus = $plans()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
@@ -41,7 +41,7 @@ class HomeController extends Controller
 
         return Inertia::render('Home', [
             'stats' => [
-                'brands' => Brand::query()->visibleTo($user)->count(),
+                'brands' => Brand::query()->visibleTo($user)->inWorkspace()->count(),
                 'plans' => (int) $byStatus->sum(),
                 'overdue' => $overdue,
                 'this_week' => $plans()->whereBetween('publish_at', [now(), now()->addDays(7)])->count(),

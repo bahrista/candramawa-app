@@ -30,6 +30,7 @@ const find = () => router.get('/brands', { search: search.value }, { preserveSta
                     <BrandLogo :name="b.name" :url="b.logo_url" :color="b.color" :size="48" />
                     <div class="min-w-0">
                         <Link :href="`/brands/${b.id}`" class="block truncate font-medium text-indigo-600 hover:underline">{{ b.name }}</Link>
+                        <div v-if="b.agency" class="truncate text-xs font-medium text-indigo-600">Agency: {{ b.agency }}</div>
                         <div v-if="b.creator" class="truncate text-xs text-slate-500">by {{ b.creator }}</div>
                     </div>
                 </div>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AgencyController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\BrandController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -70,6 +72,17 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
         Route::get('/', [ReportController::class, 'index'])->name('index');
         Route::get('/content', [ReportController::class, 'content'])->name('content');
         Route::get('/team', [ReportController::class, 'team'])->name('team');
+    });
+
+    Route::post('/workspace', [WorkspaceController::class, 'update'])->name('workspace.update');
+
+    Route::middleware('superadmin')->prefix('agencies')->name('agencies.')->group(function () {
+        Route::get('/', [AgencyController::class, 'index'])->name('index');
+        Route::get('/create', [AgencyController::class, 'create'])->name('create');
+        Route::post('/', [AgencyController::class, 'store'])->name('store');
+        Route::get('/{agency}/edit', [AgencyController::class, 'edit'])->name('edit');
+        Route::put('/{agency}', [AgencyController::class, 'update'])->name('update');
+        Route::delete('/{agency}', [AgencyController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('brands')->name('brands.')->group(function () {

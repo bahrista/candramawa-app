@@ -3,8 +3,8 @@ import { reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 
 // Brand + publish date range. Presets fill the dates in; everything is sent as query parameters.
-const props = defineProps({ url: String, filters: Object, brands: Array });
-const f = reactive({ brand: props.filters.brand ?? '', from: props.filters.from ?? '', to: props.filters.to ?? '' });
+const props = defineProps({ url: String, filters: Object, brands: Array, agencies: { type: Array, default: () => [] } });
+const f = reactive({ agency: props.filters.agency ?? '', brand: props.filters.brand ?? '', from: props.filters.from ?? '', to: props.filters.to ?? '' });
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const apply = () => router.get(props.url, Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null)), { preserveState: true, preserveScroll: true, replace: true });
@@ -21,6 +21,12 @@ const preset = (kind) => {
 
 <template>
     <form class="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3" @submit.prevent="apply">
+        <label v-if="agencies.length" class="text-xs text-stone-text">Agency
+            <select v-model="f.agency" class="mt-1 block rounded-md border border-slate-300 bg-surface px-2 py-1.5 text-sm text-ink" @change="apply">
+                <option value="">All agencies</option>
+                <option v-for="a in agencies" :key="a.id" :value="a.id">{{ a.name }}</option>
+            </select>
+        </label>
         <label class="text-xs text-stone-text">Brand
             <select v-model="f.brand" class="mt-1 block rounded-md border border-slate-300 bg-surface px-2 py-1.5 text-sm text-ink" @change="apply">
                 <option value="">All brands</option>

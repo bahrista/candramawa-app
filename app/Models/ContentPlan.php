@@ -121,9 +121,18 @@ class ContentPlan extends Model
                             ->orWhere('copywriter_id', $user->id)
                             ->orWhere('publisher_id', $user->id)
                             ->orWhereIn('brand_id', BrandMember::query()->select('brand_id')->where('user_id', $user->id))
-                            ->orWhereIn('brand_id', Brand::query()->select('id')->where('created_by', $user->id)));
+                            ->orWhereIn('brand_id', Brand::query()->select('id')->where('created_by', $user->id))
+                            ->orWhereIn('brand_id', Brand::query()->select('id')->whereIn('agency_id', $user->agencies()->select('agencies.id'))));
                 });
         });
+    }
+
+    /** Narrow to the workspace picked in the header (no-op when none). */
+    public function scopeInWorkspace(Builder $query): Builder
+    {
+        $ids = \App\Support\Workspace::brandIds();
+
+        return $ids === null ? $query : $query->whereIn($query->getModel()->getTable().'.brand_id', $ids);
     }
 
     public function scopeInvolving(Builder $query, User $user): Builder

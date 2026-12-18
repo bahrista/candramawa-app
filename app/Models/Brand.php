@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BrandRole;
+use App\Support\Workspace;
 use Database\Factories\BrandFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,6 +51,16 @@ class Brand extends Model
             'throw' => false,
             'report' => false,
         ];
+    }
+
+    public function agency(): BelongsTo
+    {
+        return $this->belongsTo(Agency::class);
+    }
+
+    public function isManagedByAgencyOf(User $user): bool
+    {
+        return $this->agency_id !== null && $user->agencies()->whereKey($this->agency_id)->exists();
     }
 
     public function mediaFiles(): HasMany
@@ -110,7 +121,16 @@ class Brand extends Model
         }
 
         return $query->where(fn (Builder $q) => $q->where('created_by', $user->id)
-            ->orWhereIn('id', BrandMember::query()->select('brand_id')->where('user_id', $user->id)));
+            ->orWhereIn('id', BrandMember::query()->select('brand_id')->where('user_id', $user->id))
+            ->orWhereIn('agency_id', $user->agencies()->select('agencies.id')));
+    }
+
+    /** Narrow to the workspace picked in the header (no-op when none). */
+    public function scopeInWorkspace(Builder $query): Builder
+    {
+        $ids = Workspace::brandIds();
+
+        return $ids === null ? $query : $query->whereIn($query->getModel()->getTable().'.id', $ids);
     }
 
     /** Brands a person may plan content for: their own, or where they are Brand Owner / Content Manager. */
@@ -122,7 +142,8 @@ class Brand extends Model
 
         return $query->where(fn (Builder $q) => $q->where('created_by', $user->id)
             ->orWhereIn('id', BrandMember::query()->select('brand_id')->where('user_id', $user->id)
-                ->whereIn('role', [BrandRole::BrandOwner->value, BrandRole::ContentManager->value])));
+                ->whereIn('role', [BrandRole::BrandOwner->value, BrandRole::ContentManager->value]))
+            ->orWhereIn('agency_id', $user->agencies()->select('agencies.id')));
     }
 
     /** @param  BrandRole|list<BrandRole>|null  $roles  null means "any role" */

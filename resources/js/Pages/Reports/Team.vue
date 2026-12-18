@@ -4,7 +4,7 @@ import { Head } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import ReportFilters from '../../Components/Report/ReportFilters.vue';
 
-const props = defineProps({ filters: Object, brands: Array, report: Object });
+const props = defineProps({ filters: Object, brands: Array, agencies: Array, report: Object });
 const fmt = (v, unit = '') => (v === null || v === undefined ? '–' : `${v}${unit}`);
 const s = computed(() => props.report.summary);
 // shade of a count cell: the larger the share of the type's plans, the darker
@@ -17,8 +17,8 @@ const rateTone = (v, goodAbove) => (v === null ? '' : (goodAbove ? v >= 80 : v <
     <Head title="Team Performance" />
     <AppLayout>
         <h1 class="mb-1 text-2xl font-semibold">Team Performance</h1>
-        <p class="mb-4 text-sm text-stone-text">Based on the content plans of the brands you manage. A plan counts for every person on it (owner, multimedia, copywriter or publisher).</p>
-        <ReportFilters url="/reports/team" :filters="filters" :brands="brands" />
+        <p class="mb-4 text-sm text-stone-text">Based on the content plans of the brands you manage. Pick an agency to see the performance of its whole team across all its brands. A plan counts for every person on it (owner, multimedia, copywriter or publisher).</p>
+        <ReportFilters url="/reports/team" :filters="filters" :brands="brands" :agencies="agencies" />
 
         <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div class="rounded-lg border border-line bg-surface p-4"><div class="text-xs text-stone-text">People</div><div class="mt-1 font-display text-2xl font-semibold">{{ s.people }}</div></div>

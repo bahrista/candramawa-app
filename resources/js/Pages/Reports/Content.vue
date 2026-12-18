@@ -5,7 +5,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import BarList from '../../Components/Report/BarList.vue';
 import ReportFilters from '../../Components/Report/ReportFilters.vue';
 
-const props = defineProps({ filters: Object, brands: Array, report: Object });
+const props = defineProps({ filters: Object, brands: Array, agencies: Array, report: Object });
 
 const tone = { draft: 'bg-slate-300', in_production: 'bg-amber-400', in_review: 'bg-violet-400', approved: 'bg-green-500', published: 'bg-sky-500' };
 const k = computed(() => props.report.kpis);
@@ -30,7 +30,7 @@ const cards = computed(() => [
     <Head title="Content Report" />
     <AppLayout>
         <h1 class="mb-4 text-2xl font-semibold">Content Report</h1>
-        <ReportFilters url="/reports/content" :filters="filters" :brands="brands" />
+        <ReportFilters url="/reports/content" :filters="filters" :brands="brands" :agencies="agencies" />
 
         <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
             <div v-for="c in cards" :key="c.label" class="rounded-lg border bg-surface p-4" :class="c.alert ? 'border-crimson' : 'border-line'">

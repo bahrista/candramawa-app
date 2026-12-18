@@ -2,9 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Agency;
 use App\Models\Brand;
 use App\Models\User;
 use App\Support\Settings;
+use App\Support\Workspace;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -26,7 +28,11 @@ class HandleInertiaRequests extends Middleware
                 : 0,
             // Daftar brand untuk pemilih brand di header (hanya yang boleh dilihat pengguna).
             'navBrands' => fn () => $user && ! $user->must_change_password
-                ? Brand::query()->visibleTo($user)->orderBy('name')->limit(100)->get(['id', 'name'])
+                ? Brand::query()->with('agency:id,name')->visibleTo($user)->orderBy('name')->limit(100)->get(['id', 'name', 'agency_id'])->map(fn (Brand $b) => ['id' => $b->id, 'name' => $b->name, 'agency' => $b->agency?->name])
+                : [],
+            'workspace' => fn () => $user && ! $user->must_change_password ? Workspace::current($request) : null,
+            'navAgencies' => fn () => $user && ! $user->must_change_password
+                ? Agency::managedBy($user)->orderBy('name')->limit(100)->get(['id', 'name'])
                 : [],
             'allowRegistration' => Settings::bool('allow_registration'),
             'auth' => [

@@ -51,7 +51,7 @@ class ContentPlanController extends Controller
         $user = $request->user();
         $filters = $this->filters($request);
 
-        $base = ContentPlan::query()->visibleTo($user);
+        $base = ContentPlan::query()->visibleTo($user)->inWorkspace();
         $this->applyFilters($base, $filters, $user);
 
         // Counts for the "All | Draft | In Production | In Review" links ignore the status filter.
@@ -89,7 +89,7 @@ class ContentPlanController extends Controller
             'statuses' => collect(ContentStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()])->all(),
             'contentTypes' => ContentTypes::tree(),
             'brands' => Brand::query()
-                ->whereIn('id', ContentPlan::query()->visibleTo($user)->select('brand_id'))
+                ->whereIn('id', ContentPlan::query()->visibleTo($user)->inWorkspace()->select('brand_id'))
                 ->orderBy('name')->get(['id', 'name'])->all(),
         ]);
     }
