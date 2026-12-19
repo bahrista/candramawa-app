@@ -7,6 +7,7 @@ use App\Enums\ContentStatus;
 use App\Http\Requests\BrandRequest;
 use App\Support\ActivityLog;
 use App\Models\Brand;
+use App\Models\BrandDigitalAsset;
 use App\Models\BrandMember;
 use App\Models\ContentPlan;
 use App\Models\User;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BrandController extends Controller
 {
-    private const TABS = ['overview', 'team', 'pillars', 'knowledge', 'products'];
+    private const TABS = ['overview', 'team', 'pillars', 'knowledge', 'products', 'assets'];
 
     public function index(Request $request): Response
     {
@@ -93,6 +94,7 @@ class BrandController extends Controller
             'pillars' => fn ($q) => $q->withCount('contentPlans'),
             'knowledgeItems',
             'products',
+            'digitalAssets',
         ]);
 
         $team = [];
@@ -149,6 +151,10 @@ class BrandController extends Controller
                 'is_active' => $p->is_active,
                 'share_url' => $p->shareUrl(),
             ])->values()->all(),
+            'assets' => $brand->digitalAssets->map(fn ($a) => [
+                'id' => $a->id, 'platform' => $a->platform, 'username' => $a->username, 'url' => $a->url, 'note' => $a->note,
+            ])->values()->all(),
+            'platforms' => BrandDigitalAsset::PLATFORMS,
             'stats' => [
                 'plans' => (int) $plans->sum(),
                 'in_production' => (int) ($plans[ContentStatus::InProduction->value] ?? 0),
@@ -172,6 +178,7 @@ class BrandController extends Controller
             'endpoint' => $brand->storage['endpoint'] ?? '',
             'path_style' => (bool) ($brand->storage['path_style'] ?? false),
             'has_secret' => filled($brand->storage['secret'] ?? null),
+            'content_media_upload' => (bool) $brand->content_media_upload,
         ] : null;
 
         return Inertia::render('Brands/Edit', ['brand' => $this->present($brand), 'canDelete' => $user->can('delete', $brand), 'storage' => $storage]);
@@ -336,7 +343,11 @@ class BrandController extends Controller
             'region' => ['nullable', 'string', 'max:60'],
             'endpoint' => ['nullable', 'url', 'max:255'],
             'path_style' => ['nullable', 'boolean'],
+            'content_media_upload' => ['nullable', 'boolean'],
         ]);
+
+        // Drive-only brands never store content photos on a server; the files already uploaded stay where they are.
+        $brand->content_media_upload = $request->has('content_media_upload') ? (bool) $data['content_media_upload'] : (bool) $brand->content_media_upload;
 
         $new = null;
         if ($data['driver'] === 's3') {

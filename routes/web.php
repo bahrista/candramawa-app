@@ -5,7 +5,9 @@ use App\Http\Controllers\AgencyController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\BrandDigitalAssetController;
 use App\Http\Controllers\BrandKnowledgeController;
+use App\Http\Controllers\ContentTypeSettingsController;
 use App\Http\Controllers\BrandPillarController;
 use App\Http\Controllers\BrandProductController;
 use App\Http\Controllers\ContentMediaController;
@@ -109,6 +111,9 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
 
         // Everything below belongs to one brand; scoped bindings return 404 for another brand's entry.
         Route::scopeBindings()->group(function () {
+            Route::post('/{brand}/assets', [BrandDigitalAssetController::class, 'store'])->name('assets.store');
+            Route::put('/{brand}/assets/{digitalAsset}', [BrandDigitalAssetController::class, 'update'])->name('assets.update');
+            Route::delete('/{brand}/assets/{digitalAsset}', [BrandDigitalAssetController::class, 'destroy'])->name('assets.destroy');
             Route::post('/{brand}/pillars', [BrandPillarController::class, 'store'])->name('pillars.store');
             Route::put('/{brand}/pillars/{pillar}', [BrandPillarController::class, 'update'])->name('pillars.update');
             Route::patch('/{brand}/pillars/{pillar}/archive', [BrandPillarController::class, 'archive'])->name('pillars.archive');
@@ -155,6 +160,10 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
             Route::get('/media', [SettingsController::class, 'media'])->name('media');
             Route::put('/media', [SettingsController::class, 'updateMedia'])->name('media.update');
             Route::post('/media/test', [SettingsController::class, 'testMedia'])->middleware('throttle:5,1')->name('media.test');
+            Route::get('/content-types', [ContentTypeSettingsController::class, 'index'])->name('content-types');
+            Route::post('/content-types', [ContentTypeSettingsController::class, 'store'])->name('content-types.store');
+            Route::put('/content-types/{type}', [ContentTypeSettingsController::class, 'update'])->name('content-types.update');
+            Route::delete('/content-types/{type}', [ContentTypeSettingsController::class, 'destroy'])->name('content-types.destroy');
             Route::get('/email', [SettingsController::class, 'email'])->name('email');
             Route::put('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
             Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:5,1')->name('email.test');

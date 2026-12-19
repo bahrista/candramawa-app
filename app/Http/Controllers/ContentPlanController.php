@@ -579,6 +579,7 @@ class ContentPlanController extends Controller
 
         return Present::brand($brand) + [
             'can_manage' => $user->can('manageAssets', $brand),
+            'media_upload' => (bool) $brand->content_media_upload,
             'pillars' => $brand->pillars
                 ->filter(fn ($p) => ! $p->isArchived() || $p->id === $plan?->content_pillar_id)
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'archived' => $p->isArchived()])

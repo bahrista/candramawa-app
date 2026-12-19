@@ -28,7 +28,7 @@ class Brand extends Model
 
     protected function casts(): array
     {
-        return ['storage' => 'encrypted:array', 'previous_storage' => 'encrypted:array'];
+        return ['storage' => 'encrypted:array', 'previous_storage' => 'encrypted:array', 'content_media_upload' => 'boolean'];
     }
 
     /** The brand's own S3 disk definition when it has a complete one; null means the app-wide Media Storage. */
@@ -71,6 +71,11 @@ class Brand extends Model
     public function isManagedByAgencyOf(User $user): bool
     {
         return $this->agency_id !== null && $user->agencies()->whereKey($this->agency_id)->exists();
+    }
+
+    public function digitalAssets(): HasMany
+    {
+        return $this->hasMany(BrandDigitalAsset::class)->orderBy('id');
     }
 
     public function mediaFiles(): HasMany
