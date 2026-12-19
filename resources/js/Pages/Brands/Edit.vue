@@ -20,7 +20,7 @@ const form = useForm({
 const submit = () => form.post(`/brands/${props.brand.id}`, { forceFormData: true });
 
 const errors = usePage().props.errors;
-const storageForm = useForm({ driver: 'default', key: '', secret: '', bucket: '', region: '', endpoint: '', path_style: false, ...(props.storage ?? {}) });
+const storageForm = useForm({ driver: 'default', key: '', secret: '', bucket: '', region: '', endpoint: '', path_style: false, content_media_upload: true, ...(props.storage ?? {}) });
 const saveStorage = () => storageForm.put(`/brands/${props.brand.id}/storage`, { preserveScroll: true, onSuccess: () => storageForm.reset('secret') });
 const testStorage = () => router.post(`/brands/${props.brand.id}/storage/test`, {}, { preserveScroll: true });
 </script>
@@ -51,6 +51,12 @@ const testStorage = () => router.post(`/brands/${props.brand.id}/storage/test`, 
                     <input v-model="storageForm.path_style" type="checkbox" class="rounded border-slate-300" /> Use path-style URLs (MinIO and some others)
                 </label>
             </template>
+            <div class="rounded-md border border-slate-200 p-3">
+                <label class="flex items-start gap-2 text-sm text-slate-700">
+                    <input v-model="storageForm.content_media_upload" type="checkbox" class="mt-0.5 rounded border-slate-300" />
+                    <span><b>Allow uploading content media</b><br /><span class="text-xs text-slate-500">Turn off to accept only Google Drive links for content plan media: nothing from this brand's content is uploaded to a server. Files already uploaded stay where they are.</span></span>
+                </label>
+            </div>
             <p v-if="errors.test" class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{{ errors.test }}</p>
             <div class="flex gap-2">
                 <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50" :disabled="storageForm.processing">Save storage</button>

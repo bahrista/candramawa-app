@@ -33,10 +33,18 @@ final class Media
         return $config ? Storage::build($config) : self::disk();
     }
 
-    /** The disk that currently holds a brand file: the brand's own first, then the app-wide one (not copied yet). */
+    /** The brand's previous bucket, while files are still being moved out of it. */
+    public static function previousForBrand(Brand $brand): ?Filesystem
+    {
+        $config = $brand->previousStorageDisk();
+
+        return $config ? Storage::build($config) : null;
+    }
+
+    /** The disk that currently holds a brand file: the brand's own first, then its previous bucket, then the app-wide one. */
     public static function locate(Brand $brand, string $path): ?Filesystem
     {
-        foreach ([self::forBrand($brand), self::disk()] as $disk) {
+        foreach (array_filter([self::forBrand($brand), self::previousForBrand($brand), self::disk()]) as $disk) {
             if ($disk->exists($path)) {
                 return $disk;
             }
@@ -81,6 +89,7 @@ final class Media
     public static function copyBrandFiles(Brand $brand, Filesystem $from, Filesystem $to, ?int $limit = null): array
     {
         $copied = $failed = $left = 0;
+        $limit === null && @set_time_limit(0);
         foreach ($brand->filePaths() as $path) {
             if ($limit !== null && $copied + $failed >= $limit) {
                 $left++;

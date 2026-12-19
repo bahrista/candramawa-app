@@ -9,6 +9,7 @@ import TeamTab from '../../Components/Brand/TeamTab.vue';
 import PillarsTab from '../../Components/Brand/PillarsTab.vue';
 import KnowledgeList from '../../Components/Brand/KnowledgeList.vue';
 import ProductList from '../../Components/Brand/ProductList.vue';
+import AssetsTab from '../../Components/Brand/AssetsTab.vue';
 
 const props = defineProps({
     brand: Object,
@@ -20,6 +21,8 @@ const props = defineProps({
     pillars: Array,
     knowledge: Array,
     products: Array,
+    assets: Array,
+    platforms: Object,
     stats: Object,
 });
 
@@ -29,6 +32,7 @@ const tabs = computed(() => [
     { key: 'pillars', label: 'Content Pillars', count: props.pillars.length },
     { key: 'knowledge', label: 'Knowledge Base', count: props.knowledge.length },
     { key: 'products', label: 'Products & Services', count: props.products.length },
+    { key: 'assets', label: 'Digital Assets', count: props.assets.length },
 ]);
 </script>
 
@@ -75,5 +79,6 @@ const tabs = computed(() => [
         <PillarsTab v-else-if="tab === 'pillars'" :brand="brand" :pillars="pillars" :can-manage="abilities.manageAssets" />
         <KnowledgeList v-else-if="tab === 'knowledge'" :brand="brand" :items="knowledge" :can-manage="abilities.manageAssets" />
         <ProductList v-else-if="tab === 'products'" :brand="brand" :items="products" :can-manage="abilities.manageAssets" />
+        <AssetsTab v-else-if="tab === 'assets'" :brand="brand" :assets="assets" :platforms="platforms" :can-manage="abilities.manageAssets" />
     </AppLayout>
 </template>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { parseDriveLink } from '../../lib/drive';
 
 // "Add media" dialog: upload photos (stored where Media Storage says) or paste Google Drive links.
@@ -17,7 +18,9 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'pick', 'files']);
 const fileMode = computed(() => props.mode === 'file');
-const tabs = computed(() => [['upload', 'Upload photo'], ['library', 'Media library'], ...(fileMode.value ? [] : [['drive', 'Google Drive link']])]);
+// A brand can be set to Google Drive links only (Edit brand > Storage): no upload, no library.
+const driveOnly = computed(() => !fileMode.value && props.brandId !== null && (usePage().props.brands ?? []).find((b) => b.id === props.brandId)?.media_upload === false);
+const tabs = computed(() => driveOnly.value ? [['drive', 'Google Drive link']] : [['upload', 'Upload photo'], ['library', 'Media library'], ...(fileMode.value ? [] : [['drive', 'Google Drive link']])]);
 
 const tab = ref('upload');
 const drive = ref('');
@@ -93,7 +96,7 @@ async function remove(it) {
 
 watch(() => props.open, (v) => {
     if (v) {
-        tab.value = 'upload';
+        tab.value = driveOnly.value ? 'drive' : 'upload';
         drive.value = '';
         error.value = '';
         selected.value = [];

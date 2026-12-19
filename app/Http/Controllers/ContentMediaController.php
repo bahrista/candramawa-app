@@ -27,6 +27,7 @@ class ContentMediaController extends Controller
 
         $brand = Brand::findOrFail($request->integer('brand_id'));
         $this->authorize('view', $brand);
+        abort_unless($brand->content_media_upload, 422, 'This brand only accepts Google Drive links for content media.');
 
         $file = $request->file('image');
         $extension = $file->guessExtension() === 'jpeg' ? 'jpg' : $file->guessExtension();

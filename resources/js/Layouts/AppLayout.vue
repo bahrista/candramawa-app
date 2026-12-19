@@ -72,6 +72,7 @@ const rawGroups = computed(() => {
     const can = (needs) => (needs === 'superadmin' ? user.value.is_superadmin : user.value.permissions.includes(needs));
     const system = [
         { label: 'Branding & General', href: '/settings/general', icon: 'sliders', match: '/settings/general', needs: 'settings.manage' },
+        { label: 'Content Types', href: '/settings/content-types', icon: 'sliders', match: '/settings/content-types', needs: 'settings.manage' },
         { label: 'Email', href: '/settings/email', icon: 'mail', match: '/settings/email', needs: 'settings.manage' },
         { label: 'Media Storage', href: '/settings/media', icon: 'image', match: '/settings/media', needs: 'settings.manage' },
         { label: 'User Management', href: '/users', icon: 'users', match: '/users', needs: 'users.manage', badge: page.props.pendingRegistrations || 0 },

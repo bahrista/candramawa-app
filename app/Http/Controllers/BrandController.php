@@ -7,6 +7,7 @@ use App\Enums\ContentStatus;
 use App\Http\Requests\BrandRequest;
 use App\Support\ActivityLog;
 use App\Models\Brand;
+use App\Models\BrandDigitalAsset;
 use App\Models\BrandMember;
 use App\Models\ContentPlan;
 use App\Models\User;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BrandController extends Controller
 {
-    private const TABS = ['overview', 'team', 'pillars', 'knowledge', 'products'];
+    private const TABS = ['overview', 'team', 'pillars', 'knowledge', 'products', 'assets'];
 
     public function index(Request $request): Response
     {
@@ -93,6 +94,7 @@ class BrandController extends Controller
             'pillars' => fn ($q) => $q->withCount('contentPlans'),
             'knowledgeItems',
             'products',
+            'digitalAssets',
         ]);
 
         $team = [];
@@ -149,6 +151,10 @@ class BrandController extends Controller
                 'is_active' => $p->is_active,
                 'share_url' => $p->shareUrl(),
             ])->values()->all(),
+            'assets' => $brand->digitalAssets->map(fn ($a) => [
+                'id' => $a->id, 'platform' => $a->platform, 'username' => $a->username, 'url' => $a->url, 'note' => $a->note,
+            ])->values()->all(),
+            'platforms' => BrandDigitalAsset::PLATFORMS,
             'stats' => [
                 'plans' => (int) $plans->sum(),
                 'in_production' => (int) ($plans[ContentStatus::InProduction->value] ?? 0),
@@ -172,6 +178,7 @@ class BrandController extends Controller
             'endpoint' => $brand->storage['endpoint'] ?? '',
             'path_style' => (bool) ($brand->storage['path_style'] ?? false),
             'has_secret' => filled($brand->storage['secret'] ?? null),
+            'content_media_upload' => (bool) $brand->content_media_upload,
         ] : null;
 
         return Inertia::render('Brands/Edit', ['brand' => $this->present($brand), 'canDelete' => $user->can('delete', $brand), 'storage' => $storage]);
@@ -336,7 +343,11 @@ class BrandController extends Controller
             'region' => ['nullable', 'string', 'max:60'],
             'endpoint' => ['nullable', 'url', 'max:255'],
             'path_style' => ['nullable', 'boolean'],
+            'content_media_upload' => ['nullable', 'boolean'],
         ]);
+
+        // Drive-only brands never store content photos on a server; the files already uploaded stay where they are.
+        $brand->content_media_upload = $request->has('content_media_upload') ? (bool) $data['content_media_upload'] : (bool) $brand->content_media_upload;
 
         $new = null;
         if ($data['driver'] === 's3') {
@@ -362,14 +373,23 @@ class BrandController extends Controller
         }
 
         $from = Media::forBrand($brand);
+        // Remember the bucket we are leaving: files not copied yet stay readable from it (and it is never emptied).
+        $leaving = $brand->storageDisk() ? $brand->storage : $brand->previous_storage;
         $brand->storage = $new;
+        $brand->previous_storage = $leaving;
         $brand->save();
         $to = Media::forBrand($brand);
 
         $message = $new ? "{$brand->name} now has its own S3 storage." : "{$brand->name} uses the shared Media Storage again.";
         if ($brand->storageDisk() !== null || $new === null) {
-            [$copied, $failed, $left] = Media::copyBrandFiles($brand, $from, $to, 40);
-            $message .= " {$copied} existing file(s) copied.".(($failed || $left) ? ' '.($failed + $left)." more still on the old storage (they stay visible): run php artisan media:copy --brand={$brand->id}." : '');
+            [$copied, $failed] = Media::copyBrandFiles($brand, $from, $to);
+            $message .= " {$copied} existing file(s) copied (logo, product photos and content media); the old bucket is left untouched.";
+            if ($failed) {
+                $message .= " {$failed} file(s) could not be copied yet and stay visible from the old storage: save again to retry, or run php artisan media:copy --brand={$brand->id}.";
+            } else {
+                $brand->previous_storage = null;
+                $brand->save();
+            }
         }
 
         ActivityLog::record('brand.storage', "Changed storage of brand {$brand->name} (".($new ? 's3' : 'shared').')');

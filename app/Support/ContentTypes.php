@@ -33,7 +33,43 @@ final class ContentTypes
             }
         }
 
+        // Types added by a Superadmin (Settings > Content Types) go under "Other".
+        foreach (self::custom() as $c) {
+            $all[$c->key()] = [
+                'key' => $c->key(),
+                'label' => $c->label,
+                'full_label' => $c->label,
+                'platform' => 'other',
+                'platform_label' => config('content_types.platforms.other.label', 'Other'),
+                'icon' => $c->has_text ? 'text' : 'flyer',
+                'preview' => $c->has_text ? 'text' : 'document',
+                'min_media' => 0,
+                'max_media' => (int) $c->max_media,
+                'multiple' => $c->max_media > 1,
+                'caption_required' => false,
+                'caption_limit' => 5000,
+                'has_text' => (bool) $c->has_text,
+                'thread_max' => 0,
+            ];
+        }
+
         return $all;
+    }
+
+    /** @return \Illuminate\Support\Collection<int, \App\Models\CustomContentType> */
+    private static function custom()
+    {
+        static $cache = null;
+        if (app()->runningUnitTests() || $cache === null) {
+            try {
+                $cache = \Illuminate\Support\Facades\Schema::hasTable('custom_content_types')
+                    ? \App\Models\CustomContentType::query()->orderBy('id')->get() : collect();
+            } catch (\Throwable) {
+                $cache = collect();
+            }
+        }
+
+        return $cache;
     }
 
     /** @return list<array{key: string, label: string, types: list<array<string, mixed>>}> */
