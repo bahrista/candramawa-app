@@ -24,7 +24,7 @@ class BrandDeleteTest extends TestCase
 
     public function test_a_deleted_brand_and_its_plans_disappear_and_can_be_restored(): void
     {
-        $brand = Brand::factory()->create();
+        $brand = Brand::factory()->create(['name' => 'Acme Studio']);
         $owner = $this->ownerOf($brand);
         $plan = ContentPlan::factory()->create(['brand_id' => $brand->id, 'content_manager_id' => $owner->id]);
 
@@ -35,7 +35,7 @@ class BrandDeleteTest extends TestCase
         $this->get("/brands/{$brand->id}")->assertNotFound();
         $this->get("/content-plans/{$plan->id}")->assertNotFound();
         $this->get('/content-plans')->assertOk()->assertDontSee($plan->title);
-        $this->get('/brands/deleted')->assertOk()->assertSee(e($brand->name), false);
+        $this->get('/brands/deleted')->assertOk()->assertSee('Acme Studio');
 
         $this->post("/brands/{$brand->id}/restore")->assertRedirect("/brands/{$brand->id}");
         $this->assertNotSoftDeleted($brand);
