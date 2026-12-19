@@ -35,7 +35,7 @@ class BrandDeleteTest extends TestCase
         $this->get("/brands/{$brand->id}")->assertNotFound();
         $this->get("/content-plans/{$plan->id}")->assertNotFound();
         $this->get('/content-plans')->assertOk()->assertDontSee($plan->title);
-        $this->get('/brands/deleted')->assertOk()->assertSee($brand->name);
+        $this->get('/brands/deleted')->assertOk()->assertSee(e($brand->name), false);
 
         $this->post("/brands/{$brand->id}/restore")->assertRedirect("/brands/{$brand->id}");
         $this->assertNotSoftDeleted($brand);
