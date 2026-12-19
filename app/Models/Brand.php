@@ -24,17 +24,27 @@ class Brand extends Model
 
     public const DEFAULT_COLOR = '#2271b1';
 
-    protected $hidden = ['storage'];
+    protected $hidden = ['storage', 'previous_storage'];
 
     protected function casts(): array
     {
-        return ['storage' => 'encrypted:array'];
+        return ['storage' => 'encrypted:array', 'previous_storage' => 'encrypted:array'];
     }
 
     /** The brand's own S3 disk definition when it has a complete one; null means the app-wide Media Storage. */
     public function storageDisk(): ?array
     {
-        $s = $this->storage;
+        return static::diskFromConfig($this->storage);
+    }
+
+    /** The bucket the files came from while a move to new storage is unfinished (kept readable, never deleted). */
+    public function previousStorageDisk(): ?array
+    {
+        return static::diskFromConfig($this->previous_storage);
+    }
+
+    public static function diskFromConfig(mixed $s): ?array
+    {
         if (! is_array($s) || blank($s['bucket'] ?? null) || blank($s['key'] ?? null) || blank($s['secret'] ?? null)) {
             return null;
         }

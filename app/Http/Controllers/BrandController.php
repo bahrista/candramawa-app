@@ -362,14 +362,23 @@ class BrandController extends Controller
         }
 
         $from = Media::forBrand($brand);
+        // Remember the bucket we are leaving: files not copied yet stay readable from it (and it is never emptied).
+        $leaving = $brand->storageDisk() ? $brand->storage : $brand->previous_storage;
         $brand->storage = $new;
+        $brand->previous_storage = $leaving;
         $brand->save();
         $to = Media::forBrand($brand);
 
         $message = $new ? "{$brand->name} now has its own S3 storage." : "{$brand->name} uses the shared Media Storage again.";
         if ($brand->storageDisk() !== null || $new === null) {
-            [$copied, $failed, $left] = Media::copyBrandFiles($brand, $from, $to, 40);
-            $message .= " {$copied} existing file(s) copied.".(($failed || $left) ? ' '.($failed + $left)." more still on the old storage (they stay visible): run php artisan media:copy --brand={$brand->id}." : '');
+            [$copied, $failed] = Media::copyBrandFiles($brand, $from, $to);
+            $message .= " {$copied} existing file(s) copied (logo, product photos and content media); the old bucket is left untouched.";
+            if ($failed) {
+                $message .= " {$failed} file(s) could not be copied yet and stay visible from the old storage: save again to retry, or run php artisan media:copy --brand={$brand->id}.";
+            } else {
+                $brand->previous_storage = null;
+                $brand->save();
+            }
         }
 
         ActivityLog::record('brand.storage', "Changed storage of brand {$brand->name} (".($new ? 's3' : 'shared').')');

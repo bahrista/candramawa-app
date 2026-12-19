@@ -116,4 +116,24 @@ class BrandStorageTest extends TestCase
         $this->actingAs($admin)->deleteJson("/content-media/{$file->id}")->assertOk();
         Storage::disk('media')->assertMissing('content-media/'.$file->name);
     }
+
+    public function test_moving_storage_copies_every_content_photo_not_just_the_first_batch(): void
+    {
+        $from = Storage::fake('from');
+        $to = Storage::fake('to');
+        $brand = Brand::factory()->create();
+        $user = User::factory()->create();
+
+        foreach (range(1, 55) as $i) {
+            $name = str_pad((string) $i, 40, 'a', STR_PAD_LEFT).'.png';
+            $user->mediaFiles()->create(['brand_id' => $brand->id, 'name' => $name, 'original_name' => 'x.png', 'size' => 1]);
+            $from->put('content-media/'.$name, 'img');
+        }
+
+        [$copied, $failed] = Media::copyBrandFiles($brand, $from, $to);
+
+        $this->assertSame([55, 0], [$copied, $failed]);
+        $this->assertCount(55, $to->allFiles('content-media'));
+        $this->assertCount(55, $from->allFiles('content-media'), 'The old storage keeps its files.');
+    }
 }

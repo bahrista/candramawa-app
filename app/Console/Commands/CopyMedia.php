@@ -55,7 +55,12 @@ class CopyMedia extends Command
             return self::FAILURE;
         }
 
-        [$copied, $failed] = Media::copyBrandFiles($brand, Media::disk(), Media::forBrand($brand));
+        $from = Media::previousForBrand($brand) ?? Media::disk();
+        [$copied, $failed] = Media::copyBrandFiles($brand, $from, Media::forBrand($brand));
+        if (! $failed && $brand->previous_storage) {
+            $brand->previous_storage = null;
+            $brand->save();
+        }
         $this->info("Done. {$copied} copied, {$failed} failed.");
 
         return $failed ? self::FAILURE : self::SUCCESS;
