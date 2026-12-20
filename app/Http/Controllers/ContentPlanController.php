@@ -353,6 +353,7 @@ class ContentPlanController extends Controller
                     $post->tags = $hasText ? ($input['tags'] ?? []) : [];
                     $post->note = $input['note'] ?? null;
                     $post->thread = ContentTypes::find($key)['thread_max'] > 0 ? ($input['thread'] ?? []) : [];
+                    $post->variants = $hasText && ContentTypes::find($key)['variants_max'] > 0 ? ($input['variants'] ?? []) : [];
                 }
 
                 $post->save();
@@ -607,6 +608,7 @@ class ContentPlanController extends Controller
                 'tags' => $post->tags ?? [],
                 'note' => $post->note ?? '',
                 'thread' => $post->thread ?? [],
+                'variants' => $post->variants ?? [],
                 'published_url' => $post->published_url ?? '',
             ];
         }
@@ -655,6 +657,7 @@ class ContentPlanController extends Controller
                 'key' => "r{$r->id}", 'kind' => 'revision', 'text' => $r->comment, 'by' => Present::person($r->user),
                 'at_label' => LocalTime::label($r->created_at), 'at' => $r->created_at->timestamp,
             ]))->sortBy('at')->values()->all(),
+            'public_url' => $plan->share_token ? url('/s/'.$plan->share_token) : null,
             'posts' => (object) $posts,
         ];
     }

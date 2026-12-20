@@ -13,6 +13,7 @@ const props = defineProps({
     brand: { type: Object, default: null },
     media: { type: Array, default: () => [] },
     caption: { type: String, default: '' },
+    variants: { type: Array, default: () => [] }, // more caption texts to choose from (Meta Ads)
     tags: { type: Array, default: () => [] },
     publishAt: { type: String, default: '' },
     thread: { type: Array, default: () => [] }, // entries after the first one (Threads, Twitter)
@@ -45,7 +46,14 @@ const entries = computed(() => props.thread.filter((t) => (t.caption ?? '').trim
 const firstMedia = (t) => (t.media_links ?? []).find((m) => m && m.trim() !== '') ?? '';
 
 const expanded = ref(false);
-const longCaption = computed(() => props.caption.length > 110 || props.caption.includes('\n'));
+// With text options, a switcher above the preview swaps the caption that is shown.
+const texts = computed(() => [props.caption, ...props.variants.filter((v) => v && v.trim() !== '')]);
+const textIndex = ref(0);
+watch(() => texts.value.length, (n) => {
+    if (textIndex.value >= n) textIndex.value = 0;
+});
+const shown = computed(() => texts.value[Math.min(textIndex.value, texts.value.length - 1)] ?? '');
+const longCaption = computed(() => shown.value.length > 110 || shown.value.includes('\n'));
 
 const ICON = {
     heart: 'M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.5 1.1 4.1 2.4.2.4.8.4 1 0C12.1 6.1 13.6 5 15.6 5 19 5 20.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z',
@@ -61,6 +69,10 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
 
 <template>
     <div>
+        <div v-if="texts.length > 1" role="tablist" aria-label="Text option" class="mb-3 flex flex-wrap items-center justify-center gap-1.5">
+            <span class="text-xs text-slate-500">Text</span>
+            <button v-for="(x, i) in texts" :key="i" type="button" role="tab" :aria-selected="textIndex === i" class="rounded-full border px-2.5 py-0.5 text-xs font-medium transition" :class="textIndex === i ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-surface text-slate-600 hover:bg-slate-50'" @click="textIndex = i">{{ i + 1 }}</button>
+        </div>
         <!-- Instagram feed (single post, carousel) -->
         <div v-if="kind === 'feed' && platform !== 'facebook'" class="mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-surface text-[13px] text-slate-900 shadow-sm">
             <div class="flex items-center gap-2.5 px-3 py-2">
@@ -87,7 +99,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
             </div>
 
             <div class="space-y-1 px-3 pb-3 pt-1.5">
-                <p v-if="caption" :class="expanded ? '' : 'line-clamp-2'"><span class="mr-1 font-semibold">{{ handle }}</span><span class="whitespace-pre-wrap">{{ caption }}</span></p>
+                <p v-if="shown" :class="expanded ? '' : 'line-clamp-2'"><span class="mr-1 font-semibold">{{ handle }}</span><span class="whitespace-pre-wrap">{{ shown }}</span></p>
                 <button v-if="longCaption" type="button" class="text-slate-500" @click="expanded = !expanded">{{ expanded ? 'less' : 'more' }}</button>
                 <p v-if="hashtags" class="break-words text-[#00376b]">{{ hashtags }}</p>
                 <p v-if="mentions.length" class="text-xs text-slate-500">With {{ mentions.join(', ') }}</p>
@@ -105,8 +117,8 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                 </div>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
             </div>
-            <div v-if="caption || hashtags" class="space-y-1 px-3 pb-2.5">
-                <p v-if="caption" class="whitespace-pre-wrap" :class="expanded ? '' : 'line-clamp-3'">{{ caption }}</p>
+            <div v-if="shown || hashtags" class="space-y-1 px-3 pb-2.5">
+                <p v-if="shown" class="whitespace-pre-wrap" :class="expanded ? '' : 'line-clamp-3'">{{ shown }}</p>
                 <button v-if="longCaption" type="button" class="text-slate-500" @click="expanded = !expanded">{{ expanded ? 'See less' : 'See more' }}</button>
                 <p v-if="hashtags" class="break-words text-[#1877f2]">{{ hashtags }}</p>
             </div>
@@ -157,7 +169,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                     <span class="truncate font-semibold">{{ platform === 'tiktok' ? '@' + handle : platform === 'facebook' ? name : handle }}</span>
                     <span v-if="platform !== 'tiktok'" class="rounded border border-white/70 px-1.5 py-px text-[10px] font-medium">Follow</span>
                 </div>
-                <p v-if="caption" class="line-clamp-2 whitespace-pre-wrap">{{ caption }}</p>
+                <p v-if="shown" class="line-clamp-2 whitespace-pre-wrap">{{ shown }}</p>
                 <p v-if="hashtags" class="line-clamp-1 break-all opacity-90">{{ hashtags }}</p>
                 <p class="flex items-center gap-1 text-[11px] opacity-90">♪ <span class="truncate">{{ platform === 'tiktok' ? 'original sound' : 'Original audio' }} · {{ handle }}</span></p>
             </div>
@@ -190,7 +202,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                         <span v-if="platform !== 'youtube'" class="text-slate-500">· {{ date || 'now' }}</span>
                         <span v-else class="text-[11px] text-slate-500">{{ date || 'Just now' }}</span>
                     </div>
-                    <p v-if="caption" class="mt-1 whitespace-pre-wrap break-words" :class="expanded ? '' : 'line-clamp-6'">{{ caption }}</p>
+                    <p v-if="shown" class="mt-1 whitespace-pre-wrap break-words" :class="expanded ? '' : 'line-clamp-6'">{{ shown }}</p>
                     <button v-if="longCaption" type="button" class="text-slate-500" @click="expanded = !expanded">{{ expanded ? 'Show less' : 'Show more' }}</button>
                     <p v-if="hashtags" class="mt-1 break-words text-[#1d6fbd]">{{ hashtags }}</p>
                     <p v-if="mentions.length" class="mt-1 text-xs text-slate-500">With {{ mentions.join(', ') }}</p>
@@ -218,7 +230,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                     </div>
                 </div>
             </div>
-            <p v-if="!links.length && !caption" class="px-3 pb-3 text-xs text-slate-500">Write the caption in Post detail to preview it here.</p>
+            <p v-if="!links.length && !shown" class="px-3 pb-3 text-xs text-slate-500">Write the caption in Post detail to preview it here.</p>
         </div>
 
         <!-- Landscape video: YouTube -->
@@ -229,7 +241,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
             <div class="flex gap-2.5 px-3 py-2.5">
                 <BrandLogo :name="name" :url="brand?.logo_url" :color="brand?.color" :size="36" round />
                 <div class="min-w-0 flex-1">
-                    <p class="line-clamp-2 font-semibold leading-snug">{{ caption ? caption.split('\n')[0] : 'Video title' }}</p>
+                    <p class="line-clamp-2 font-semibold leading-snug">{{ shown ? shown.split('\n')[0] : 'Video title' }}</p>
                     <p class="mt-0.5 text-[11px] text-slate-500">{{ name }} · {{ date || 'Just now' }}</p>
                     <p v-if="hashtags" class="mt-1 break-words text-[11px] text-[#1d6fbd]">{{ hashtags }}</p>
                 </div>
@@ -249,7 +261,7 @@ const rail = computed(() => ({ instagram: ['heart', 'comment', 'send'], facebook
                     <button type="button" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow hover:bg-surface" aria-label="Next file" @click="go(1)">›</button>
                 </template>
             </div>
-            <p v-if="caption" class="mt-2 line-clamp-3 whitespace-pre-wrap text-xs text-slate-600">{{ caption }}</p>
+            <p v-if="shown" class="mt-2 line-clamp-3 whitespace-pre-wrap text-xs text-slate-600">{{ shown }}</p>
         </div>
 
         <!-- Viewer controls live outside the mockup so they never cover its own buttons -->

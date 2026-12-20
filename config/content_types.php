@@ -19,6 +19,7 @@
 |   caption  required? and the character limit
 |   text     optional: false = no caption or tags, only media and a note (flyer, sales kit)
 |   thread   optional: the most entries a thread may have (the first post plus the ones added after it)
+|   variants optional: the most caption texts to choose from (the main caption plus the ones added after it), e.g. Meta Ads
 |
 | A platform with 'prefix' => false shows type labels on their own ("Flyer").
 |
@@ -75,6 +76,16 @@ return [
                 'youtube_video' => ['label' => 'Video', 'icon' => 'video', 'preview' => 'landscape', 'media' => [1, 1], 'caption' => ['required' => true, 'limit' => 5000]],
                 'youtube_short' => ['label' => 'Short', 'icon' => 'reel', 'preview' => 'vertical', 'media' => [1, 1], 'caption' => ['required' => true, 'limit' => 5000]],
                 'youtube_community' => ['label' => 'Community Post', 'icon' => 'text', 'preview' => 'text', 'media' => [0, 5], 'caption' => ['required' => true, 'limit' => 5000]],
+            ],
+        ],
+
+        'meta_ads' => [
+            'label' => 'Meta Ads',
+            'prefix' => false,
+            'types' => [
+                'meta_ads_single' => ['label' => 'Single Post Meta Ads', 'icon' => 'image', 'preview' => 'feed', 'media' => [1, 1], 'caption' => ['required' => true, 'limit' => 2200], 'variants' => 5],
+                'meta_ads_carousel' => ['label' => 'Carousell Meta Ads', 'icon' => 'carousel', 'preview' => 'feed', 'media' => [2, 10], 'caption' => ['required' => true, 'limit' => 2200], 'variants' => 5],
+                'meta_ads_reel' => ['label' => 'Reel Meta Ads', 'icon' => 'reel', 'preview' => 'vertical', 'media' => [1, 1], 'caption' => ['required' => true, 'limit' => 2200], 'variants' => 5],
             ],
         ],
 

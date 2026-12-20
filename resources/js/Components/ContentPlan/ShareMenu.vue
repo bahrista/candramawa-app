@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import CopyButton from '../CopyButton.vue';
 import { absoluteUrl } from '../../lib/clipboard';
 
@@ -41,6 +42,15 @@ const audiences = computed(() => [
         message: `Hi! “${props.plan.title}” for ${props.brandName} is ready to publish on ${when.value}. Caption and files are here: ${url('publisher')}`,
     },
 ]);
+
+const publicUrl = computed(() => props.plan.public_url ?? null);
+const busy = ref(false);
+const togglePublic = () => {
+    if (publicUrl.value && !window.confirm('Turn off the public link? Anyone who has it will lose access.')) return;
+    busy.value = true;
+    router.visit(`/content-plans/${props.plan.id}/public-link`, { method: publicUrl.value ? 'delete' : 'post', preserveScroll: true, preserveState: true, onFinish: () => (busy.value = false) });
+};
+const publicMessage = computed(() => `Hi! Here is “${props.plan.title}” for ${props.brandName}: preview, media download and caption. No login needed: ${publicUrl.value}`);
 
 const whatsapp = (message) => `https://wa.me/?text=${encodeURIComponent(message)}`;
 
@@ -90,6 +100,21 @@ onBeforeUnmount(() => {
                         </div>
                     </li>
                 </ul>
+
+                <div class="mt-3 rounded-md border border-slate-200 p-3">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="font-medium">Public link</span>
+                        <span class="text-xs text-slate-500">Anyone, no login</span>
+                    </div>
+                    <p class="mb-2 mt-0.5 text-xs text-slate-500">A view-only page with the live preview, a Download media button and a Copy caption button. Anyone who has the link can open it.</p>
+                    <div v-if="publicUrl" class="flex flex-wrap items-center gap-2">
+                        <CopyButton :text="() => publicUrl" label="Copy link" />
+                        <a :href="whatsapp(publicMessage)" target="_blank" rel="noopener noreferrer" class="rounded-md border border-green-600 bg-surface px-2.5 py-1 text-sm font-medium text-green-700 hover:bg-green-50">WhatsApp</a>
+                        <a :href="publicUrl" target="_blank" rel="noopener noreferrer" class="text-sm text-indigo-600 hover:underline">Open ↗</a>
+                        <button type="button" class="text-sm text-red-600 hover:underline disabled:opacity-50" :disabled="busy" @click="togglePublic">Turn off</button>
+                    </div>
+                    <button v-else type="button" class="rounded-md bg-btn-strong px-3 py-1 text-sm font-medium text-white hover:bg-btn disabled:opacity-50" :disabled="busy" @click="togglePublic">Create public link</button>
+                </div>
             </template>
         </div>
     </div>

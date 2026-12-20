@@ -130,7 +130,7 @@ class ContentPlanTest extends TestCase
             ->has('brands.0.products', 1)
             ->where('brands.1.id', $theirs->id)
             ->where('abilities.actions', ['save', 'production', 'review'])
-            ->has('contentTypes', 7));
+            ->has('contentTypes', 8));
 
         $this->actingAs(User::factory()->superadmin()->create())->get('/content-plans/create')
             ->assertInertia(fn ($page) => $page->has('brands', 4));
@@ -395,6 +395,29 @@ class ContentPlanTest extends TestCase
         $this->get("/content-plans/{$plan->id}")->assertInertia(fn ($p) => $p
             ->where('plan.posts.twitter_post.thread.0.caption', 'Second')
             ->where('plan.posts.twitter_post.thread.0.media_links', [self::FILE_A]));
+    }
+
+    public function test_meta_ads_types_keep_caption_text_options(): void
+    {
+        $me = User::factory()->create();
+        $brand = $this->brandOf($me);
+        $payload = fn (array $variants) => $this->reviewPayload($brand, [
+            'content_types' => ['meta_ads_single', 'instagram_single'],
+            'posts' => [
+                'meta_ads_single' => ['media_links' => [self::FILE_A], 'caption' => 'Main', 'tags' => [], 'note' => null, 'variants' => $variants],
+                'instagram_single' => ['media_links' => [self::FILE_A], 'caption' => 'IG', 'tags' => [], 'note' => null, 'variants' => ['ignored']],
+            ],
+        ]);
+
+        $this->actingAs($me);
+        $this->post('/content-plans', $payload(['Option B', '  ', 'Option C']))->assertSessionHasNoErrors();
+        $plan = ContentPlan::query()->latest('id')->first();
+        $this->assertSame(['Option B', 'Option C'], $plan->posts->firstWhere('content_type', 'meta_ads_single')->variants);
+        $this->assertSame([], $plan->posts->firstWhere('content_type', 'instagram_single')->variants);
+
+        $this->get("/content-plans/{$plan->id}")->assertInertia(fn ($p) => $p->where('plan.posts.meta_ads_single.variants', ['Option B', 'Option C']));
+
+        $this->post('/content-plans', $payload(['1', '2', '3', '4', '5']))->assertSessionHasErrors('posts.meta_ads_single.variants');
     }
 
     public function test_thread_entries_respect_the_text_media_and_length_limits(): void
@@ -908,7 +931,7 @@ class ContentPlanTest extends TestCase
             ->where('counts', ['all' => 3, 'approved' => 0, 'draft' => 1, 'in_production' => 1, 'in_review' => 1, 'published' => 0])
             ->where('plans.data.0.title', 'Alpha reel')   // newest publish date first, no date last
             ->where('plans.data.2.title', 'Gamma')
-            ->has('contentTypes', 7));
+            ->has('contentTypes', 8));
 
         $this->get('/content-plans?sort=publish&dir=asc')->assertInertia(fn ($p) => $p
             ->where('plans.data.0.title', 'Beta post')->where('plans.data.2.title', 'Gamma'));

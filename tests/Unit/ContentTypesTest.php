@@ -36,7 +36,7 @@ class ContentTypesTest extends TestCase
     {
         $tree = ContentTypes::tree();
 
-        $this->assertSame(['instagram', 'facebook', 'tiktok', 'threads', 'twitter', 'youtube', 'other'], array_column($tree, 'key'));
+        $this->assertSame(['instagram', 'facebook', 'tiktok', 'threads', 'twitter', 'youtube', 'meta_ads', 'other'], array_column($tree, 'key'));
         $this->assertSame(
             ['instagram_single', 'instagram_carousel', 'instagram_reel', 'instagram_story'],
             array_column($tree[0]['types'], 'key'),
@@ -46,7 +46,8 @@ class ContentTypesTest extends TestCase
         $this->assertSame(['threads_post'], array_column($tree[3]['types'], 'key'));
         $this->assertSame(['twitter_post'], array_column($tree[4]['types'], 'key'));
         $this->assertSame(['youtube_video', 'youtube_short', 'youtube_community'], array_column($tree[5]['types'], 'key'));
-        $this->assertSame(['other_flyer', 'other_sales_kit'], array_column($tree[6]['types'], 'key'));
+        $this->assertSame(['meta_ads_single', 'meta_ads_carousel', 'meta_ads_reel'], array_column($tree[6]['types'], 'key'));
+        $this->assertSame(['other_flyer', 'other_sales_kit'], array_column($tree[7]['types'], 'key'));
     }
 
     public function test_labels_and_rules(): void

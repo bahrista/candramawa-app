@@ -19,8 +19,9 @@ const props = defineProps({
     limits: Object,
     timezone: Object,
     disabled: Boolean,
+    canCopyAll: Boolean, // more than one content type is chosen
 });
-const emit = defineEmits(['focus-media', 'go-brief']);
+const emit = defineEmits(['focus-media', 'go-brief', 'copy-all']);
 
 const err = (suffix) => props.form.errors[`posts.${props.type.key}.${suffix}`];
 const linkError = (i) => err(`media_links.${cleanedIndex(props.post.media_links, i)}`);
@@ -35,6 +36,12 @@ const moveEntry = (i, step) => {
     if (j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
 };
+// Meta Ads: more caption texts to choose from (the preview can switch between them).
+const canVariants = props.type.variants_max > 0;
+const addVariant = () => props.post.variants.push('');
+const removeVariant = (i) => props.post.variants.splice(i, 1);
+const variantError = (i) => err(`variants.${i}`);
+
 const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(props.post.thread, i)}`;
 
 </script>
@@ -57,6 +64,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
                 Media <span class="font-normal text-slate-400">({{ type.min_media === 0 ? `upload or Google Drive link, optional, up to ${type.max_media}` : type.multiple ? `upload or Google Drive link, ${type.min_media} to ${type.max_media}` : 'upload or Google Drive link' }})</span>
             </span>
 
+            <div v-if="canCopyAll && !disabled" class="mb-2"><button type="button" class="text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'media')">Copy media to all Content Types</button></div>
             <MediaField :brand-id="form.brand_id" :list="post.media_links" :max="type.max_media" :max-mb="limits.media_mb" :disabled="disabled" :error-at="linkError" @changed="emit('focus-media')" />
             <p v-if="err('media_links')" class="mt-1 text-xs text-red-600">{{ err('media_links') }}</p>
         </div>
@@ -68,9 +76,24 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
                 <CopyButton v-if="post.caption.trim() || post.tags.length" :text="() => captionWithTags(post)" label="Copy caption" variant="link" />
                 <CopyButton v-if="post.tags.length" :text="() => tagsText(post)" label="Copy tags" variant="link" />
             </div>
+            <button v-if="canCopyAll && !disabled" type="button" class="mt-1 text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'caption')">Copy caption to all Content Types</button>
         </div>
 
         </template>
+
+        <div v-if="canVariants && type.has_text" class="space-y-3">
+            <span class="block text-sm font-medium text-slate-700">Text options <span class="font-normal text-slate-400">(optional, up to {{ type.variants_max }} texts including the caption above)</span></span>
+            <div v-for="(v, i) in post.variants" :key="`variant-${i}`" class="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-sm font-medium text-slate-700">Text {{ i + 2 }}</span>
+                    <button v-if="!disabled" type="button" class="rounded px-1.5 py-1 text-sm text-slate-500 hover:bg-red-50 hover:text-red-600" @click="removeVariant(i)">Remove</button>
+                </div>
+                <TextAreaField v-model="post.variants[i]" :rows="4" :maxlength="type.caption_limit" counter :disabled="disabled" placeholder="Another version of the caption" :error="variantError(i)" />
+                <CopyButton v-if="v.trim()" class="mt-1" :text="v" label="Copy text" variant="link" />
+            </div>
+            <p v-if="err('variants')" class="text-xs text-red-600">{{ err('variants') }}</p>
+            <button v-if="!disabled && post.variants.length < type.variants_max - 1" type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="addVariant">+ Add text option</button>
+        </div>
 
         <div v-if="canThread && type.has_text" class="space-y-3">
             <span class="block text-sm font-medium text-slate-700">Thread <span class="font-normal text-slate-400">(optional, up to {{ type.thread_max }} entries including the post above)</span></span>
@@ -96,6 +119,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
         </div>
 
         <TagInput v-if="type.has_text" v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />
+        <button v-if="type.has_text && canCopyAll && !disabled" type="button" class="-mt-3 text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'tags')">Copy tags to all Content Types</button>
 
         <TextAreaField v-model="post.note" label="Note" :rows="3" maxlength="2000" placeholder="Anything the team or reviewer should know about this post." :disabled="disabled" :error="err('note')" />
     </section>
