@@ -80,6 +80,7 @@ class ContentPlanRequest extends FormRequest
                 'tags' => $this->cleanTags($post['tags'] ?? []),
                 'note' => is_string($post['note'] ?? null) ? $post['note'] : null,
                 'thread' => $this->cleanThread($post['thread'] ?? []),
+                'variants' => $this->cleanVariants($post['variants'] ?? []),
             ];
         }
 
@@ -197,6 +198,10 @@ class ContentPlanRequest extends FormRequest
                 $rules["$p.thread.*.media_links"] = ['nullable', 'array', 'max:'.$type['max_media']];
                 $rules["$p.thread.*.media_links.*"] = ['string', 'max:500', new MediaLink];
             }
+            if ($type['variants_max'] > 0) {
+                $rules["$p.variants"] = ['nullable', 'array', 'max:'.($type['variants_max'] - 1)];
+                $rules["$p.variants.*"] = ['string', 'max:'.$type['caption_limit']];
+            }
             $rules["$p.tags"] = ['nullable', 'array', 'max:'.config('content.max_tags')];
             $rules["$p.tags.*"] = ['string', 'max:100', 'regex:/^[#@][\p{L}\p{N}_.]+$/u'];
             $rules["$p.note"] = ['nullable', 'string', 'max:2000'];
@@ -287,6 +292,16 @@ class ContentPlanRequest extends FormRequest
 
     /** @return list<string> */
     /** Thread entries: blank ones (no text and no media) are dropped, like blank link boxes. */
+    /** Extra caption texts (Meta Ads): blank ones are dropped. */
+    private function cleanVariants(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter($value, fn ($v) => is_string($v) && trim($v) !== ''));
+    }
+
     private function cleanThread(mixed $value): array
     {
         if (! is_array($value)) {
@@ -414,6 +429,7 @@ class ContentPlanRequest extends FormRequest
             $attributes["posts.$key.tags.*"] = 'tag';
             $attributes["posts.$key.note"] = 'note';
             $attributes["posts.$key.thread.*.caption"] = 'thread caption';
+            $attributes["posts.$key.variants.*"] = $type['full_label'].' text option';
             $attributes["posts.$key.thread.*.media_links.*"] = $type['full_label'].' thread media link';
         }
 

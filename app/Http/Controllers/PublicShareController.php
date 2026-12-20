@@ -69,6 +69,7 @@ class PublicShareController extends Controller
                 'media_links' => array_values(array_map($media, $post->media_links ?? [])),
                 'caption' => $post->caption ?? '',
                 'tags' => $post->tags ?? [],
+                'variants' => $post->variants ?? [],
                 'thread' => array_map(fn ($e) => [
                     'caption' => $e['caption'] ?? '',
                     'media_links' => array_values(array_map($media, $e['media_links'] ?? [])),

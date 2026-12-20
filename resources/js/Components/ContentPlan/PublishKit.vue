@@ -41,6 +41,7 @@ const hasCaption = (key) => !isBlank(props.posts[key]?.caption) || (props.posts[
 const tagsOf = (key) => props.posts[key]?.tags ?? [];
 const threadOf = (key) => (props.posts[key]?.thread ?? []).filter((e) => !isBlank(e.caption) || (e.media_links ?? []).some((m) => !isBlank(m)));
 const entryFiles = (e) => (e.media_links ?? []).filter((m) => !isBlank(m)).map((url) => ({ url, link: parseDriveLink(url) }));
+const variantsOf = (key) => (props.posts[key]?.variants ?? []).filter((v) => !isBlank(v));
 const captionLength = (key) => (props.posts[key]?.caption ?? '').length;
 
 // Opens every downloadable file. Browsers may allow only the first window: they then offer to allow pop-ups.
@@ -132,6 +133,20 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
                 </div>
                 <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">{{ t.caption_required ? 'No caption yet.' : 'No caption (optional for this content type).' }}</p>
                 <p v-if="hashtagsOf(posts[t.key]?.tags).length" class="mt-1 text-xs text-slate-500">Copy caption also adds the hashtags below.</p>
+            </div>
+
+            <!-- more caption texts to choose from (Meta Ads) -->
+            <div v-if="variantsOf(t.key).length" class="mt-5">
+                <span class="mb-2 block text-sm font-medium text-slate-700">Text options <span class="font-normal text-slate-400">({{ variantsOf(t.key).length }} more besides the caption)</span></span>
+                <ol class="space-y-3">
+                    <li v-for="(v, n) in variantsOf(t.key)" :key="n" class="rounded-md border border-slate-200 p-3 text-sm">
+                        <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-medium text-slate-700">Text {{ n + 2 }}</span>
+                            <CopyButton :text="() => [v.trim(), hashtagsOf(tagsOf(t.key)).join(' ')].filter(Boolean).join('\n\n')" label="Copy text" />
+                        </div>
+                        <p class="whitespace-pre-wrap break-words">{{ v }}</p>
+                    </li>
+                </ol>
             </div>
 
             <!-- thread: the entries after the first post -->

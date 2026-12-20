@@ -36,6 +36,12 @@ const moveEntry = (i, step) => {
     if (j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
 };
+// Meta Ads: more caption texts to choose from (the preview can switch between them).
+const canVariants = props.type.variants_max > 0;
+const addVariant = () => props.post.variants.push('');
+const removeVariant = (i) => props.post.variants.splice(i, 1);
+const variantError = (i) => err(`variants.${i}`);
+
 const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(props.post.thread, i)}`;
 
 </script>
@@ -74,6 +80,20 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
         </div>
 
         </template>
+
+        <div v-if="canVariants && type.has_text" class="space-y-3">
+            <span class="block text-sm font-medium text-slate-700">Text options <span class="font-normal text-slate-400">(optional, up to {{ type.variants_max }} texts including the caption above)</span></span>
+            <div v-for="(v, i) in post.variants" :key="`variant-${i}`" class="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-sm font-medium text-slate-700">Text {{ i + 2 }}</span>
+                    <button v-if="!disabled" type="button" class="rounded px-1.5 py-1 text-sm text-slate-500 hover:bg-red-50 hover:text-red-600" @click="removeVariant(i)">Remove</button>
+                </div>
+                <TextAreaField v-model="post.variants[i]" :rows="4" :maxlength="type.caption_limit" counter :disabled="disabled" placeholder="Another version of the caption" :error="variantError(i)" />
+                <CopyButton v-if="v.trim()" class="mt-1" :text="v" label="Copy text" variant="link" />
+            </div>
+            <p v-if="err('variants')" class="text-xs text-red-600">{{ err('variants') }}</p>
+            <button v-if="!disabled && post.variants.length < type.variants_max - 1" type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="addVariant">+ Add text option</button>
+        </div>
 
         <div v-if="canThread && type.has_text" class="space-y-3">
             <span class="block text-sm font-medium text-slate-700">Thread <span class="font-normal text-slate-400">(optional, up to {{ type.thread_max }} entries including the post above)</span></span>

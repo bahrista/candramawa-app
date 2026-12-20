@@ -38,6 +38,8 @@ const files = computed(() => (post.value?.media_links ?? []).filter((m) => !isBl
 const threadFiles = computed(() => (post.value?.thread ?? []).flatMap((e) => (e.media_links ?? []).filter((m) => !isBlank(m)).map(toFile)));
 const allFiles = computed(() => [...files.value, ...threadFiles.value]);
 const downloadable = computed(() => allFiles.value.filter((f) => downloadHref(f)));
+const variants = computed(() => (post.value?.variants ?? []).filter((v) => !isBlank(v)));
+const withHashtags = (text) => captionWithTags({ caption: text, tags: post.value?.tags ?? [] });
 const hasCaption = computed(() => !isBlank(post.value?.caption) || (post.value?.tags ?? []).length > 0);
 
 // Opens every downloadable file. Browsers may allow only the first window: they then offer to allow pop-ups.
@@ -86,7 +88,7 @@ function downloadAll() {
                 <div class="grid gap-6 lg:grid-cols-2">
                     <section class="rounded-lg border border-line bg-surface p-4">
                         <h2 class="mb-3 font-medium">Live preview</h2>
-                        <ContentPreview :key="active.key" :type="active" :brand="brand" :media="post?.media_links ?? []" :caption="post?.caption ?? ''" :tags="post?.tags ?? []" :thread="post?.thread ?? []" :publish-at="publishAt" />
+                        <ContentPreview :key="active.key" :type="active" :brand="brand" :media="post?.media_links ?? []" :caption="post?.caption ?? ''" :tags="post?.tags ?? []" :variants="post?.variants ?? []" :thread="post?.thread ?? []" :publish-at="publishAt" />
                     </section>
 
                     <div class="space-y-6">
@@ -110,11 +112,18 @@ function downloadAll() {
 
                         <section v-if="active.has_text" class="rounded-lg border border-line bg-surface p-4">
                             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                <h2 class="font-medium">Caption</h2>
+                                <h2 class="font-medium">Caption<span v-if="variants.length" class="font-normal text-slate-400"> · Text 1</span></h2>
                                 <CopyButton v-if="hasCaption" :text="() => captionWithTags(post)" label="Copy caption" />
                             </div>
                             <p v-if="!isBlank(post?.caption)" class="whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">{{ post.caption }}</p>
                             <p v-else class="rounded-md border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-500">No caption yet.</p>
+                            <div v-for="(v, n) in variants" :key="n" class="mt-3">
+                                <div class="mb-1 flex items-center justify-between gap-2">
+                                    <span class="text-sm font-medium text-slate-700">Text {{ n + 2 }}</span>
+                                    <CopyButton :text="() => withHashtags(v)" label="Copy caption" />
+                                </div>
+                                <p class="whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">{{ v }}</p>
+                            </div>
                             <div v-if="(post?.tags ?? []).length" class="mt-3">
                                 <ul class="flex flex-wrap gap-1.5">
                                     <li v-for="tag in post.tags" :key="tag" class="rounded-full px-2.5 py-0.5 text-sm" :class="tag.startsWith('@') ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700'">{{ tag }}</li>

@@ -36,7 +36,7 @@ class ContentTypesTest extends TestCase
     {
         $tree = ContentTypes::tree();
 
-        $this->assertSame(['instagram', 'facebook', 'tiktok', 'threads', 'twitter', 'youtube', 'other'], array_column($tree, 'key'));
+        $this->assertSame(['instagram', 'facebook', 'tiktok', 'threads', 'twitter', 'youtube', 'meta_ads', 'other'], array_column($tree, 'key'));
         $this->assertSame(
             ['instagram_single', 'instagram_carousel', 'instagram_reel', 'instagram_story'],
             array_column($tree[0]['types'], 'key'),

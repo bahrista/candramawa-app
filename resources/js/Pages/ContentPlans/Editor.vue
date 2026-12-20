@@ -36,8 +36,8 @@ const posts = {};
 for (const key of Object.keys(flat.value)) {
     const saved = props.plan?.posts?.[key];
     posts[key] = saved
-        ? { media_links: saved.media_links.length ? [...saved.media_links] : [''], caption: saved.caption, tags: [...saved.tags], note: saved.note, thread: (saved.thread ?? []).map((t) => ({ caption: t.caption ?? '', media_links: [...(t.media_links ?? [])] })) }
-        : { media_links: [''], caption: '', tags: [], note: '', thread: [] };
+        ? { media_links: saved.media_links.length ? [...saved.media_links] : [''], caption: saved.caption, tags: [...saved.tags], note: saved.note, thread: (saved.thread ?? []).map((t) => ({ caption: t.caption ?? '', media_links: [...(t.media_links ?? [])] })), variants: [...(saved.variants ?? [])] }
+        : { media_links: [''], caption: '', tags: [], note: '', thread: [], variants: [] };
 }
 
 const form = useForm({
@@ -129,7 +129,7 @@ watch(
     },
 );
 
-const hasContent = (p) => p.media_links.some((m) => !isBlank(m)) || !isBlank(p.caption) || p.tags.length > 0 || !isBlank(p.note) || p.thread.some((t) => !isBlank(t.caption) || t.media_links.some((m) => !isBlank(m)));
+const hasContent = (p) => p.media_links.some((m) => !isBlank(m)) || !isBlank(p.caption) || p.tags.length > 0 || !isBlank(p.note) || p.variants.some((v) => !isBlank(v)) || p.thread.some((t) => !isBlank(t.caption) || t.media_links.some((m) => !isBlank(m)));
 
 // Ticking or unticking content types; unticking one that has content asks first.
 function changeContentTypes({ add, remove }) {
@@ -193,7 +193,7 @@ function submit(action) {
             .map((r) => (r.kind === 'link' ? { kind: 'link', url: r.url.trim() } : { kind: r.kind, id: r.id })),
         // only the ticked content types are sent
         posts: Object.fromEntries(
-            data.content_types.map((k) => [k, { ...data.posts[k], media_links: data.posts[k].media_links.filter((m) => !isBlank(m)), thread: data.posts[k].thread.map((t) => ({ ...t, media_links: t.media_links.filter((m) => !isBlank(m)) })) }]),
+            data.content_types.map((k) => [k, { ...data.posts[k], media_links: data.posts[k].media_links.filter((m) => !isBlank(m)), variants: data.posts[k].variants.filter((v) => !isBlank(v)), thread: data.posts[k].thread.map((t) => ({ ...t, media_links: t.media_links.filter((m) => !isBlank(m)) })) }]),
         ),
     }));
 

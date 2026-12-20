@@ -29,6 +29,7 @@ final class ContentTypes
                     'caption_limit' => $type['caption']['limit'],
                     'has_text' => (bool) ($type['text'] ?? true),
                     'thread_max' => (int) ($type['thread'] ?? 0),
+                    'variants_max' => (int) ($type['variants'] ?? 0),
                 ];
             }
         }
@@ -50,6 +51,7 @@ final class ContentTypes
                 'caption_limit' => 5000,
                 'has_text' => (bool) $c->has_text,
                 'thread_max' => 0,
+                'variants_max' => 0,
             ];
         }
 
