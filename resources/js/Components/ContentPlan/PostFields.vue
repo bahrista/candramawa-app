@@ -19,8 +19,9 @@ const props = defineProps({
     limits: Object,
     timezone: Object,
     disabled: Boolean,
+    canCopyAll: Boolean, // more than one content type is chosen
 });
-const emit = defineEmits(['focus-media', 'go-brief']);
+const emit = defineEmits(['focus-media', 'go-brief', 'copy-all']);
 
 const err = (suffix) => props.form.errors[`posts.${props.type.key}.${suffix}`];
 const linkError = (i) => err(`media_links.${cleanedIndex(props.post.media_links, i)}`);
@@ -57,6 +58,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
                 Media <span class="font-normal text-slate-400">({{ type.min_media === 0 ? `upload or Google Drive link, optional, up to ${type.max_media}` : type.multiple ? `upload or Google Drive link, ${type.min_media} to ${type.max_media}` : 'upload or Google Drive link' }})</span>
             </span>
 
+            <div v-if="canCopyAll && !disabled" class="mb-2"><button type="button" class="text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'media')">Copy media to all Content Types</button></div>
             <MediaField :brand-id="form.brand_id" :list="post.media_links" :max="type.max_media" :max-mb="limits.media_mb" :disabled="disabled" :error-at="linkError" @changed="emit('focus-media')" />
             <p v-if="err('media_links')" class="mt-1 text-xs text-red-600">{{ err('media_links') }}</p>
         </div>
@@ -68,6 +70,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
                 <CopyButton v-if="post.caption.trim() || post.tags.length" :text="() => captionWithTags(post)" label="Copy caption" variant="link" />
                 <CopyButton v-if="post.tags.length" :text="() => tagsText(post)" label="Copy tags" variant="link" />
             </div>
+            <button v-if="canCopyAll && !disabled" type="button" class="mt-1 text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'caption')">Copy caption to all Content Types</button>
         </div>
 
         </template>
@@ -96,6 +99,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
         </div>
 
         <TagInput v-if="type.has_text" v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />
+        <button v-if="type.has_text && canCopyAll && !disabled" type="button" class="-mt-3 text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'tags')">Copy tags to all Content Types</button>
 
         <TextAreaField v-model="post.note" label="Note" :rows="3" maxlength="2000" placeholder="Anything the team or reviewer should know about this post." :disabled="disabled" :error="err('note')" />
     </section>

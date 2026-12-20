@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @isset($robots)<meta name="robots" content="{{ $robots }}">@endisset
     <title inertia>{{ config('app.name') }}</title>
     <script>try{if(localStorage.getItem('candra.sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])

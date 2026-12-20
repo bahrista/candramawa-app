@@ -655,6 +655,7 @@ class ContentPlanController extends Controller
                 'key' => "r{$r->id}", 'kind' => 'revision', 'text' => $r->comment, 'by' => Present::person($r->user),
                 'at_label' => LocalTime::label($r->created_at), 'at' => $r->created_at->timestamp,
             ]))->sortBy('at')->values()->all(),
+            'public_url' => $plan->share_token ? url('/s/'.$plan->share_token) : null,
             'posts' => (object) $posts,
         ];
     }

@@ -58,6 +58,10 @@ function downloadAll(key) {
         });
 }
 
+// One content type at a time keeps the page short: a tab per type.
+const current = ref(props.types[0]?.key ?? null);
+const currentKey = computed(() => (props.types.some((t) => t.key === current.value) ? current.value : props.types[0]?.key ?? null));
+
 const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t.key, filesOf(t.key).filter((f) => f.link?.downloadUrl).length])));
 </script>
 
@@ -80,7 +84,13 @@ const downloadable = computed(() => Object.fromEntries(props.types.map((t) => [t
 
         <p v-if="!types.length" class="rounded-lg border border-dashed border-slate-300 bg-surface px-4 py-10 text-center text-sm text-slate-500">No content types chosen yet.</p>
 
-        <section v-for="t in types" :key="t.key" class="rounded-lg border border-line bg-surface p-5">
+        <div v-if="types.length > 1" role="tablist" aria-label="Content type" class="flex flex-wrap gap-1.5">
+            <button v-for="t in types" :key="t.key" type="button" role="tab" :aria-selected="currentKey === t.key" class="flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition" :class="currentKey === t.key ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-surface text-slate-600 hover:bg-slate-50'" @click="current = t.key">
+                <TypeIcon :icon="t.icon" :size="14" /> {{ t.full_label }}
+            </button>
+        </div>
+
+        <section v-for="t in types" v-show="currentKey === t.key" :key="t.key" class="rounded-lg border border-line bg-surface p-5">
             <h3 class="mb-4 flex flex-wrap items-center gap-2 font-medium">
                 <TypeIcon :icon="t.icon" :size="20" /> {{ t.full_label }}
                 <span v-if="plan.publish_label" class="text-sm font-normal text-slate-500">· {{ plan.publish_label }}</span>

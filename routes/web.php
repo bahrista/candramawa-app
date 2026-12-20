@@ -12,6 +12,7 @@ use App\Http\Controllers\BrandPillarController;
 use App\Http\Controllers\BrandProductController;
 use App\Http\Controllers\ContentMediaController;
 use App\Http\Controllers\ContentPlanController;
+use App\Http\Controllers\PublicShareController;
 use App\Http\Controllers\EditorImageController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
@@ -27,6 +28,10 @@ use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
+
+// Public, read-only view of a content plan: no account needed.
+Route::get('/s/{token}', [PublicShareController::class, 'show'])->middleware('throttle:120,1')->name('share.show');
+Route::get('/s/{token}/media/{name}', [PublicShareController::class, 'media'])->middleware('throttle:300,1')->name('share.media');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
@@ -142,6 +147,8 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
         Route::post('/', [ContentPlanController::class, 'store'])->name('store');
         Route::get('/{contentPlan}', [ContentPlanController::class, 'show'])->name('show');
         Route::put('/{contentPlan}', [ContentPlanController::class, 'update'])->name('update');
+        Route::post('/{contentPlan}/public-link', [PublicShareController::class, 'enable'])->name('public-link.enable');
+        Route::delete('/{contentPlan}/public-link', [PublicShareController::class, 'disable'])->name('public-link.disable');
         Route::post('/{contentPlan}/approve', [ContentPlanController::class, 'approve'])->name('approve');
         Route::post('/{contentPlan}/publish', [ContentPlanController::class, 'publish'])->name('publish');
         Route::put('/{contentPlan}/published-links', [ContentPlanController::class, 'publishedLinks'])->name('published-links');

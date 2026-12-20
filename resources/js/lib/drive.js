@@ -22,7 +22,8 @@ function build(kind, id) {
 }
 
 // A photo uploaded through the app (see ContentMediaController): same shape, served by this app.
-const UPLOAD = /^\/content-media\/[A-Za-z0-9]{40}\.(jpg|png|webp)$/;
+// On the public share page the same photo is served at /s/{token}/media/{name}.
+const UPLOAD = /^(\/content-media|\/s\/[A-Za-z0-9]{40}\/media)\/[A-Za-z0-9]{40}\.(jpg|png|webp)$/;
 
 export const isUpload = (raw) => typeof raw === 'string' && UPLOAD.test(raw.trim());
 
