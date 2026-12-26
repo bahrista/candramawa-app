@@ -474,7 +474,7 @@ onBeforeUnmount(() => {
                 <button type="button" class="topbar-create" aria-haspopup="menu" :aria-expanded="createOpen" @click="createOpen = !createOpen">
                     <Icon name="plus" class="h-4 w-4" />
                     <span class="hidden sm:inline">Create</span>
-                    <Icon name="chev" class="h-3 w-3 opacity-80" />
+                    <Icon name="chev" class="topbar-create-chev h-3 w-3 opacity-80" />
                 </button>
                 <div v-if="createOpen" class="account-menu" role="menu">
                     <template v-for="(cg, idx) in createGroups" :key="cg.title">
