@@ -11,6 +11,7 @@ const props = defineProps({
     limits: Object,
     timezone: Object,
     disabled: Boolean,
+    showSchedule: { type: Boolean, default: true },
 });
 const emit = defineEmits(['update:activeType', 'go-brief']);
 
@@ -98,6 +99,7 @@ const panel = 'rounded-lg border border-line bg-surface p-5';
                 :limits="limits"
                 :timezone="timezone"
                 :disabled="disabled"
+                :show-schedule="showSchedule"
                 :can-copy-all="selected.length > 1"
                 @copy-all="copyToAll"
                 @focus-media="emit('update:activeType', type.key)"

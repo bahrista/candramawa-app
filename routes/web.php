@@ -10,6 +10,7 @@ use App\Http\Controllers\BrandKnowledgeController;
 use App\Http\Controllers\ContentTypeSettingsController;
 use App\Http\Controllers\BrandPillarController;
 use App\Http\Controllers\BrandProductController;
+use App\Http\Controllers\ContentIdeaController;
 use App\Http\Controllers\ContentMediaController;
 use App\Http\Controllers\ContentPlanController;
 use App\Http\Controllers\PublicShareController;
@@ -22,9 +23,11 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StrategyDeckController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TwoFactorChallengeController;
 use App\Http\Controllers\TwoFactorController;
+use App\Http\Controllers\UserAppearanceController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +65,12 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profile/appearance', [UserAppearanceController::class, 'show'])->name('profile.appearance.show');
+    Route::put('/profile/appearance', [UserAppearanceController::class, 'update'])->name('profile.appearance.update');
+    Route::post('/profile/appearance/background', [UserAppearanceController::class, 'storeBackground'])->name('profile.appearance.background.store');
+    Route::delete('/profile/appearance/background', [UserAppearanceController::class, 'destroyBackground'])->name('profile.appearance.background.destroy');
+    Route::post('/profile/appearance/reset', [UserAppearanceController::class, 'reset'])->name('profile.appearance.reset');
+    Route::get('/profile/appearance/background', [UserAppearanceController::class, 'background'])->name('profile.appearance.background.show');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/profile/avatar', [ProfileController::class, 'storeAvatar'])->name('profile.avatar.store');
     Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
@@ -95,8 +104,14 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
         Route::post('/', [AgencyController::class, 'store'])->name('store');
         Route::get('/{agency}/edit', [AgencyController::class, 'edit'])->name('edit');
         Route::put('/{agency}', [AgencyController::class, 'update'])->name('update');
+        Route::put('/{agency}/profile', [AgencyController::class, 'updateProfile'])->whereNumber('agency')->name('profile.update');
+        Route::put('/{agency}/members', [AgencyController::class, 'updateMembers'])->whereNumber('agency')->name('members.update');
+        Route::post('/{agency}/brands', [AgencyController::class, 'attachBrand'])->whereNumber('agency')->name('brands.attach');
         Route::delete('/{agency}', [AgencyController::class, 'destroy'])->name('destroy');
     });
+
+    Route::get('/agencies/{agency}', [AgencyController::class, 'show'])->whereNumber('agency')->name('agencies.show');
+    Route::get('/agencies/{agency}/logo', [AgencyController::class, 'logo'])->whereNumber('agency')->name('agencies.logo');
 
     Route::prefix('brands')->name('brands.')->group(function () {
         Route::get('/', [BrandController::class, 'index'])->name('index');
@@ -139,6 +154,28 @@ Route::middleware(['auth', 'active', 'password.changed', 'two-factor.required'])
             Route::get('/{brand}/products/{product}/photo', [BrandProductController::class, 'photo'])->name('products.photo');
             Route::delete('/{brand}/products/{product}', [BrandProductController::class, 'destroy'])->name('products.destroy');
         });
+    });
+
+    Route::middleware('superadmin')->prefix('strategy-decks')->name('strategy-decks.')->group(function () {
+        Route::get('/', [StrategyDeckController::class, 'index'])->name('index');
+        Route::get('/create', [StrategyDeckController::class, 'create'])->name('create');
+        Route::post('/', [StrategyDeckController::class, 'store'])->name('store');
+        Route::post('/promote', [StrategyDeckController::class, 'promote'])->name('promote');
+        Route::get('/{strategyDeck}', [StrategyDeckController::class, 'show'])->name('show');
+        Route::get('/{strategyDeck}/present', [StrategyDeckController::class, 'present'])->name('present');
+        Route::put('/{strategyDeck}', [StrategyDeckController::class, 'update'])->name('update');
+        Route::post('/{strategyDeck}/duplicate', [StrategyDeckController::class, 'duplicate'])->name('duplicate');
+        Route::delete('/{strategyDeck}', [StrategyDeckController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::middleware('superadmin')->prefix('ideas')->name('ideas.')->group(function () {
+        Route::get('/', [ContentIdeaController::class, 'index'])->name('index');
+        Route::get('/create', [ContentIdeaController::class, 'create'])->name('create');
+        Route::post('/', [ContentIdeaController::class, 'store'])->name('store');
+        Route::get('/{contentIdea}', [ContentIdeaController::class, 'show'])->name('show');
+        Route::put('/{contentIdea}', [ContentIdeaController::class, 'update'])->name('update');
+        Route::post('/{contentIdea}/convert', [ContentIdeaController::class, 'convertToContentPlan'])->name('convert');
+        Route::delete('/{contentIdea}', [ContentIdeaController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('content-plans')->name('content-plans.')->group(function () {

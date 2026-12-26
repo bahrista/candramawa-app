@@ -8,6 +8,8 @@ use App\Models\Brand;
 use App\Models\ContentPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -95,5 +97,81 @@ class AgencyTest extends TestCase
         $this->post('/workspace', ['type' => 'all']);
         $this->actingAs($admin)->post('/workspace', ['type' => 'all']);
         $this->get('/brands')->assertInertia(fn (Assert $p) => $p->has('brands.data', 2));
+    }
+
+    public function test_agency_show_profile_logo_members_attach_brand_and_dashboard_overviews(): void
+    {
+        Storage::fake('media');
+        $admin = User::factory()->superadmin()->create();
+        $member = User::factory()->create();
+        $outsider = User::factory()->create();
+        $agency = Agency::create(['name' => 'Studio A']);
+        $agency->members()->attach($member);
+        $brand = Brand::factory()->create(['name' => 'Kopi Kita']);
+
+        // Outsider is forbidden; member and superadmin can view profile & settings tabs
+        $this->actingAs($outsider)->get("/agencies/{$agency->id}")->assertForbidden();
+        $this->actingAs($member)->get("/agencies/{$agency->id}?tab=settings")
+            ->assertOk()
+            ->assertInertia(fn (Assert $p) => $p->component('Agencies/Show')->where('tab', 'settings')->where('canManage', false));
+
+        // Superadmin updates agency profile + logo, streams private logo, updates members, attaches brand
+        $this->actingAs($admin)->post("/agencies/{$agency->id}/profile", [
+            '_method' => 'put',
+            'name' => 'Studio A Plus',
+            'description' => 'Creative agency',
+            'color' => '#10B981',
+            'logo' => UploadedFile::fake()->image('agency.png'),
+        ])->assertRedirect("/agencies/{$agency->id}?tab=profile");
+
+        $agency->refresh();
+        $this->assertSame('Studio A Plus', $agency->name);
+        $this->assertSame('#10b981', $agency->color);
+        $this->assertNotNull($agency->logo_path);
+
+        $this->actingAs($member)->get("/agencies/{$agency->id}/logo")->assertOk();
+        $this->actingAs($outsider)->get("/agencies/{$agency->id}/logo")->assertForbidden();
+
+        $otherUser = User::factory()->create();
+        $this->actingAs($admin)->put("/agencies/{$agency->id}/members", ['members' => [$member->id, $otherUser->id]])
+            ->assertSessionHasNoErrors();
+        $this->assertCount(2, $agency->fresh()->members);
+
+        $this->actingAs($admin)->post("/agencies/{$agency->id}/brands", ['brand_id' => $brand->id])
+            ->assertSessionHasNoErrors();
+        $this->assertSame($agency->id, $brand->fresh()->agency_id);
+
+        // Creating a new brand linked to an agency
+        $this->actingAs($admin)->post('/brands', [
+            'name' => 'Brand Baru',
+            'agency_id' => $agency->id,
+        ])->assertRedirect();
+        $this->assertSame($agency->id, Brand::where('name', 'Brand Baru')->firstOrFail()->agency_id);
+
+        // Dashboard returns agencyOverview in agency workspace and brandOverview in brand workspace
+        $this->actingAs($admin)->post('/workspace', ['type' => 'agency', 'id' => $agency->id]);
+        $this->get('/')->assertInertia(fn (Assert $p) => $p
+            ->where('agencyOverview.id', $agency->id)
+            ->where('agencyOverview.brands_count', 2)
+            ->where('brandOverview', null));
+
+        $this->actingAs($admin)->post('/workspace', ['type' => 'brand', 'id' => $brand->id]);
+        $this->get('/')->assertInertia(fn (Assert $p) => $p
+            ->where('brandOverview.id', $brand->id)
+            ->where('agencyOverview', null));
+    }
+
+    public function test_agency_member_keeps_active_agency_prop_on_brands_index(): void
+    {
+        $member = User::factory()->create(['role' => User::ROLE_USER]);
+        $agency = Agency::create(['name' => 'Studio Member']);
+        $agency->members()->attach($member);
+
+        $this->actingAs($member)->post('/workspace', ['type' => 'agency', 'id' => $agency->id])->assertRedirect();
+
+        $this->get('/brands')->assertInertia(fn (Assert $p) => $p
+            ->component('Brands/Index')
+            ->where('activeAgency.id', $agency->id)
+            ->where('activeAgency.name', 'Studio Member'));
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\BrandRole;
 use App\Enums\ContentStatus;
 use App\Http\Requests\BrandRequest;
 use App\Support\ActivityLog;
+use App\Models\Agency;
 use App\Models\Brand;
 use App\Models\BrandDigitalAsset;
 use App\Models\BrandMember;
@@ -15,6 +16,7 @@ use App\Support\LocalTime;
 use App\Support\Media;
 use App\Support\Present;
 use App\Support\RichText;
+use App\Support\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +30,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BrandController extends Controller
 {
-    private const TABS = ['overview', 'team', 'pillars', 'knowledge', 'products', 'assets'];
+    private const TABS = ['overview', 'profile', 'team', 'pillars', 'knowledge', 'products', 'assets', 'settings'];
 
     public function index(Request $request): Response
     {
@@ -50,21 +52,42 @@ class BrandController extends Controller
                 'can_update' => $user->can('update', $b),
             ]);
 
+        $workspace = Workspace::current($request);
+        $attachableBrands = $workspace && $workspace['type'] === 'agency' && $user->isSuperadmin()
+            ? Brand::query()->with('agency:id,name')
+                ->where(fn ($q) => $q->whereNull('agency_id')->orWhere('agency_id', '!=', $workspace['id']))
+                ->orderBy('name')->get(['id', 'name', 'agency_id'])
+                ->map(fn (Brand $b) => ['id' => $b->id, 'name' => $b->name, 'agency' => $b->agency?->name])->all()
+            : [];
+
         return Inertia::render('Brands/Index', [
             'brands' => $brands,
             'filters' => ['search' => $search],
             'deletedCount' => $this->deletable($user)->count(),
+            'attachableBrands' => $attachableBrands,
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Brands/Create', ['defaultColor' => Brand::DEFAULT_COLOR]);
+        $requested = $request->query('agency');
+        $workspace = Workspace::current($request);
+        $candidateId = $requested !== null && $requested !== ''
+            ? (int) $requested
+            : ($workspace && $workspace['type'] === 'agency' ? (int) $workspace['id'] : null);
+        $agencyId = $candidateId && Agency::query()->whereKey($candidateId)->exists() ? $candidateId : null;
+
+        return Inertia::render('Brands/Create', [
+            'defaultColor' => Brand::DEFAULT_COLOR,
+            'agencyId' => $agencyId,
+            'agencies' => Agency::query()->orderBy('name')->get(['id', 'name'])->all(),
+        ]);
     }
 
     public function store(BrandRequest $request): RedirectResponse
     {
         $brand = new Brand($request->safe()->only(['name', 'description', 'color']));
+        $brand->agency_id = $request->validated('agency_id') ?: null;
         $brand->created_by = $request->user()->id;
 
         if ($request->hasFile('logo')) {
@@ -88,6 +111,11 @@ class BrandController extends Controller
 
         $user = $request->user();
         $canUpdate = $user->can('update', $brand);
+        $canManageStorage = $user->can('manageStorage', $brand);
+        $canDelete = $user->can('delete', $brand);
+
+        $requestedTab = $request->query('tab');
+        $tab = in_array($requestedTab, self::TABS, true) ? $requestedTab : 'overview';
 
         $brand->load([
             'members.user',
@@ -113,12 +141,24 @@ class BrandController extends Controller
                 'created_by' => $brand->creator?->name,
                 'created_label' => LocalTime::label($brand->created_at),
             ],
-            'tab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'overview',
+            'tab' => $tab,
             'abilities' => [
                 'update' => $canUpdate,
                 'manageAssets' => $user->can('manageAssets', $brand),
                 'createContent' => $user->can('createContent', $brand),
+                'manageStorage' => $canManageStorage,
+                'delete' => $canDelete,
             ],
+            'storage' => $canManageStorage ? [
+                'driver' => $brand->storageDisk() ? 's3' : 'default',
+                'key' => $brand->storage['key'] ?? '',
+                'bucket' => $brand->storage['bucket'] ?? '',
+                'region' => $brand->storage['region'] ?? '',
+                'endpoint' => $brand->storage['endpoint'] ?? '',
+                'path_style' => (bool) ($brand->storage['path_style'] ?? false),
+                'has_secret' => filled($brand->storage['secret'] ?? null),
+                'content_media_upload' => (bool) $brand->content_media_upload,
+            ] : null,
             'roles' => array_map(fn (BrandRole $r) => ['value' => $r->value, 'label' => $r->label(), 'description' => $r->description()], BrandRole::cases()),
             'team' => $team,
             'users' => $canUpdate

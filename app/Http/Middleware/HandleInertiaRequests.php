@@ -39,13 +39,85 @@ class HandleInertiaRequests extends Middleware
             ] : ['unread' => 0, 'items' => []],
             // Daftar brand untuk pemilih brand di header (hanya yang boleh dilihat pengguna).
             'navBrands' => fn () => $user && ! $user->must_change_password
-                ? Brand::query()->with('agency:id,name')->visibleTo($user)->orderBy('name')->limit(100)->get(['id', 'name', 'agency_id'])->map(fn (Brand $b) => ['id' => $b->id, 'name' => $b->name, 'agency' => $b->agency?->name])
+                ? Brand::query()->with('agency:id,name')->withCount('contentPlans')->visibleTo($user)->orderBy('name')->limit(100)
+                    ->get(['id', 'name', 'agency_id', 'color', 'logo_path', 'updated_at'])
+                    ->map(fn (Brand $b) => [
+                        'id' => $b->id,
+                        'name' => $b->name,
+                        'agency' => $b->agency?->name,
+                        'color' => $b->color,
+                        'logo_url' => $b->logoUrl(),
+                        'plans_count' => $b->content_plans_count,
+                    ])
                 : [],
             'workspace' => fn () => $user && ! $user->must_change_password ? Workspace::current($request) : null,
+            'activeBrand' => function () use ($request, $user) {
+                if (! $user || $user->must_change_password) {
+                    return null;
+                }
+
+                $workspace = Workspace::current($request);
+                $brand = null;
+
+                if ($workspace && $workspace['type'] === 'brand') {
+                    $brand = Brand::query()->with('agency:id,name')->visibleTo($user)->find($workspace['id']);
+                } elseif ($workspace === null && ! $user->isSuperadmin()) {
+                    $visible = Brand::query()->with('agency:id,name')->visibleTo($user)->limit(2)->get();
+                    if ($visible->count() === 1) {
+                        $brand = $visible->first();
+                    }
+                }
+
+                if (! $brand) {
+                    return null;
+                }
+
+                return [
+                    'id' => $brand->id,
+                    'name' => $brand->name,
+                    'color' => $brand->color,
+                    'logo_url' => $brand->logoUrl(),
+                    'agency' => $brand->agency?->name,
+                    'can_update' => $user->can('update', $brand),
+                    'can_manage_storage' => $user->can('manageStorage', $brand),
+                ];
+            },
+            'activeAgency' => function () use ($request, $user) {
+                if (! $user || $user->must_change_password) {
+                    return null;
+                }
+
+                $workspace = Workspace::current($request);
+                if (! $workspace || $workspace['type'] !== 'agency') {
+                    return null;
+                }
+
+                $agency = Agency::managedBy($user)->find($workspace['id']);
+                if (! $agency) {
+                    return null;
+                }
+
+                return [
+                    'id' => $agency->id,
+                    'name' => $agency->name,
+                    'color' => $agency->color ?: Agency::DEFAULT_COLOR,
+                    'logo_url' => $agency->logoUrl(),
+                    'can_manage' => $user->isSuperadmin(),
+                ];
+            },
             'navAgencies' => fn () => $user && ! $user->must_change_password
-                ? Agency::managedBy($user)->orderBy('name')->limit(100)->get(['id', 'name'])
+                ? Agency::managedBy($user)->withCount('brands')->orderBy('name')->limit(100)
+                    ->get(['id', 'name', 'color', 'logo_path', 'updated_at'])
+                    ->map(fn (Agency $a) => [
+                        'id' => $a->id,
+                        'name' => $a->name,
+                        'color' => $a->color ?: Agency::DEFAULT_COLOR,
+                        'logo_url' => $a->logoUrl(),
+                        'brands_count' => $a->brands_count,
+                    ])
                 : [],
             'allowRegistration' => Settings::bool('allow_registration'),
+            'userAppearance' => fn () => $user ? $user->appearanceSettings() : null,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

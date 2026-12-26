@@ -15,6 +15,7 @@ class BrandRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
             'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'agency_id' => ['nullable', 'integer', 'exists:agencies,id'],
             'logo' => [
                 'nullable',
                 File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(Media::maxKb())

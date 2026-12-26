@@ -16,7 +16,7 @@ final class RichText
 {
     public const IMAGE_PREFIX = '/editor-images/';
 
-    private const TAGS = 'p,br,strong,em,u,s,h2,h3,ul,ol,li,blockquote,hr,a[href],img[src|alt]';
+    private const TAGS = 'p[style],br,strong,em,u,s,span[style],mark[style],h2[style],h3[style],h4[style],ul,ol,li,blockquote,hr,a[href],img[src|alt],table,thead,tbody,tr,th[colspan|rowspan|style],td[colspan|rowspan|style]';
 
     private static ?HTMLPurifier $purifier = null;
 
@@ -36,7 +36,7 @@ final class RichText
 
         $hasImage = str_contains($clean, '<img');
 
-        return self::text($clean) === '' && ! $hasImage && ! str_contains($clean, '<hr') ? null : $clean;
+        return self::text($clean) === '' && ! $hasImage && ! str_contains($clean, '<hr') && ! str_contains($clean, '<table') ? null : $clean;
     }
 
     /** HTML for the editor and for showing: old plain-text entries become paragraphs. */
@@ -46,7 +46,7 @@ final class RichText
             return null;
         }
 
-        if (preg_match('~^\s*<(p|h2|h3|ul|ol|blockquote|hr|img)\b~i', $value)) {
+        if (preg_match('~^\s*<(p|h2|h3|h4|ul|ol|blockquote|hr|img|table)\b~i', $value)) {
             return self::clean($value);
         }
 
@@ -62,7 +62,7 @@ final class RichText
             return '';
         }
 
-        $spaced = preg_replace('~</(p|h2|h3|li|blockquote)>|<br\s*/?>~i', "\n", $html) ?? $html;
+        $spaced = preg_replace('~</(p|h2|h3|h4|li|blockquote|tr|td|th)>|<br\s*/?>~i', "\n", $html) ?? $html;
 
         return trim(html_entity_decode(strip_tags($spaced), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
@@ -96,10 +96,17 @@ final class RichText
             $config = HTMLPurifier_Config::createDefault();
             $config->set('Cache.SerializerPath', $dir);
             $config->set('HTML.Allowed', self::TAGS);
+            $config->set('CSS.AllowedProperties', ['text-align', 'color', 'background-color']);
             $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);
             $config->set('HTML.TargetBlank', true);
             $config->set('HTML.Nofollow', true);
             $config->set('AutoFormat.RemoveEmpty', false);
+            $config->set('HTML.DefinitionID', 'candramawa-richtext');
+            $config->set('HTML.DefinitionRev', 2);
+
+            if ($def = $config->maybeGetRawHTMLDefinition()) {
+                $def->addElement('mark', 'Inline', 'Inline', 'Common');
+            }
 
             self::$purifier = new HTMLPurifier($config);
         }
