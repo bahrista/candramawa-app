@@ -1,15 +1,16 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import BrandLogo from '../../Components/BrandLogo.vue';
 import Breadcrumb from '../../Components/Breadcrumb.vue';
-import OverviewTab from '../../Components/Brand/OverviewTab.vue';
+import ProfileTab from '../../Components/Brand/ProfileTab.vue';
 import TeamTab from '../../Components/Brand/TeamTab.vue';
 import PillarsTab from '../../Components/Brand/PillarsTab.vue';
 import KnowledgeList from '../../Components/Brand/KnowledgeList.vue';
 import ProductList from '../../Components/Brand/ProductList.vue';
 import AssetsTab from '../../Components/Brand/AssetsTab.vue';
+import SettingsTab from '../../Components/Brand/SettingsTab.vue';
 
 const props = defineProps({
     brand: Object,
@@ -24,61 +25,69 @@ const props = defineProps({
     assets: Array,
     platforms: Object,
     stats: Object,
+    storage: { type: Object, default: null },
 });
 
-const tabs = computed(() => [
-    { key: 'overview', label: 'Overview' },
-    { key: 'team', label: 'Team' },
-    { key: 'pillars', label: 'Content Pillars', count: props.pillars.length },
-    { key: 'knowledge', label: 'Knowledge Base', count: props.knowledge.length },
-    { key: 'products', label: 'Products & Services', count: props.products.length },
-    { key: 'assets', label: 'Digital Assets', count: props.assets.length },
-]);
+const sectionTitles = {
+    overview: 'Profile',
+    profile: 'Profile',
+    knowledge: 'Knowledge Base',
+    products: 'Product & Services',
+    pillars: 'Content Pilar',
+    settings: 'Setting',
+    team: 'Setting',
+    assets: 'Setting',
+};
+
+const activeTab = computed(() => {
+    if (props.tab === 'overview') return 'profile';
+    if (props.tab === 'team' || props.tab === 'assets') return 'settings';
+    return props.tab || 'profile';
+});
+
+const sectionTitle = computed(() => sectionTitles[props.tab] || 'Profile');
 </script>
 
 <template>
-    <Head :title="brand.name" />
+    <Head :title="`${sectionTitle} — ${brand.name}`" />
     <AppLayout>
-        <Breadcrumb :items="[{ label: 'Brands', href: '/brands' }, { label: brand.name }]" />
+        <Breadcrumb :items="[{ label: brand.name, href: '/' }, { label: sectionTitle }]" />
 
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex min-w-0 items-center gap-4">
-                <BrandLogo :name="brand.name" :url="brand.logo_url" :color="brand.color" :size="56" />
-                <div class="min-w-0">
-                    <h1 class="truncate text-2xl font-semibold">{{ brand.name }}</h1>
-                    <p v-if="brand.agency" class="text-xs font-medium text-indigo-600">Agency: {{ brand.agency }}</p>
-                    <p v-if="brand.description" class="line-clamp-1 text-sm text-slate-500">{{ brand.description }}</p>
+        <div class="rounded-2xl border border-line bg-surface p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+                <div class="flex min-w-0 items-center gap-3.5">
+                    <BrandLogo :name="brand.name" :url="brand.logo_url" :color="brand.color" :size="44" />
+                    <div class="min-w-0">
+                        <h1 class="truncate text-lg font-bold">{{ sectionTitle }}</h1>
+                        <p class="truncate text-xs text-stone-text">{{ brand.name }} · {{ brand.agency || 'Direct Brand' }}</p>
+                    </div>
                 </div>
             </div>
-            <div class="flex gap-2 text-sm">
-                <Link v-if="abilities.update" :href="`/brands/${brand.id}/edit`" class="rounded-md border border-slate-300 bg-surface px-3 py-2 font-medium text-slate-700 hover:bg-slate-50">Edit brand</Link>
-                <Link v-if="abilities.createContent" :href="`/content-plans/create?brand=${brand.id}`" class="rounded-md bg-indigo-600 px-3 py-2 font-medium text-white hover:bg-indigo-700">Plan new content</Link>
+            <ProfileTab v-if="activeTab === 'profile'" :brand="brand" :can-edit="abilities.update" />
+            <PillarsTab v-else-if="activeTab === 'pillars'" :brand="brand" :pillars="pillars" :can-manage="abilities.manageAssets" />
+            <KnowledgeList v-else-if="activeTab === 'knowledge'" :brand="brand" :items="knowledge" :can-manage="abilities.manageAssets" />
+            <ProductList v-else-if="activeTab === 'products'" :brand="brand" :items="products" :can-manage="abilities.manageAssets" />
+            <div v-else-if="activeTab === 'settings'" class="space-y-6">
+                <section class="space-y-3">
+                    <div>
+                        <h2 class="text-base font-semibold">Team</h2>
+                        <p class="text-xs text-stone-text">Atur anggota tim yang memiliki akses ke brand ini berdasarkan perannya.</p>
+                    </div>
+                    <TeamTab :key="'team'" :brand="brand" :roles="roles" :team="team" :users="users" :can-edit="abilities.update" />
+                </section>
+
+                <section class="space-y-3 border-t border-line pt-6">
+                    <div>
+                        <h2 class="text-base font-semibold">Digital Asset ({{ assets.length }})</h2>
+                        <p class="text-xs text-stone-text">Akun media sosial dan aset digital milik brand.</p>
+                    </div>
+                    <AssetsTab :brand="brand" :assets="assets" :platforms="platforms" :can-manage="abilities.manageAssets" />
+                </section>
+
+                <section v-if="abilities.update || abilities.manageStorage || abilities.delete" class="border-t border-line pt-6">
+                    <SettingsTab :brand="brand" :storage="storage" :can-delete="abilities.delete" />
+                </section>
             </div>
         </div>
-
-        <div role="tablist" class="mb-5 flex flex-wrap gap-x-1 border-b border-line">
-            <Link
-                v-for="t in tabs"
-                :key="t.key"
-                :href="`/brands/${brand.id}?tab=${t.key}`"
-                role="tab"
-                :aria-selected="tab === t.key"
-                preserve-scroll
-                preserve-state
-                replace
-                class="-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium"
-                :class="tab === t.key ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'"
-            >
-                {{ t.label }}
-                <span v-if="t.count !== undefined" class="rounded-full bg-slate-100 px-1.5 text-[11px] leading-5 text-slate-600">{{ t.count }}</span>
-            </Link>
-        </div>
-
-        <OverviewTab v-if="tab === 'overview'" :brand="brand" :team="team" :pillars="pillars" :knowledge="knowledge" :products="products" :stats="stats" :abilities="abilities" />
-        <TeamTab v-else-if="tab === 'team'" :key="'team'" :brand="brand" :roles="roles" :team="team" :users="users" :can-edit="abilities.update" />
-        <PillarsTab v-else-if="tab === 'pillars'" :brand="brand" :pillars="pillars" :can-manage="abilities.manageAssets" />
-        <KnowledgeList v-else-if="tab === 'knowledge'" :brand="brand" :items="knowledge" :can-manage="abilities.manageAssets" />
-        <ProductList v-else-if="tab === 'products'" :brand="brand" :items="products" :can-manage="abilities.manageAssets" />
-        <AssetsTab v-else-if="tab === 'assets'" :brand="brand" :assets="assets" :platforms="platforms" :can-manage="abilities.manageAssets" />
     </AppLayout>
 </template>

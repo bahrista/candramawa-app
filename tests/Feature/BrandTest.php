@@ -149,4 +149,41 @@ class BrandTest extends TestCase
             ->assertSessionHasErrors('logo');
         $this->assertSame(0, Brand::count());
     }
+    public function test_brand_show_supports_profile_and_settings_tabs_and_guards_settings_for_non_managers(): void
+    {
+        $owner = User::factory()->create();
+        $brand = $this->brandFor($owner, 'Kopi Senja');
+        $member = User::factory()->create();
+        \App\Models\BrandMember::create(['brand_id' => $brand->id, 'user_id' => $member->id, 'role' => \App\Enums\BrandRole::Copywriter]);
+
+        $this->actingAs($owner)->get("/brands/{$brand->id}?tab=profile")
+            ->assertOk()->assertInertia(fn ($p) => $p->where('tab', 'profile')->where('abilities.update', true));
+
+        $this->actingAs($owner)->get("/brands/{$brand->id}?tab=settings")
+            ->assertOk()->assertInertia(fn ($p) => $p->where('tab', 'settings')->where('abilities.delete', true)->where('storage', null));
+
+        $this->actingAs(User::factory()->superadmin()->create())->get("/brands/{$brand->id}?tab=settings")
+            ->assertOk()->assertInertia(fn ($p) => $p->where('tab', 'settings')->where('storage.driver', 'default'));
+
+        $this->actingAs($member)->get("/brands/{$brand->id}?tab=settings")
+            ->assertOk()->assertInertia(fn ($p) => $p
+                ->where('tab', 'settings')
+                ->where('abilities.update', false)
+                ->where('abilities.manageStorage', false)
+                ->where('abilities.delete', false));
+    }
+
+    public function test_active_brand_shared_prop_tracks_workspace_or_single_brand(): void
+    {
+        $user = User::factory()->create();
+        $b1 = $this->brandFor($user, 'Alpha');
+
+        $this->actingAs($user)->get('/')->assertInertia(fn ($p) => $p->where('activeBrand.id', $b1->id));
+
+        $b2 = $this->brandFor($user, 'Beta');
+        $this->actingAs($user)->get('/')->assertInertia(fn ($p) => $p->where('activeBrand', null));
+
+        $this->post('/workspace', ['type' => 'brand', 'id' => $b2->id]);
+        $this->get('/')->assertInertia(fn ($p) => $p->where('activeBrand.id', $b2->id));
+    }
 }

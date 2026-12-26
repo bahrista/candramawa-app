@@ -62,4 +62,23 @@ class RichTextTest extends TestCase
         });
         $this->assertCount(1, $messages);
     }
+
+    public function test_kreata_formatting_colors_highlights_alignment_and_tables_survive_while_unsafe_css_is_stripped(): void
+    {
+        $html = '<h4>Sub</h4><p style="text-align:center;"><s>Old</s> <span style="color:#f6821f;">Orange</span> <mark style="background-color:#fef08a;">Hi</mark></p><table><thead><tr><th>Col</th></tr></thead><tbody><tr><td>Val</td></tr></tbody></table><hr />';
+        $clean = RichText::clean($html);
+
+        $this->assertStringContainsString('<h4>Sub</h4>', $clean);
+        $this->assertStringContainsString('text-align:center', $clean);
+        $this->assertStringContainsString('<s>Old</s>', $clean);
+        $this->assertStringContainsString('color:#f6821f', $clean);
+        $this->assertStringContainsString('<mark style="background-color:#fef08a;">Hi</mark>', $clean);
+        $this->assertStringContainsString('<table><thead><tr><th>Col</th></tr></thead><tbody><tr><td>Val</td></tr></tbody></table>', $clean);
+        $this->assertStringContainsString('<hr', $clean);
+
+        $unsafe = RichText::clean('<p style="position:fixed;background-image:url(https://evil.test/x.png);color:#111111;">Safe</p>');
+        $this->assertStringNotContainsString('position', $unsafe);
+        $this->assertStringNotContainsString('background-image', $unsafe);
+        $this->assertStringContainsString('color:#111111', $unsafe);
+    }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\User;
+
 /**
  * Accent color and font style chosen in Settings > Branding & General. Rendered as CSS variables in the page head:
  * the app's buttons and links use the "indigo" scale (mapped to the accent), and text uses --font-sans / --font-display.
@@ -74,10 +76,12 @@ final class Appearance
     }
 
     /** CSS for the page head; empty when everything is still the default. */
-    public static function css(): string
+    public static function css(?User $user = null): string
     {
         try {
-            $accent = self::accent();
+            $userPrefs = $user?->appearanceSettings();
+            $userAccent = $userPrefs['accent'] ?? null;
+            $accent = $userAccent ?: self::accent();
             $font = self::FONTS[self::fontKey()];
         } catch (\Throwable) {
             return '';
@@ -85,13 +89,32 @@ final class Appearance
 
         $css = '';
 
-        if ($accent !== self::DEFAULT_ACCENT) {
+        if ($userAccent || $accent !== self::DEFAULT_ACCENT) {
             $css .= sprintf(
-                '--color-indigo-50:%s;--color-indigo-500:%s;--color-indigo-600:%s;--color-indigo-700:%s;',
+                '--color-indigo-50:%s;--color-indigo-400:%s;--color-indigo-500:%s;--color-indigo-600:%s;--color-indigo-700:%s;',
                 self::mix($accent, '#ffffff', 0.92),
-                self::mix($accent, '#ffffff', 0.12),
+                self::mix($accent, '#ffffff', 0.2),
                 $accent,
-                self::mix($accent, '#000000', 0.2),
+                self::mix($accent, '#000000', 0.14),
+                self::mix($accent, '#000000', 0.25),
+            );
+        }
+
+        if ($userPrefs) {
+            $headerOpacity = $userPrefs['header_opacity'];
+            $sidebarOpacity = $userPrefs['sidebar_opacity'];
+            $cardOpacity = $userPrefs['card_opacity'];
+            $menuOpacity = max($cardOpacity, 78);
+            $glass = $userPrefs['glass'];
+            $css .= sprintf(
+                '--header-opacity:%d%%;--sidebar-opacity:%d%%;--card-opacity:%d%%;--menu-opacity:%d%%;--header-blur:%s;--sidebar-blur:%s;--card-blur:%s;',
+                $headerOpacity,
+                $sidebarOpacity,
+                $cardOpacity,
+                $menuOpacity,
+                $glass && $headerOpacity < 100 ? '14px' : '0px',
+                $glass && $sidebarOpacity < 100 ? '14px' : '0px',
+                $glass && $cardOpacity < 100 ? '14px' : '0px',
             );
         }
 

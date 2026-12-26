@@ -22,8 +22,20 @@ class WorkspaceController extends Controller
             $request->session()->put('workspace', ['type' => $data['type'], 'id' => (int) $data['id']]);
         }
 
-        // A page that belongs to one brand may be outside the new workspace, so start from the brand list.
-        $back = url()->previous();
-        return str_contains((string) parse_url($back, PHP_URL_PATH), '/brands/') ? redirect()->route('brands.index') : redirect()->back();
+        // A page that belongs to one brand or agency may be outside the new workspace.
+        $path = (string) parse_url(url()->previous(), PHP_URL_PATH);
+        if (str_contains($path, '/brands/')) {
+            if ($data['type'] === 'brand' && \App\Models\Brand::query()->visibleTo($request->user())->whereKey((int) $data['id'])->exists()) {
+                return redirect()->route('brands.show', ['brand' => (int) $data['id'], 'tab' => 'profile']);
+            }
+
+            return redirect()->route('home');
+        }
+
+        if (str_contains($path, '/agencies/')) {
+            return redirect()->route('home');
+        }
+
+        return redirect()->back();
     }
 }

@@ -14,33 +14,34 @@
      * ikut berubah tanpa mengubah satu per satu: angka kecil = latar gelap, angka besar = teks terang.
      * "indigo" = aksen (oranye); Pengaturan > Branding & General masih bisa menimpanya lewat :root di <head>.
      */
-    --color-canvas: #000000;
-    --color-surface: #0d0d0d;
+    --color-canvas: #09090b;
+    --color-surface: #111114;
     --color-btn: #2b2b2b;
     --color-btn-strong: #3a3a3a;
-    --color-ink: #f2f2f2;
-    --color-graphite: #d4d4d4;
-    --color-stone: #7a7a7a;
-    --color-stone-text: #9a9a9a;
-    --color-mist: #1a1a1a;
-    --color-paper: #090909;
-    --color-line: #262626;
-    --color-line-soft: #1c1c1c;
-    --color-line-strong: #353535;
+    --color-ink: #f4f4f5;
+    --color-graphite: #d4d4d8;
+    --color-stone: #71717a;
+    --color-stone-text: #a1a1aa;
+    --color-mist: #18181c;
+    --color-paper: #0c0c0f;
+    --color-line: #25252b;
+    --color-line-soft: #1d1d22;
+    --color-line-strong: #34343c;
     --color-green-bg: #12351c;
     --color-green-tx: #86e3a4;
     --color-crimson: #f0524f;
     --color-crimson-bg: #2c1212;
-    --color-side-text: #c9c9c9;
-    --color-side-muted: #9a9a9a;
-    --color-side-caption: #7a7a7a;
-    --color-side-hover: #161616;
-    --color-side-card: #121212;
-    --color-side-line: #222222;
-    --color-row-hover: #141414;
-    --color-separator: #3a3a3a;
+    --color-side-text: #c9c9d1;
+    --color-side-muted: #a1a1aa;
+    --color-side-caption: #71717a;
+    --color-side-hover: #1f1f24;
+    --color-side-card: #18181c;
+    --color-side-line: #25252b;
+    --color-row-hover: #18181c;
+    --color-separator: #34343c;
     --text-fine: 0.78125rem;
-    --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.6);
+    --shadow-menu: 0 18px 42px -12px rgb(0 0 0 / 0.72), 0 2px 6px rgb(0 0 0 / 0.45);
+    --shadow-float: 0 18px 42px -12px rgb(0 0 0 / 0.72), 0 2px 6px rgb(0 0 0 / 0.45);
 
     --color-slate-50: #121212;
     --color-slate-100: #1a1a1a;
@@ -110,6 +111,86 @@ html {
     color-scheme: dark;
 }
 
+html[data-theme='light'] {
+    color-scheme: light;
+    --color-canvas: #f4f5f7;
+    --color-surface: #ffffff;
+    --color-btn: #eceef2;
+    --color-btn-strong: #e2e5ea;
+    --color-ink: #111827;
+    --color-graphite: #374151;
+    --color-stone: #6b7280;
+    --color-stone-text: #4b5563;
+    --color-mist: #f3f4f6;
+    --color-paper: #f9fafb;
+    --color-line: #e2e5ea;
+    --color-line-soft: #eef0f4;
+    --color-line-strong: #cbd5e1;
+    --color-green-bg: #dcfce7;
+    --color-green-tx: #15803d;
+    --color-crimson: #dc2626;
+    --color-crimson-bg: #fef2f2;
+    --color-side-text: #374151;
+    --color-side-muted: #6b7280;
+    --color-side-caption: #6b7280;
+    --color-side-hover: #eceef2;
+    --color-side-card: #f3f4f6;
+    --color-side-line: #e2e5ea;
+    --color-row-hover: #f8fafc;
+    --color-separator: #cbd5e1;
+    --shadow-menu: 0 10px 30px -10px rgb(15 23 42 / 0.14), 0 1px 3px rgb(15 23 42 / 0.06);
+    --shadow-float: 0 10px 30px -10px rgb(15 23 42 / 0.10), 0 1px 3px rgb(15 23 42 / 0.05);
+
+    --color-slate-50: #f8fafc;
+    --color-slate-100: #f1f5f9;
+    --color-slate-200: #e2e8f0;
+    --color-slate-300: #cbd5e1;
+    --color-slate-400: #94a3b8;
+    --color-slate-500: #64748b;
+    --color-slate-600: #475569;
+    --color-slate-700: #334155;
+    --color-slate-800: #1e293b;
+    --color-slate-900: #0f172a;
+
+    --color-red-50: #fef2f2;
+    --color-red-200: #fecaca;
+    --color-red-300: #fca5a5;
+    --color-red-400: #f87171;
+    --color-red-500: #ef4444;
+    --color-red-600: #dc2626;
+    --color-red-700: #b91c1c;
+    --color-green-50: #f0fdf4;
+    --color-green-100: #dcfce7;
+    --color-green-500: #22c55e;
+    --color-green-600: #16a34a;
+    --color-green-700: #15803d;
+    --color-green-800: #166534;
+    --color-amber-50: #fffbeb;
+    --color-amber-100: #fef3c7;
+    --color-amber-200: #fde68a;
+    --color-amber-300: #fcd34d;
+    --color-amber-400: #fbbf24;
+    --color-amber-500: #f59e0b;
+    --color-amber-600: #d97706;
+    --color-amber-700: #b45309;
+    --color-amber-800: #92400e;
+    --color-amber-900: #78350f;
+    --color-violet-50: #f5f3ff;
+    --color-violet-100: #ede9fe;
+    --color-violet-400: #a78bfa;
+    --color-violet-500: #8b5cf6;
+    --color-violet-700: #6d28d9;
+    --color-violet-800: #5b21b6;
+    --color-sky-100: #e0f2fe;
+    --color-sky-500: #0ea5e9;
+    --color-sky-600: #0284c7;
+    --color-sky-700: #0369a1;
+    --color-sky-800: #075985;
+    --color-blue-50: #eff6ff;
+    --color-blue-500: #3b82f6;
+    --color-blue-700: #1d4ed8;
+}
+
 body {
     font-family: var(--font-sans);
 }
@@ -129,14 +210,82 @@ h2 {
 .rich-content > * + *, .rich-content .ProseMirror > * + * { margin-top: 0.65em; }
 .rich-content h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
 .rich-content h3 { font-size: 1.08rem; font-weight: 600; line-height: 1.35; }
+.rich-content h4 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
+.rich-content mark { padding: 0.05em 0.25em; border-radius: 0.25rem; }
 .rich-content ul { list-style: disc; padding-left: 1.4rem; }
 .rich-content ol { list-style: decimal; padding-left: 1.4rem; }
 .rich-content li + li { margin-top: 0.2em; }
 .rich-content li > p { margin: 0; }
-.rich-content blockquote { border-left: 3px solid #353535; padding-left: 0.9rem; color: #9a9a9a; }
+.rich-content blockquote { border-left: 3px solid var(--color-line-strong); padding-left: 0.9rem; color: var(--color-stone-text); }
 .rich-content a { text-decoration: underline; text-underline-offset: 2px; }
 .rich-content img { max-width: 100%; height: auto; border-radius: 0.5rem; }
-.rich-content hr { border: 0; border-top: 1px solid #262626; }
+.rich-content hr { border: 0; border-top: 1px solid var(--color-line); margin: 1em 0; }
+.rich-content table { width: 100%; border-collapse: collapse; margin: 0.75em 0; font-size: 0.92em; }
+.rich-content th, .rich-content td { border: 1px solid var(--color-line-strong); padding: 0.45rem 0.65rem; vertical-align: top; text-align: left; }
+.rich-content th { background: var(--color-mist); font-weight: 600; }
 .rich-content .ProseMirror { outline: none; min-height: inherit; }
-.rich-content .ProseMirror img.ProseMirror-selectednode { outline: 2px solid #f6821f; }
-.rich-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #7a7a7a; float: left; height: 0; pointer-events: none; }
+.rich-content .ProseMirror .selectedCell { background: color-mix(in srgb, var(--color-indigo-500) 15%, transparent); }
+.rich-content .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--color-indigo-500); }
+.rich-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-stone); float: left; height: 0; pointer-events: none; }
+
+/* Per-user personal background & translucent glass mode */
+.user-bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.user-bg-media {
+    position: absolute;
+    inset: -24px;
+    background-position: center;
+    background-size: cover;
+    transition: filter 0.2s ease;
+}
+
+.user-bg-overlay {
+    position: absolute;
+    inset: 0;
+    transition: background-color 0.2s ease;
+}
+
+.shell {
+    position: relative;
+    z-index: 1;
+}
+
+html[data-has-bg='true'] body {
+    background-color: transparent !important;
+}
+
+html[data-has-bg='true'] .topbar {
+    background-color: color-mix(in srgb, var(--color-surface) var(--header-opacity, 100%), transparent) !important;
+    backdrop-filter: blur(var(--header-blur, 0px));
+}
+
+html[data-has-bg='true'] .shell-side {
+    background-color: color-mix(in srgb, var(--color-surface) var(--sidebar-opacity, 100%), transparent) !important;
+    backdrop-filter: blur(var(--sidebar-blur, 0px));
+}
+
+html[data-has-bg='true'] .shell-side .shell-collapse {
+    background-color: transparent !important;
+}
+
+html[data-has-bg='true'] .bg-surface {
+    background-color: color-mix(in srgb, var(--color-surface) var(--card-opacity, 100%), transparent) !important;
+    backdrop-filter: blur(var(--card-blur, 0px));
+}
+
+html[data-has-bg='true'] .bg-mist {
+    background-color: color-mix(in srgb, var(--color-mist) var(--card-opacity, 100%), transparent) !important;
+}
+
+html[data-has-bg='true'] .account-menu,
+html[data-has-bg='true'] .rail-tooltip,
+html[data-has-bg='true'] .rail-flyout {
+    background-color: color-mix(in srgb, var(--color-surface) var(--menu-opacity, 92%), transparent) !important;
+    backdrop-filter: blur(var(--card-blur, 0px));
+}

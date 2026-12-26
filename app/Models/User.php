@@ -45,6 +45,7 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
+            'appearance' => 'array',
         ];
     }
 
@@ -140,6 +141,45 @@ class User extends Authenticatable
         }
 
         return route('avatars.show', $this).'?v='.($this->updated_at?->timestamp ?? 0);
+    }
+
+    public function backgroundUrl(): ?string
+    {
+        if (! $this->background_path) {
+            return null;
+        }
+
+        return route('profile.appearance.background.show').'?v='.($this->updated_at?->timestamp ?? 0);
+    }
+
+    /**
+     * Personal theme, accent color and background settings (scoped strictly to this user).
+     *
+     * @return array{theme: string, accent: ?string, bg_type: string, bg_preset: ?string, bg_overlay: int, bg_blur: int, glass: bool, header_opacity: int, sidebar_opacity: int, card_opacity: int, background_url: ?string}
+     */
+    public function appearanceSettings(): array
+    {
+        $raw = is_array($this->appearance) ? $this->appearance : [];
+        $bgType = in_array($raw['bg_type'] ?? null, ['none', 'preset', 'image'], true) ? $raw['bg_type'] : 'none';
+        if ($bgType === 'image' && ! $this->background_path) {
+            $bgType = 'none';
+        }
+        $glass = (bool) ($raw['glass'] ?? false);
+        $defaultOpacity = $glass ? 80 : 100;
+
+        return [
+            'theme' => in_array($raw['theme'] ?? null, ['dark', 'light', 'system'], true) ? $raw['theme'] : 'dark',
+            'accent' => is_string($raw['accent'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $raw['accent']) ? strtolower($raw['accent']) : null,
+            'bg_type' => $bgType,
+            'bg_preset' => is_string($raw['bg_preset'] ?? null) ? $raw['bg_preset'] : null,
+            'bg_overlay' => max(0, min(90, (int) ($raw['bg_overlay'] ?? 65))),
+            'bg_blur' => max(0, min(20, (int) ($raw['bg_blur'] ?? 0))),
+            'glass' => $glass,
+            'header_opacity' => max(10, min(100, (int) ($raw['header_opacity'] ?? $defaultOpacity))),
+            'sidebar_opacity' => max(10, min(100, (int) ($raw['sidebar_opacity'] ?? $defaultOpacity))),
+            'card_opacity' => max(10, min(100, (int) ($raw['card_opacity'] ?? $defaultOpacity))),
+            'background_url' => $this->backgroundUrl(),
+        ];
     }
 
     /**

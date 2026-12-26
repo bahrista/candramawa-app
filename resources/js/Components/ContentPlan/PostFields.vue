@@ -19,6 +19,7 @@ const props = defineProps({
     limits: Object,
     timezone: Object,
     disabled: Boolean,
+    showSchedule: { type: Boolean, default: true },
     canCopyAll: Boolean, // more than one content type is chosen
 });
 const emit = defineEmits(['focus-media', 'go-brief', 'copy-all']);
@@ -50,7 +51,7 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
     <section class="space-y-5 rounded-lg border border-line bg-surface p-5">
         <h2 class="flex items-center gap-2 font-medium"><TypeIcon :icon="type.icon" :size="20" /> {{ type.full_label }}</h2>
 
-        <div>
+        <div v-if="showSchedule">
             <span class="mb-1 block text-sm font-medium text-slate-700">Publish date</span>
             <div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
                 <template v-if="form.publish_at">{{ longLabel(form.publish_at, timezone.abbr) }}</template>

@@ -55,7 +55,7 @@ class SettingsTest extends TestCase
 
         $this->assertSame('#be123c', Appearance::accent());
         $this->get('/settings/general')->assertOk()
-            ->assertSee('--color-indigo-600:#be123c', false)
+            ->assertSee('--color-indigo-500:#be123c', false)
             ->assertSee("--font-sans:'Poppins'", false);
 
         $this->post('/settings/general', $base + ['accent_color' => '#ffff99', 'font_style' => 'poppins'])->assertSessionHasErrors('accent_color');
@@ -63,7 +63,7 @@ class SettingsTest extends TestCase
         $this->post('/settings/general', $base + ['accent_color' => '#111111', 'font_style' => 'comic'])->assertSessionHasErrors('font_style');
 
         $this->post('/settings/general', $base + ['accent_color' => '#111111', 'font_style' => 'default'])->assertSessionHasNoErrors();
-        $this->assertStringNotContainsString('--color-indigo-600', Appearance::css());
+        $this->assertStringNotContainsString('--color-indigo-500', Appearance::css());
     }
 
     public function test_registration_can_be_switched_off(): void

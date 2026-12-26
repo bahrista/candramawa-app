@@ -54,12 +54,12 @@ class BrandTeamTest extends TestCase
         ]);
 
         $cases = [
-            [$p['owner'], ['update' => true, 'manageAssets' => true, 'createContent' => true]],
-            [$p['cm'], ['update' => false, 'manageAssets' => true, 'createContent' => true]],
-            [$p['designer'], ['update' => false, 'manageAssets' => false, 'createContent' => false]],
-            [$p['publisher'], ['update' => false, 'manageAssets' => false, 'createContent' => false]],
-            [$creator, ['update' => true, 'manageAssets' => true, 'createContent' => true]],
-            [User::factory()->superadmin()->create(), ['update' => true, 'manageAssets' => true, 'createContent' => true]],
+            [$p['owner'], ['update' => true, 'manageAssets' => true, 'createContent' => true, 'manageStorage' => false, 'delete' => true]],
+            [$p['cm'], ['update' => false, 'manageAssets' => true, 'createContent' => true, 'manageStorage' => false, 'delete' => false]],
+            [$p['designer'], ['update' => false, 'manageAssets' => false, 'createContent' => false, 'manageStorage' => false, 'delete' => false]],
+            [$p['publisher'], ['update' => false, 'manageAssets' => false, 'createContent' => false, 'manageStorage' => false, 'delete' => false]],
+            [$creator, ['update' => true, 'manageAssets' => true, 'createContent' => true, 'manageStorage' => false, 'delete' => true]],
+            [User::factory()->superadmin()->create(), ['update' => true, 'manageAssets' => true, 'createContent' => true, 'manageStorage' => true, 'delete' => true]],
         ];
 
         foreach ($cases as [$user, $abilities]) {
