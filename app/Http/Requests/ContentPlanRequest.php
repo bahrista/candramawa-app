@@ -10,6 +10,7 @@ use App\Models\BrandKnowledgeItem;
 use App\Models\BrandMember;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
+use App\Models\User;
 use App\Rules\MediaLink;
 use App\Support\ContentTypes;
 use App\Support\LocalTime;
@@ -65,6 +66,24 @@ class ContentPlanRequest extends FormRequest
         $plan = $this->plan();
 
         return $plan === null || $this->user()->can('editPosts', $plan);
+    }
+
+    public function canChangeContentManager(): bool
+    {
+        $plan = $this->plan();
+        $user = $this->user();
+
+        if ($plan !== null) {
+            return $user->can('changeContentManager', $plan);
+        }
+
+        if ($user->isSuperadmin()) {
+            return true;
+        }
+
+        $brand = Brand::find((int) $this->input('brand_id'));
+
+        return $brand !== null && ($brand->created_by === $user->id || $brand->hasMember($user, BrandRole::BrandOwner));
     }
 
     protected function prepareForValidation(): void
@@ -155,6 +174,14 @@ class ContentPlanRequest extends FormRequest
             'brief_references.*.url' => ['required_if:brief_references.*.kind,link', 'nullable', 'url:http,https', 'max:500'],
             'brief_references.*.id' => ['required_if:brief_references.*.kind,knowledge,product', 'nullable', 'integer'],
         ];
+
+        if ($this->canChangeContentManager()) {
+            $rules['content_manager_id'] = ['nullable', 'integer', function ($attribute, $value, $fail) {
+                if (! $this->contentManagerIsAllowed((int) $value)) {
+                    $fail('Choose a Content Manager or Brand Owner from this brand\'s team.');
+                }
+            }];
+        }
 
         // A stale deadline sent along with "automatic" is ignored, not validated.
         if ($manual) {
@@ -296,6 +323,36 @@ class ContentPlanRequest extends FormRequest
 
         return BrandMember::query()
             ->where('brand_id', $brandId)->where('user_id', $userId)->where('role', $role->value)
+            ->whereHas('user', fn ($q) => $q->where('is_active', true))
+            ->exists();
+    }
+
+    private function contentManagerIsAllowed(int $userId): bool
+    {
+        $brand = Brand::find((int) $this->input('brand_id'));
+
+        if ($brand === null) {
+            return false;
+        }
+
+        $plan = $this->plan();
+
+        if ($plan !== null && $plan->brand_id === $brand->id && $plan->content_manager_id === $userId) {
+            return true;
+        }
+
+        if ($this->user()->isSuperadmin() && $userId === $this->user()->id) {
+            return true;
+        }
+
+        if ($brand->created_by === $userId && User::query()->whereKey($userId)->where('is_active', true)->exists()) {
+            return true;
+        }
+
+        return BrandMember::query()
+            ->where('brand_id', $brand->id)
+            ->where('user_id', $userId)
+            ->whereIn('role', [BrandRole::ContentManager->value, BrandRole::BrandOwner->value])
             ->whereHas('user', fn ($q) => $q->where('is_active', true))
             ->exists();
     }

@@ -184,7 +184,7 @@ class ContentPlanController extends Controller
         $action = $request->planAction();
         $this->notifySubmitted($contentPlan, $action, $before, $request->user());
 
-        return $action === 'save'
+        return $action === 'save' && $request->user()->can('view', $contentPlan->fresh())
             ? redirect()->route('content-plans.show', $contentPlan)->with('success', 'Changes saved.')
             : redirect()->route('content-plans.index')->with('success', $this->submitted($action));
     }
@@ -362,6 +362,9 @@ class ContentPlanController extends Controller
                     'brand_id', 'title', 'brief', 'deadline_mode',
                     'multimedia_creator_id', 'copywriter_id', 'publisher_id',
                 ])->all());
+                if ($request->canChangeContentManager() && filled($data['content_manager_id'] ?? null)) {
+                    $plan->content_manager_id = (int) $data['content_manager_id'];
+                }
                 $pillarIds = array_values(array_unique(array_map('intval', $data['content_pillar_ids'] ?? [])));
                 $plan->content_pillar_id = $pillarIds[0] ?? null;
                 $plan->brief_references = array_map(
@@ -591,7 +594,7 @@ class ContentPlanController extends Controller
             $brands->push($plan->brand);
         }
 
-        $brands->load(['pillars', 'members.user', 'knowledgeItems', 'products']);
+        $brands->load(['creator', 'pillars', 'members.user', 'knowledgeItems', 'products']);
 
         if ($plan !== null && $category === null) {
             $categories = collect($plan->contentTypeKeys())
@@ -609,10 +612,17 @@ class ContentPlanController extends Controller
         $showPillar = $category !== 'flyer_banner' || ($plan !== null && $plan->contentPillarIds() !== []);
 
         $abilities = $plan === null
-            ? ['editBrief' => true, 'editPosts' => true, 'actions' => ['save', 'production', 'review'], 'canDelete' => false]
+            ? [
+                'editBrief' => true,
+                'editPosts' => true,
+                'editContentManager' => $user->isSuperadmin() || $brands->contains(fn (Brand $b) => $b->created_by === $user->id || $b->hasMember($user, BrandRole::BrandOwner)),
+                'actions' => ['save', 'production', 'review'],
+                'canDelete' => false,
+            ]
             : [
                 'editBrief' => $user->can('editBrief', $plan),
                 'editPosts' => $user->can('editPosts', $plan),
+                'editContentManager' => $user->can('changeContentManager', $plan),
                 'actions' => array_values(array_filter(ContentPlan::ACTIONS, fn ($a) => $user->can('perform', [$plan, $a]))),
                 'canDelete' => $user->can('delete', $plan),
                 'canApprove' => $user->can('approve', $plan),
@@ -649,14 +659,26 @@ class ContentPlanController extends Controller
 
         $selectedPillarIds = $plan?->contentPillarIds() ?? [];
 
+        $managers = $brand->members
+            ->filter(fn ($m) => in_array($m->role, [BrandRole::ContentManager, BrandRole::BrandOwner], true) && $m->user?->is_active)
+            ->map(fn ($m) => $m->user);
+        if ($brand->creator?->is_active) {
+            $managers->push($brand->creator);
+        }
+        if ($user->isSuperadmin() && $user->is_active) {
+            $managers->push($user);
+        }
+
         return Present::brand($brand) + [
             'can_manage' => $user->can('manageAssets', $brand),
+            'can_assign_manager' => $user->isSuperadmin() || $brand->created_by === $user->id || $brand->hasMember($user, BrandRole::BrandOwner),
             'media_upload' => (bool) $brand->content_media_upload,
             'pillars' => $brand->pillars
                 ->filter(fn ($p) => ! $p->isArchived() || in_array($p->id, $selectedPillarIds, true))
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'archived' => $p->isArchived()])
                 ->values()->all(),
             'team' => [
+                'content_manager' => $managers->unique('id')->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->map(fn (User $u) => Present::person($u))->values()->all(),
                 'multimedia_creator' => $team(BrandRole::MultimediaCreator),
                 'copywriter' => $team(BrandRole::Copywriter),
                 'publisher' => $team(BrandRole::Publisher),
@@ -669,7 +691,7 @@ class ContentPlanController extends Controller
     /** @return array<string, mixed> */
     private function present(ContentPlan $plan): array
     {
-        $plan->loadMissing('posts', 'contentPillars', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user', 'comments.user');
+        $plan->loadMissing('posts', 'contentPillars', 'contentManager', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user', 'comments.user');
 
         $posts = [];
         foreach ($plan->posts as $post) {
@@ -696,11 +718,13 @@ class ContentPlanController extends Controller
             'deadline_mode' => $plan->deadline_mode,
             'deadline_at' => LocalTime::toInput($plan->deadline_at) ?? '',
             'deadline_label' => LocalTime::label($plan->deadline_at),
+            'content_manager_id' => $plan->content_manager_id,
             'multimedia_creator_id' => $plan->multimedia_creator_id,
             'copywriter_id' => $plan->copywriter_id,
             'publisher_id' => $plan->publisher_id,
             // Whoever is assigned now, so the form can still show them if they left the brand team.
             'assignees' => [
+                'content_manager_id' => Present::person($plan->contentManager),
                 'multimedia_creator_id' => Present::person($plan->multimediaCreator),
                 'copywriter_id' => Present::person($plan->copywriter),
                 'publisher_id' => Present::person($plan->publisher),

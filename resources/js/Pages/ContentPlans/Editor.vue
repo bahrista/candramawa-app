@@ -50,6 +50,7 @@ const form = useForm({
     publish_at: props.plan?.publish_at ?? '',
     deadline_mode: props.plan?.deadline_mode ?? 'auto',
     deadline_at: props.plan?.deadline_at ?? '',
+    content_manager_id: props.plan?.content_manager_id ?? props.contentManager?.id ?? null,
     multimedia_creator_id: props.plan?.multimedia_creator_id ?? null,
     copywriter_id: props.plan?.copywriter_id ?? null,
     publisher_id: props.plan?.publisher_id ?? null,
@@ -58,7 +59,7 @@ const form = useForm({
     posts,
 });
 
-const status = computed(() => props.plan?.status ?? 'draft');
+const canChangeManager = computed(() => (props.plan ? !!props.abilities.editContentManager : !!brand.value?.can_assign_manager));
 const createTitle = computed(() =>
     props.category === 'flyer_banner'
         ? 'Add Flyer & Banner'
@@ -86,6 +87,15 @@ function applyBrandDefaults(b) {
         const team = b.team[role];
         if (form[field] && !team.some((u) => u.id === form[field])) form[field] = null;
         if (!form[field] && team.length === 1) form[field] = team[0].id;
+    }
+
+    if (!props.plan) {
+        const managers = b.team.content_manager ?? [];
+        if (form.content_manager_id && !managers.some((u) => u.id === form.content_manager_id)) {
+            form.content_manager_id = managers.some((u) => u.id === props.contentManager?.id)
+                ? props.contentManager.id
+                : (managers[0]?.id ?? props.contentManager?.id ?? null);
+        }
     }
 }
 watch(
@@ -370,6 +380,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
                     :deadline-hours="deadlineHours"
                     :limits="limits"
                     :show-pillar="showPillar"
+                    :can-edit-content-manager="canChangeManager"
                     :disabled="!abilities.editBrief"
                     @change-types="changeContentTypes"
                 />

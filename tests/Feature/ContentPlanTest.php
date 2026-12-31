@@ -226,17 +226,76 @@ class ContentPlanTest extends TestCase
 
     public function test_content_manager_and_status_cannot_be_forged(): void
     {
-        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $brand = $this->brandOf($owner);
+        $manager = $this->join($brand, User::factory()->create(), BrandRole::ContentManager);
         $other = User::factory()->create();
 
-        $this->actingAs($me)->post('/content-plans', [
-            'action' => 'save', 'brand_id' => $this->brandOf($me)->id, 'title' => 'Idea', 'deadline_mode' => 'auto',
+        $this->actingAs($manager)->post('/content-plans', [
+            'action' => 'save', 'brand_id' => $brand->id, 'title' => 'Idea', 'deadline_mode' => 'auto',
             'content_manager_id' => $other->id, 'status' => 'in_review',
         ]);
 
         $plan = ContentPlan::firstOrFail();
-        $this->assertSame($me->id, $plan->content_manager_id);
+        $this->assertSame($manager->id, $plan->content_manager_id);
         $this->assertSame(ContentStatus::Draft, $plan->status);
+
+        // Even a Brand Owner cannot assign an outsider as Content Manager.
+        $this->actingAs($owner)->post('/content-plans', [
+            'action' => 'save', 'brand_id' => $brand->id, 'title' => 'Idea 2', 'deadline_mode' => 'auto',
+            'content_manager_id' => $other->id,
+        ])->assertSessionHasErrors('content_manager_id');
+    }
+
+    public function test_admin_brand_owner_and_content_owner_can_reassign_content_manager(): void
+    {
+        $owner = User::factory()->create();
+        $brand = $this->brandOf($owner);
+        $cm1 = $this->join($brand, User::factory()->create(), BrandRole::ContentManager);
+        $cm2 = $this->join($brand, User::factory()->create(), BrandRole::ContentManager);
+        $publisher = $this->join($brand, User::factory()->create(), BrandRole::Publisher);
+        $outsider = User::factory()->create();
+        $admin = User::factory()->superadmin()->create();
+
+        $plan = $this->inProduction($cm1, $brand);
+
+        // Content Owner (cm1) can reassign Content Manager to cm2, then cm2 can reassign back.
+        $this->actingAs($cm1)->put("/content-plans/{$plan->id}", $this->payload($brand, [
+            'content_manager_id' => $cm2->id,
+        ]))->assertSessionHasNoErrors();
+        $this->assertSame($cm2->id, $plan->fresh()->content_manager_id);
+
+        // Brand Owner can reassign Content Manager.
+        $this->actingAs($owner)->put("/content-plans/{$plan->id}", $this->payload($brand, [
+            'content_manager_id' => $cm1->id,
+        ]))->assertSessionHasNoErrors();
+        $this->assertSame($cm1->id, $plan->fresh()->content_manager_id);
+
+        // Superadmin can reassign Content Manager.
+        $this->actingAs($admin)->put("/content-plans/{$plan->id}", $this->payload($brand, [
+            'content_manager_id' => $owner->id,
+        ]))->assertSessionHasNoErrors();
+        $this->assertSame($owner->id, $plan->fresh()->content_manager_id);
+
+        // Invalid targets (outsider or Publisher-only) are rejected.
+        $this->actingAs($owner)->put("/content-plans/{$plan->id}", $this->payload($brand, [
+            'content_manager_id' => $outsider->id,
+        ]))->assertSessionHasErrors('content_manager_id');
+        $this->actingAs($owner)->put("/content-plans/{$plan->id}", $this->payload($brand, [
+            'content_manager_id' => $publisher->id,
+        ]))->assertSessionHasErrors('content_manager_id');
+
+        // Non-owner Publisher cannot change Content Manager.
+        $this->actingAs($publisher)->put("/content-plans/{$plan->id}", $this->payload($brand, [
+            'content_manager_id' => $cm1->id,
+        ]))->assertForbidden();
+
+        // Transferring a Draft as Content Owner redirects cleanly to the list (since they can no longer view the draft).
+        $draft = ContentPlan::factory()->create(['brand_id' => $brand->id, 'content_manager_id' => $cm1->id]);
+        $this->actingAs($cm1)->put("/content-plans/{$draft->id}", $this->payload($brand, [
+            'content_manager_id' => $cm2->id,
+        ]))->assertSessionHasNoErrors()->assertRedirect('/content-plans');
+        $this->assertSame($cm2->id, $draft->fresh()->content_manager_id);
     }
 
     public function test_draft_still_checks_the_basics(): void

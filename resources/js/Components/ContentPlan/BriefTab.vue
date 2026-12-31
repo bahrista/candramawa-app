@@ -21,6 +21,7 @@ const props = defineProps({
     deadlineHours: Number,
     limits: Object,
     showPillar: { type: Boolean, default: true },
+    canEditContentManager: { type: Boolean, default: false },
     disabled: Boolean,
 });
 const emit = defineEmits(['change-types']);
@@ -51,6 +52,15 @@ const optionsFor = (r) => {
     }
     return options;
 };
+const contentManagerOptions = computed(() => {
+    const managers = brand.value?.team?.content_manager ?? [];
+    const options = managers.map((u) => ({ value: u.id, label: personLabel(u) }));
+    const current = props.assignees.content_manager_id ?? props.contentManager;
+    if (current && props.form.content_manager_id === current.id && !managers.some((u) => u.id === current.id)) {
+        options.push({ value: current.id, label: `${personLabel(current)} (no longer on the team)` });
+    }
+    return options;
+});
 
 const autoDeadline = computed(() => minusHours(props.form.publish_at, props.deadlineHours));
 
@@ -117,11 +127,21 @@ const panel = 'rounded-lg border border-line bg-surface p-5';
             <h2 class="mb-4 font-medium">Team</h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <span class="mb-1 block text-sm font-medium text-slate-700">Content manager</span>
-                    <div class="flex items-center gap-2.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-                        <Avatar :name="contentManager.name" :url="contentManager.avatar_url" :size="26" />
-                        <span class="truncate">{{ contentManager.name }}</span>
-                    </div>
+                    <SelectField
+                        v-if="canEditContentManager && !disabled"
+                        v-model="form.content_manager_id"
+                        label="Content manager"
+                        :options="contentManagerOptions"
+                        :disabled="disabled || !brand"
+                        :error="err('content_manager_id')"
+                    />
+                    <template v-else>
+                        <span class="mb-1 block text-sm font-medium text-slate-700">Content manager</span>
+                        <div class="flex items-center gap-2.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                            <Avatar :name="contentManager.name" :url="contentManager.avatar_url" :size="26" />
+                            <span class="truncate">{{ contentManager.name }}</span>
+                        </div>
+                    </template>
                     <span class="mt-1 block text-xs text-slate-500">Automatically the person who creates the brief.</span>
                 </div>
 

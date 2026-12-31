@@ -40,6 +40,12 @@ class ContentPlanPolicy
         return $this->manage($user, $plan);
     }
 
+    /** Administrators (Superadmin), Brand Owners and the plan's Content Owner may reassign the Content Manager. */
+    public function changeContentManager(User $user, ContentPlan $plan): bool
+    {
+        return $this->editBrief($user, $plan);
+    }
+
     public function editPosts(User $user, ContentPlan $plan): bool
     {
         if ($plan->status === ContentStatus::Published) {
