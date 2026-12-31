@@ -142,7 +142,7 @@ watch(
 // Sidebar yang diciutkan (desktop) dan grup menu yang dilipat diingat di perangkat.
 const collapsed = ref(false);
 const folded = reactive({});
-const subOpen = reactive({ add_strategy: true, add: true });
+const subOpen = reactive({ add_strategy: false, add: false });
 const store = (key, value) => {
     try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
 };
@@ -311,7 +311,7 @@ const scheduleCloseFlyout = () => {
 };
 const cancelCloseFlyout = () => clearTimeout(flyoutTimer);
 
-const isSubOpen = (item) => isActive(item) || subOpen[item.key] !== false;
+const isSubOpen = (item) => !collapsed.value && Boolean(subOpen[item.key]);
 const toggleSub = (item, groupTitle, e) => {
     if (collapsed.value) {
         if (addFlyout.show && addFlyout.key === item.key) closeAddFlyout();
@@ -319,7 +319,7 @@ const toggleSub = (item, groupTitle, e) => {
         return;
     }
     subOpen[item.key] = !isSubOpen(item);
-    store('candra.nav.sub', JSON.stringify({ ...subOpen }));
+    store('candra.nav.sub.v2', JSON.stringify({ ...subOpen }));
 };
 
 const groups = computed(() =>
@@ -368,6 +368,7 @@ onMounted(() => {
     collapsed.value = document.documentElement.dataset.sidebar === 'collapsed';
     if (page.props.userAppearance) applyUserAppearance(page.props.userAppearance);
     try { Object.assign(folded, JSON.parse(localStorage.getItem('candra.nav') || '{}')); } catch (e) { /* ignore */ }
+    try { Object.assign(subOpen, JSON.parse(localStorage.getItem('candra.nav.sub.v2') || '{}')); } catch (e) { /* ignore */ }
     document.addEventListener('click', closeOnOutside);
     document.addEventListener('keydown', onEsc);
     window.addEventListener('candra:appearance-preview', onAppearancePreview);
@@ -568,7 +569,7 @@ onBeforeUnmount(() => {
                                     <span class="shell-label">{{ item.label }}</span>
                                     <Icon name="chev" class="nav-sub-chev" />
                                 </button>
-                                <div v-show="isSubOpen(item)" class="nav-sub">
+                                <div v-show="!collapsed && isSubOpen(item)" class="nav-sub">
                                     <Link
                                         v-for="child in item.children"
                                         :key="child.href"

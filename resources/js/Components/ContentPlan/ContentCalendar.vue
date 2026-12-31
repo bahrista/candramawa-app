@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import PlatformIcon from './PlatformIcon.vue';
 import StatusBadge from '../StatusBadge.vue';
@@ -56,8 +56,28 @@ const selectedLabel = computed(() => {
     const [y, m, d] = selected.value.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 });
-watch(() => props.calendar.month, () => (picked.value = null));
-const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p.publish_time ? ' · ' + p.publish_time : ''}`;
+watch(() => props.calendar.month, () => {
+    picked.value = null;
+    hidePopup();
+});
+
+const popup = reactive({ show: false, plan: null, left: 0, top: 0, below: false });
+const showPopup = (e, plan) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const maxLeft = Math.max(12, window.innerWidth - 284);
+    popup.plan = plan;
+    popup.left = Math.round(Math.min(Math.max(12, rect.left), maxLeft));
+    popup.below = rect.top < 170;
+    popup.top = Math.round(popup.below ? rect.bottom + 8 : rect.top - 8);
+    popup.show = true;
+};
+const hidePopup = () => {
+    popup.show = false;
+};
+const typeLabels = (p) => p.content_types.map((k) => props.typeOf(k)?.full_label ?? k);
+
+onMounted(() => window.addEventListener('scroll', hidePopup, { passive: true }));
+onBeforeUnmount(() => window.removeEventListener('scroll', hidePopup));
 </script>
 
 <template>
@@ -128,7 +148,14 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
                         </div>
                         <ul v-if="byDay[d.key]" class="space-y-1">
                             <li v-for="p in visible(d)" :key="p.id">
-                                <Link :href="`/content-plans/${p.id}`" :title="tip(p)" class="flex items-center gap-1.5 rounded border border-slate-200 bg-surface px-1.5 py-1 text-xs leading-tight hover:border-slate-400 hover:bg-slate-50">
+                                <Link
+                                    :href="`/content-plans/${p.id}`"
+                                    class="flex items-center gap-1.5 rounded border border-slate-200 bg-surface px-1.5 py-1 text-xs leading-tight hover:border-slate-400 hover:bg-slate-50"
+                                    @mouseenter="showPopup($event, p)"
+                                    @mouseleave="hidePopup"
+                                    @focus="showPopup($event, p)"
+                                    @blur="hidePopup"
+                                >
                                     <span class="h-2 w-2 shrink-0 rounded-full" :class="dot[p.status] ?? dot.draft" />
                                     <span class="shrink-0 tabular-nums text-slate-500">{{ p.publish_time }}</span>
                                     <span class="min-w-0 flex-1 truncate font-medium text-slate-800">{{ p.title }}</span>
@@ -150,7 +177,14 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
             <h3 class="mb-2 text-sm font-medium text-slate-700">No publish date yet <span class="font-normal text-slate-400">({{ calendar.undated.length }})</span></h3>
             <ul class="flex flex-wrap gap-2">
                 <li v-for="p in calendar.undated" :key="p.id">
-                    <Link :href="`/content-plans/${p.id}`" :title="tip(p)" class="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs hover:border-slate-400">
+                    <Link
+                        :href="`/content-plans/${p.id}`"
+                        class="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs hover:border-slate-400"
+                        @mouseenter="showPopup($event, p)"
+                        @mouseleave="hidePopup"
+                        @focus="showPopup($event, p)"
+                        @blur="hidePopup"
+                    >
                         <span class="h-2 w-2 shrink-0 rounded-full" :class="dot[p.status] ?? dot.draft" />
                         <span class="max-w-[14rem] truncate font-medium text-slate-800">{{ p.title }}</span>
                     </Link>
@@ -165,5 +199,34 @@ const tip = (p) => `${p.title} · ${p.brand?.name ?? ''} · ${p.status_label}${p
             <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-green-600" /> Approved</li>
             <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-sky-500" /> Published</li>
         </ul>
+
+        <Teleport to="body">
+            <div
+                v-if="popup.show && popup.plan"
+                class="rail-flyout pointer-events-none !w-[272px] p-3 text-xs"
+                role="tooltip"
+                :style="{ left: popup.left + 'px', top: popup.top + 'px', transform: popup.below ? 'none' : 'translateY(-100%)' }"
+            >
+                <div class="mb-1.5 flex items-start gap-2 border-b border-line-soft pb-2">
+                    <span class="mt-1 h-2 w-2 shrink-0 rounded-full" :class="dot[popup.plan.status] ?? dot.draft" />
+                    <div class="min-w-0 flex-1">
+                        <div class="font-semibold leading-snug text-ink">{{ popup.plan.title }}</div>
+                        <div class="mt-0.5 text-[11px] text-stone-text">
+                            {{ popup.plan.brand?.name }}<template v-if="popup.plan.content_pillar"> · {{ popup.plan.content_pillar }}</template>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge :status="popup.plan.status" />
+                    <span v-if="popup.plan.needs_revision" class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-500">Revision</span>
+                    <span v-if="popup.plan.is_overdue" class="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-500">Overdue</span>
+                    <span v-if="popup.plan.publish_label" class="ml-auto text-[11px] text-stone-text">{{ popup.plan.publish_label }}</span>
+                </div>
+                <div v-if="typeLabels(popup.plan).length" class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line-soft pt-2 text-[11px] text-stone-text">
+                    <PlatformIcon v-for="k in platforms(popup.plan)" :key="k" :platform="k" :size="12" />
+                    <span class="truncate">{{ typeLabels(popup.plan).join(', ') }}</span>
+                </div>
+            </div>
+        </Teleport>
     </div>
 </template>
