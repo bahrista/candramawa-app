@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\BrandRole;
 use App\Enums\ContentStatus;
 use App\Models\ContentPlan;
 use App\Models\User;
@@ -32,13 +33,17 @@ class ContentPlanPolicy
 
     public function editBrief(User $user, ContentPlan $plan): bool
     {
-        return $plan->status !== ContentStatus::Published && $this->manage($user, $plan);
+        if ($plan->status === ContentStatus::Published) {
+            return $this->canEditPublished($user, $plan);
+        }
+
+        return $this->manage($user, $plan);
     }
 
     public function editPosts(User $user, ContentPlan $plan): bool
     {
         if ($plan->status === ContentStatus::Published) {
-            return false; // live content is not edited; undo the Published mark first
+            return $this->canEditPublished($user, $plan);
         }
 
         return $this->manage($user, $plan)
@@ -73,8 +78,24 @@ class ContentPlanPolicy
     /** The publisher adds the links to the live posts once the plan is approved (and keeps them after Published). */
     public function publishLinks(User $user, ContentPlan $plan): bool
     {
+        if (! $this->view($user, $plan)) {
+            return false;
+        }
+
+        if ($plan->status === ContentStatus::Published && $this->canEditPublished($user, $plan)) {
+            return true;
+        }
+
         return in_array($plan->status, [ContentStatus::Approved, ContentStatus::Published], true)
-            && $this->publisherOrAdmin($user, $plan) && $this->view($user, $plan);
+            && $this->publisherOrAdmin($user, $plan);
+    }
+
+    /** Administrators (Superadmin) and the brand's owners may still edit content after it is published. */
+    private function canEditPublished(User $user, ContentPlan $plan): bool
+    {
+        return $user->isSuperadmin()
+            || $plan->brand->created_by === $user->id
+            || $plan->brand->hasMember($user, BrandRole::BrandOwner);
     }
 
     private function publisherOrAdmin(User $user, ContentPlan $plan): bool

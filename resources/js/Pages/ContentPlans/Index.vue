@@ -17,11 +17,13 @@ const props = defineProps({
     statuses: Array,
     contentTypes: Array,
     brands: Array,
+    pillars: { type: Array, default: () => [] },
 });
 
 const f = reactive({
     search: props.filters.search,
     brand: props.filters.brand ?? '',
+    pillar: props.filters.pillar ?? '',
     content_type: props.filters.content_type ?? '',
     from: props.filters.from ?? '',
     to: props.filters.to ?? '',
@@ -29,7 +31,7 @@ const f = reactive({
 });
 watch(
     () => props.filters,
-    (n) => Object.assign(f, { search: n.search, brand: n.brand ?? '', content_type: n.content_type ?? '', from: n.from ?? '', to: n.to ?? '', mine: n.mine }),
+    (n) => Object.assign(f, { search: n.search, brand: n.brand ?? '', pillar: n.pillar ?? '', content_type: n.content_type ?? '', from: n.from ?? '', to: n.to ?? '', mine: n.mine }),
 );
 
 const isCalendar = computed(() => props.filters.view === 'calendar');
@@ -68,7 +70,28 @@ const searchLater = () => {
 const sortBy = (key) => visit({ sort: key, dir: props.filters.sort === key && props.filters.dir === 'asc' ? 'desc' : key === 'title' ? 'asc' : props.filters.sort === key ? 'asc' : 'desc' });
 const arrow = (key) => (props.filters.sort === key ? (props.filters.dir === 'asc' ? ' ▲' : ' ▼') : '');
 
-const hasFilters = () => f.search || f.brand || f.content_type || (!isCalendar.value && (f.from || f.to)) || f.mine || props.filters.status;
+const hasFilters = () => f.search || f.brand || f.pillar || f.content_type || (!isCalendar.value && (f.from || f.to)) || f.mine || props.filters.status;
+
+const filteredPillars = computed(() => (f.brand ? props.pillars.filter((p) => Number(p.brand_id) === Number(f.brand)) : props.pillars));
+const groupPillarsByBrand = computed(() => !f.brand && props.brands.length > 1);
+const pillarGroups = computed(() => {
+    const groups = new Map();
+    for (const p of filteredPillars.value) {
+        if (!groups.has(p.brand_id)) {
+            groups.set(p.brand_id, { brandId: p.brand_id, brandName: p.brand_name || 'Brand', items: [] });
+        }
+        groups.get(p.brand_id).items.push(p);
+    }
+    return [...groups.values()];
+});
+const pillarLabel = (p) => (p.archived ? `${p.name} (Archived)` : p.name);
+
+function onBrandChange() {
+    if (f.pillar && f.brand && !props.pillars.some((p) => Number(p.id) === Number(f.pillar) && Number(p.brand_id) === Number(f.brand))) {
+        f.pillar = '';
+    }
+    visit();
+}
 
 const remove = (plan) => {
     if (window.confirm(`Delete the draft "${plan.title}"? This cannot be undone.`)) router.delete(`/content-plans/${plan.id}`, { preserveScroll: true });
@@ -127,9 +150,20 @@ const input = 'rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-
         <!-- Filters -->
         <div class="mb-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
             <input v-model="f.search" type="search" placeholder="Search title or brand" :class="[input, 'col-span-2 w-full sm:w-56']" @input="searchLater" @keydown.enter="visit()" />
-            <select v-model="f.brand" :class="[input, 'w-full sm:w-auto']" aria-label="Brand" @change="visit()">
+            <select v-model="f.brand" :class="[input, 'w-full sm:w-auto']" aria-label="Brand" @change="onBrandChange">
                 <option value="">All brands</option>
                 <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
+            </select>
+            <select v-model="f.pillar" :class="[input, 'w-full sm:w-auto']" aria-label="Content pillar" @change="visit()">
+                <option value="">All content pillars</option>
+                <template v-if="groupPillarsByBrand">
+                    <optgroup v-for="g in pillarGroups" :key="g.brandId" :label="g.brandName">
+                        <option v-for="p in g.items" :key="p.id" :value="p.id">{{ pillarLabel(p) }}</option>
+                    </optgroup>
+                </template>
+                <template v-else>
+                    <option v-for="p in filteredPillars" :key="p.id" :value="p.id">{{ pillarLabel(p) }}</option>
+                </template>
             </select>
             <select v-model="f.content_type" :class="[input, 'w-full sm:w-auto']" aria-label="Content type" @change="visit()">
                 <option value="">All content types</option>

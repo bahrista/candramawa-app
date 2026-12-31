@@ -6,6 +6,7 @@ use App\Enums\BrandRole;
 use App\Enums\ContentStatus;
 use App\Http\Requests\ContentPlanRequest;
 use App\Models\Brand;
+use App\Models\BrandContentPillar;
 use App\Models\BrandKnowledgeItem;
 use App\Models\BrandProduct;
 use App\Models\ContentPlan;
@@ -56,7 +57,8 @@ class ContentPlanController extends Controller
         $user = $request->user();
         $filters = $this->filters($request);
 
-        $base = ContentPlan::query()->visibleTo($user)->inWorkspace();
+        $visiblePlans = ContentPlan::query()->visibleTo($user)->inWorkspace();
+        $base = (clone $visiblePlans);
         $this->applyFilters($base, $filters, $user);
 
         // Counts for the "All | Draft | In Production | In Review" links ignore the status filter.
@@ -84,6 +86,31 @@ class ContentPlanController extends Controller
                 ->through(fn (ContentPlan $p) => $this->row($p, $user));
         }
 
+        $brands = Brand::query()
+            ->whereIn('id', (clone $visiblePlans)->select('brand_id'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $pillars = BrandContentPillar::query()
+            ->with('brand:id,name')
+            ->whereIn('brand_id', $brands->pluck('id'))
+            ->where(function ($q) use ($visiblePlans) {
+                $q->whereNull('archived_at')
+                    ->orWhereIn('id', (clone $visiblePlans)->whereNotNull('content_pillar_id')->select('content_pillar_id'));
+            })
+            ->orderByRaw('CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END')
+            ->orderBy('name')
+            ->get(['id', 'brand_id', 'name', 'archived_at'])
+            ->map(fn (BrandContentPillar $p) => [
+                'id' => $p->id,
+                'brand_id' => $p->brand_id,
+                'brand_name' => $p->brand?->name,
+                'name' => $p->name,
+                'archived' => $p->isArchived(),
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('ContentPlans/Index', [
             'plans' => $plans,
             'calendar' => $calendar,
@@ -94,9 +121,8 @@ class ContentPlanController extends Controller
             ],
             'statuses' => collect(ContentStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()])->all(),
             'contentTypes' => ContentTypes::tree(),
-            'brands' => Brand::query()
-                ->whereIn('id', ContentPlan::query()->visibleTo($user)->inWorkspace()->select('brand_id'))
-                ->orderBy('name')->get(['id', 'name'])->all(),
+            'brands' => $brands->all(),
+            'pillars' => $pillars,
         ]);
     }
 
@@ -407,6 +433,7 @@ class ContentPlanController extends Controller
         return [
             'search' => $text('search'),
             'brand' => ctype_digit($text('brand')) ? (int) $text('brand') : null,
+            'pillar' => ctype_digit($text('pillar')) ? (int) $text('pillar') : null,
             'status' => ContentStatus::tryFrom($text('status'))?->value,
             'content_type' => $this->typeFilter($text('content_type')),
             'from' => $this->ymd($text('from')),
@@ -492,6 +519,7 @@ class ContentPlanController extends Controller
                     ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', $like)));
             })
             ->when($f['brand'], fn ($q, $id) => $q->where('brand_id', $id))
+            ->when($f['pillar'], fn ($q, $id) => $q->where('content_pillar_id', $id))
             ->when($f['content_type'], fn ($q, $type) => $q->whereHas('posts', fn ($p) => $p->whereIn('content_type', $this->typeKeys($type))))
             ->when($f['from'], fn ($q, $day) => $q->where('publish_at', '>=', LocalTime::startOfDay($day)))
             ->when($f['to'], fn ($q, $day) => $q->where('publish_at', '<=', LocalTime::endOfDay($day)))

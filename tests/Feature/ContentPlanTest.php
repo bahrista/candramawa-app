@@ -979,4 +979,62 @@ class ContentPlanTest extends TestCase
             ->where('plans.data.0.is_overdue', true)
             ->where('plans.data.0.team.Content Manager.id', $me->id));
     }
+
+    public function test_pillar_filter_covers_active_and_used_archived_pillars(): void
+    {
+        $me = User::factory()->create();
+        $brand = $this->brandOf($me);
+        $active = $this->pillar($brand, 'Education');
+        $usedArchived = $this->pillar($brand, 'Legacy Promo');
+        $unusedArchived = $this->pillar($brand, 'Old Unused');
+        $usedArchived->forceFill(['archived_at' => now()])->save();
+        $unusedArchived->forceFill(['archived_at' => now()])->save();
+
+        $p1 = ContentPlan::factory()->create([
+            'content_manager_id' => $me->id,
+            'brand_id' => $brand->id,
+            'content_pillar_id' => $active->id,
+            'title' => 'Active Pillar Plan',
+            'publish_at' => '2026-12-05 03:00:00',
+        ]);
+        $p2 = ContentPlan::factory()->inProduction()->create([
+            'content_manager_id' => $me->id,
+            'brand_id' => $brand->id,
+            'content_pillar_id' => $usedArchived->id,
+            'title' => 'Archived Pillar Plan',
+            'publish_at' => '2026-12-06 03:00:00',
+        ]);
+
+        $this->actingAs($me)->get('/content-plans')->assertInertia(fn ($p) => $p
+            ->has('plans.data', 2)
+            ->has('pillars', 2)
+            ->where('pillars.0.id', $active->id)
+            ->where('pillars.0.archived', false)
+            ->where('pillars.1.id', $usedArchived->id)
+            ->where('pillars.1.archived', true));
+
+        $this->get('/content-plans?pillar='.$active->id)->assertInertia(fn ($p) => $p
+            ->where('filters.pillar', $active->id)
+            ->where('counts.all', 1)
+            ->has('plans.data', 1)
+            ->where('plans.data.0.id', $p1->id));
+
+        $this->get('/content-plans?pillar='.$usedArchived->id)->assertInertia(fn ($p) => $p
+            ->where('filters.pillar', $usedArchived->id)
+            ->where('counts.all', 1)
+            ->has('plans.data', 1)
+            ->where('plans.data.0.id', $p2->id));
+
+        $this->get('/content-plans?view=calendar&month=2026-12&pillar='.$active->id)->assertInertia(fn ($p) => $p
+            ->where('filters.pillar', $active->id)
+            ->has('calendar.plans', 1)
+            ->where('calendar.plans.0.id', $p1->id));
+
+        $this->get('/content-plans?pillar=nope')->assertOk()->assertInertia(fn ($p) => $p
+            ->where('filters.pillar', null)
+            ->has('plans.data', 2));
+
+        $this->get('/content-plans?pillar[]=1')->assertOk()->assertInertia(fn ($p) => $p
+            ->where('filters.pillar', null));
+    }
 }
