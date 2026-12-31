@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // status, content_manager_id, publish_at, deadline_at and the workflow timestamps are
@@ -28,6 +29,12 @@ class ContentPlan extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('brand_not_deleted', fn (Builder $q) => $q->whereIn($q->qualifyColumn('brand_id'), Brand::query()->select('id')));
+
+        static::saved(function (ContentPlan $plan) {
+            if (($plan->wasRecentlyCreated || $plan->wasChanged('content_pillar_id')) && $plan->content_pillar_id !== null) {
+                $plan->contentPillars()->syncWithoutDetaching([$plan->content_pillar_id]);
+            }
+        });
     }
 
     public const ACTIONS = ['save', 'production', 'review', 'revise'];
@@ -61,6 +68,12 @@ class ContentPlan extends Model
     public function contentPillar(): BelongsTo
     {
         return $this->belongsTo(BrandContentPillar::class, 'content_pillar_id');
+    }
+
+    public function contentPillars(): BelongsToMany
+    {
+        return $this->belongsToMany(BrandContentPillar::class, 'content_plan_pillars', 'content_plan_id', 'brand_content_pillar_id')
+            ->orderBy('name');
     }
 
     public function contentManager(): BelongsTo
@@ -182,6 +195,50 @@ class ContentPlan extends Model
     public function contentTypeKeys(): array
     {
         return ContentTypes::order($this->posts->pluck('content_type')->all());
+    }
+
+    /** @return list<int> */
+    public function contentPillarIds(): array
+    {
+        $ids = $this->relationLoaded('contentPillars')
+            ? $this->contentPillars->pluck('id')->all()
+            : $this->contentPillars()->pluck('brand_content_pillars.id')->all();
+
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+
+        if ($ids === [] && $this->content_pillar_id !== null) {
+            return [(int) $this->content_pillar_id];
+        }
+
+        return $ids;
+    }
+
+    /** @return list<string> */
+    public function contentPillarNames(): array
+    {
+        $names = $this->relationLoaded('contentPillars')
+            ? $this->contentPillars->pluck('name')->all()
+            : $this->contentPillars()->pluck('brand_content_pillars.name')->all();
+
+        if ($names === [] && $this->contentPillar !== null) {
+            return [$this->contentPillar->name];
+        }
+
+        return array_values($names);
+    }
+
+    /** @param  list<int|string>  $ids */
+    public function syncContentPillars(array $ids): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $first = $ids[0] ?? null;
+
+        if ($this->content_pillar_id !== $first) {
+            $this->content_pillar_id = $first;
+            $this->save();
+        }
+
+        $this->contentPillars()->sync($ids);
     }
 
     public function approve(User $user): void

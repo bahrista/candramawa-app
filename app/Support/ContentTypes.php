@@ -20,6 +20,7 @@ final class ContentTypes
                     'full_label' => ($platform['prefix'] ?? true) ? $platform['label'].' '.$type['label'] : $type['label'],
                     'platform' => $platformKey,
                     'platform_label' => $platform['label'],
+                    'category' => $type['category'] ?? ($platformKey === 'other' ? 'other' : 'social'),
                     'icon' => $type['icon'],
                     'preview' => $type['preview'],
                     'min_media' => $min,
@@ -42,6 +43,7 @@ final class ContentTypes
                 'full_label' => $c->label,
                 'platform' => 'other',
                 'platform_label' => config('content_types.platforms.other.label', 'Other'),
+                'category' => 'other',
                 'icon' => $c->has_text ? 'text' : 'flyer',
                 'preview' => $c->has_text ? 'text' : 'document',
                 'min_media' => 0,
@@ -75,13 +77,20 @@ final class ContentTypes
     }
 
     /** @return list<array{key: string, label: string, types: list<array<string, mixed>>}> */
-    public static function tree(): array
+    public static function tree(?string $category = null): array
     {
         $tree = [];
 
         foreach (self::all() as $type) {
-            $tree[$type['platform']] ??= ['key' => $type['platform'], 'label' => $type['platform_label'], 'types' => []];
-            $tree[$type['platform']]['types'][] = $type;
+            if ($category !== null && ($type['category'] ?? 'social') !== $category) {
+                continue;
+            }
+
+            $groupKey = $category === 'flyer_banner' ? 'flyer_banner' : $type['platform'];
+            $groupLabel = $category === 'flyer_banner' ? 'Flyer & Banner' : $type['platform_label'];
+
+            $tree[$groupKey] ??= ['key' => $groupKey, 'label' => $groupLabel, 'types' => []];
+            $tree[$groupKey]['types'][] = $type;
         }
 
         return array_values($tree);

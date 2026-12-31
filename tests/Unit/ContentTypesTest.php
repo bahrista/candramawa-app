@@ -47,7 +47,15 @@ class ContentTypesTest extends TestCase
         $this->assertSame(['twitter_post'], array_column($tree[4]['types'], 'key'));
         $this->assertSame(['youtube_video', 'youtube_short', 'youtube_community'], array_column($tree[5]['types'], 'key'));
         $this->assertSame(['meta_ads_single', 'meta_ads_carousel', 'meta_ads_reel'], array_column($tree[6]['types'], 'key'));
-        $this->assertSame(['other_flyer', 'other_sales_kit'], array_column($tree[7]['types'], 'key'));
+        $this->assertSame(['other_flyer', 'other_banner', 'other_sales_kit'], array_column($tree[7]['types'], 'key'));
+
+        $social = ContentTypes::tree('social');
+        $this->assertSame(['instagram', 'facebook', 'tiktok', 'threads', 'twitter', 'youtube', 'meta_ads'], array_column($social, 'key'));
+
+        $flyerBanner = ContentTypes::tree('flyer_banner');
+        $this->assertCount(1, $flyerBanner);
+        $this->assertSame('Flyer & Banner', $flyerBanner[0]['label']);
+        $this->assertSame(['other_flyer', 'other_banner'], array_column($flyerBanner[0]['types'], 'key'));
     }
 
     public function test_labels_and_rules(): void
@@ -55,6 +63,7 @@ class ContentTypesTest extends TestCase
         $this->assertSame('Instagram Single Post', ContentTypes::label('instagram_single'));
         $this->assertSame('TikTok Video', ContentTypes::label('tiktok_video'));
         $this->assertSame('Flyer', ContentTypes::label('other_flyer')); // "Other" adds no prefix
+        $this->assertSame('Banner', ContentTypes::label('other_banner'));
         $this->assertSame('mystery', ContentTypes::label('mystery'));
 
         $carousel = ContentTypes::find('instagram_carousel');

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Fillable(['name', 'description'])]
 class BrandContentPillar extends Model
@@ -26,9 +26,9 @@ class BrandContentPillar extends Model
         return $this->belongsTo(Brand::class);
     }
 
-    public function contentPlans(): HasMany
+    public function contentPlans(): BelongsToMany
     {
-        return $this->hasMany(ContentPlan::class, 'content_pillar_id');
+        return $this->belongsToMany(ContentPlan::class, 'content_plan_pillars', 'brand_content_pillar_id', 'content_plan_id');
     }
 
     public function scopeActive(Builder $query): Builder

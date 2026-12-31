@@ -73,11 +73,10 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
         <template v-if="type.has_text">
         <div>
             <TextAreaField v-model="post.caption" label="Caption" :rows="6" :maxlength="type.caption_limit" counter :star="type.caption_required" :disabled="disabled" :error="err('caption')" :hint="type.caption_required ? '' : 'Optional for this content type.'" />
-            <div v-if="post.caption.trim() || post.tags.length" class="mt-1 flex gap-4 text-sm">
+            <div v-if="post.caption.trim() || post.tags.length || (canCopyAll && !disabled)" class="mt-1 flex flex-wrap items-center gap-4 text-sm">
                 <CopyButton v-if="post.caption.trim() || post.tags.length" :text="() => captionWithTags(post)" label="Copy caption" variant="link" />
-                <CopyButton v-if="post.tags.length" :text="() => tagsText(post)" label="Copy tags" variant="link" />
+                <button v-if="canCopyAll && !disabled" type="button" class="text-indigo-600 hover:underline" @click="emit('copy-all', 'caption')">Copy caption to all Content Types</button>
             </div>
-            <button v-if="canCopyAll && !disabled" type="button" class="mt-1 text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'caption')">Copy caption to all Content Types</button>
         </div>
 
         </template>
@@ -119,8 +118,13 @@ const entryPrefix = (i) => `posts.${props.type.key}.thread.${cleanedEntryIndex(p
             <button v-if="!disabled && post.thread.length < type.thread_max - 1" type="button" class="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="addEntry">+ Add to thread</button>
         </div>
 
-        <TagInput v-if="type.has_text" v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />
-        <button v-if="type.has_text && canCopyAll && !disabled" type="button" class="-mt-3 text-sm text-indigo-600 hover:underline" @click="emit('copy-all', 'tags')">Copy tags to all Content Types</button>
+        <div v-if="type.has_text">
+            <TagInput v-model="post.tags" label="Tag" :max="limits.tags" :disabled="disabled" :error="err('tags') || err('tags.0')" hint="Hashtags (#) and accounts to tag (@). Press Enter or space after each. Hashtags appear under the caption in the preview." />
+            <div v-if="post.tags.length || (canCopyAll && !disabled)" class="mt-1 flex flex-wrap items-center gap-4 text-sm">
+                <CopyButton v-if="post.tags.length" :text="() => tagsText(post)" label="Copy tags" variant="link" />
+                <button v-if="canCopyAll && !disabled" type="button" class="text-indigo-600 hover:underline" @click="emit('copy-all', 'tags')">Copy tags to all Content Types</button>
+            </div>
+        </div>
 
         <TextAreaField v-model="post.note" label="Note" :rows="3" maxlength="2000" placeholder="Anything the team or reviewer should know about this post." :disabled="disabled" :error="err('note')" />
     </section>

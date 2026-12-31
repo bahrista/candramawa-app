@@ -238,7 +238,10 @@ const input = 'rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-
                     <tr v-for="p in plans.data" :key="p.id" class="border-t border-line-soft align-top hover:bg-paper">
                         <td class="min-w-[13rem] px-3 py-3">
                             <Link :href="`/content-plans/${p.id}`" class="font-medium text-indigo-600 hover:underline">{{ p.title }}</Link>
-                            <div v-if="p.content_pillar" class="mt-0.5 text-xs text-slate-500">{{ p.content_pillar }}</div>
+                            <div v-if="p.content_pillars?.length" class="mt-1 flex flex-wrap gap-1">
+                                <span v-for="pillar in p.content_pillars" :key="pillar" class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{{ pillar }}</span>
+                            </div>
+                            <div v-else-if="p.content_pillar" class="mt-0.5 text-xs text-slate-500">{{ p.content_pillar }}</div>
                         </td>
                         <td class="px-3 py-3">
                             <div v-if="p.brand" class="flex items-center gap-2">

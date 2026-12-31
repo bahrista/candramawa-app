@@ -5,6 +5,7 @@ import Avatar from '../Avatar.vue';
 import DateTimeField from '../DateTimeField.vue';
 import SelectField from '../SelectField.vue';
 import TextField from '../TextField.vue';
+import ContentPillarPicker from './ContentPillarPicker.vue';
 import ContentTypePicker from './ContentTypePicker.vue';
 import RichEditor from '../RichEditor.vue';
 import ReferencePicker from './ReferencePicker.vue';
@@ -19,6 +20,7 @@ const props = defineProps({
     timezone: Object,
     deadlineHours: Number,
     limits: Object,
+    showPillar: { type: Boolean, default: true },
     disabled: Boolean,
 });
 const emit = defineEmits(['change-types']);
@@ -27,7 +29,11 @@ const err = (key) => props.form.errors[key];
 
 const brand = computed(() => props.brands.find((b) => b.id === props.form.brand_id) ?? null);
 const brandOptions = computed(() => props.brands.map((b) => ({ value: b.id, label: b.name })));
-const pillarOptions = computed(() => (brand.value?.pillars ?? []).map((p) => ({ value: p.id, label: p.archived ? `${p.name} (archived)` : p.name })));
+const pillarError = computed(() => {
+    if (props.form.errors.content_pillar_ids) return props.form.errors.content_pillar_ids;
+    const itemKey = Object.keys(props.form.errors).find((k) => k.startsWith('content_pillar_ids.'));
+    return itemKey ? props.form.errors[itemKey] : undefined;
+});
 
 // People come from the brand's team, for the matching role.
 const ROLES = [
@@ -72,8 +78,8 @@ const panel = 'rounded-lg border border-line bg-surface p-5';
 
                 <TextField v-model="form.title" label="Title" star :disabled="disabled" maxlength="255" :error="err('title')" />
 
-                <div>
-                    <SelectField v-model="form.content_pillar_id" label="Content pillar" :options="pillarOptions" :placeholder="brand ? 'Choose a pillar' : 'Choose a brand first'" :disabled="disabled || !brand" :error="err('content_pillar_id')" />
+                <div v-if="showPillar">
+                    <ContentPillarPicker v-model="form.content_pillar_ids" :pillars="brand?.pillars ?? []" :brand-selected="!!brand" :disabled="disabled || !brand" :error="pillarError" />
                     <p v-if="brand && !brand.pillars.length" class="mt-1 text-xs text-amber-700">
                         This brand has no content pillars yet.
                         <Link v-if="brand.can_manage" :href="`/brands/${brand.id}?tab=pillars`" class="font-medium underline">Add some</Link>

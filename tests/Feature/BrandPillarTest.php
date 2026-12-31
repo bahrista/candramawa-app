@@ -87,14 +87,21 @@ class BrandPillarTest extends TestCase
         $brand = Brand::factory()->create();
         $me = $this->member($brand, BrandRole::ContentManager);
         $pillar = BrandContentPillar::factory()->create(['brand_id' => $brand->id, 'name' => 'Promo']);
-        ContentPlan::factory()->count(2)->create(['brand_id' => $brand->id, 'content_pillar_id' => $pillar->id]);
+        $secondary = BrandContentPillar::factory()->create(['brand_id' => $brand->id, 'name' => 'Secondary']);
+        $plans = ContentPlan::factory()->count(2)->create(['brand_id' => $brand->id, 'content_pillar_id' => $pillar->id]);
+        $plans->first()->contentPillars()->syncWithoutDetaching([$secondary->id]);
 
         $this->actingAs($me)->delete("/brands/{$brand->id}/pillars/{$pillar->id}")
             ->assertSessionHasErrors(['pillar' => '"Promo" is used by 2 content plans. Archive it instead.']);
 
+        $this->actingAs($me)->delete("/brands/{$brand->id}/pillars/{$secondary->id}")
+            ->assertSessionHasErrors(['pillar' => '"Secondary" is used by 1 content plan. Archive it instead.']);
+
         $this->assertModelExists($pillar);
+        $this->assertModelExists($secondary);
         $this->get("/brands/{$brand->id}?tab=pillars")->assertInertia(fn ($page) => $page
-            ->where('pillars.0.name', 'Promo')->where('pillars.0.plans', 2)->where('pillars.0.archived', false));
+            ->where('pillars.0.name', 'Promo')->where('pillars.0.plans', 2)->where('pillars.0.archived', false)
+            ->where('pillars.1.name', 'Secondary')->where('pillars.1.plans', 1)->where('pillars.1.archived', false));
     }
 
     public function test_a_pillar_of_another_brand_is_not_found(): void

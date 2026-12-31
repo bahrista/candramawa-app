@@ -10,6 +10,7 @@ use App\Models\ContentPlanPost;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Numbers for the Report and Team Performance pages. Everything is built from the content plans the person
@@ -128,13 +129,43 @@ final class Reports
 
     private static function pillars(Collection $plans): array
     {
-        $names = BrandContentPillar::query()->whereIn('id', $plans->pluck('content_pillar_id')->filter()->unique())->pluck('name', 'id');
+        if ($plans->isEmpty()) {
+            return [];
+        }
 
-        return $plans->groupBy(fn ($p) => $names[$p->content_pillar_id] ?? 'No pillar')
-            ->map(fn (Collection $items, string $name) => [
-                'label' => $name, 'total' => $items->count(),
-                'approved' => $items->filter(fn ($p) => $p->approved_at !== null)->count(),
-            ])->sortByDesc('total')->values()->all();
+        $pivotRows = DB::table('content_plan_pillars')
+            ->whereIn('content_plan_id', $plans->pluck('id'))
+            ->get(['content_plan_id', 'brand_content_pillar_id'])
+            ->groupBy('content_plan_id');
+
+        $pillarIds = $pivotRows->flatten(1)->pluck('brand_content_pillar_id')
+            ->merge($plans->pluck('content_pillar_id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $names = BrandContentPillar::query()->whereIn('id', $pillarIds)->pluck('name', 'id');
+
+        $buckets = [];
+        foreach ($plans as $plan) {
+            $ids = isset($pivotRows[$plan->id]) && $pivotRows[$plan->id]->isNotEmpty()
+                ? $pivotRows[$plan->id]->pluck('brand_content_pillar_id')->unique()->all()
+                : ($plan->content_pillar_id ? [$plan->content_pillar_id] : []);
+
+            $labels = $ids !== []
+                ? array_values(array_unique(array_map(fn ($id) => $names[$id] ?? 'No pillar', $ids)))
+                : ['No pillar'];
+
+            foreach ($labels as $label) {
+                $buckets[$label] ??= ['label' => $label, 'total' => 0, 'approved' => 0];
+                $buckets[$label]['total']++;
+                if ($plan->approved_at !== null) {
+                    $buckets[$label]['approved']++;
+                }
+            }
+        }
+
+        return collect($buckets)->sortByDesc('total')->values()->all();
     }
 
     /** @return Collection<int, list<string>> content type keys per plan id */

@@ -53,7 +53,7 @@ class ContentPlanTest extends TestCase
             'action' => 'save',
             'brand_id' => $brand->id,
             'title' => 'Launch teaser',
-            'content_pillar_id' => $this->pillar($brand)->id,
+            'content_pillar_ids' => [$this->pillar($brand)->id],
             'content_types' => ['instagram_single', 'instagram_story'],
             'publish_at' => '2026-12-01T19:00',
             'deadline_mode' => 'auto',
@@ -130,21 +130,67 @@ class ContentPlanTest extends TestCase
             ->has('brands.0.products', 1)
             ->where('brands.1.id', $theirs->id)
             ->where('abilities.actions', ['save', 'production', 'review'])
-            ->has('contentTypes', 8));
+            ->where('category', 'social')
+            ->where('showPillar', true)
+            ->has('contentTypes', 7));
 
         $this->actingAs(User::factory()->superadmin()->create())->get('/content-plans/create')
             ->assertInertia(fn ($page) => $page->has('brands', 4));
+    }
+
+    public function test_create_page_filters_content_types_and_pillar_by_category(): void
+    {
+        $me = User::factory()->create();
+        $this->brandOf($me);
+
+        $this->actingAs($me)->get('/content-plans/create?category=social')->assertInertia(fn ($page) => $page
+            ->where('category', 'social')
+            ->where('showPillar', true)
+            ->has('contentTypes', 7));
+
+        $this->get('/content-plans/create?category=flyer_banner')->assertInertia(fn ($page) => $page
+            ->where('category', 'flyer_banner')
+            ->where('showPillar', false)
+            ->has('contentTypes', 1)
+            ->where('contentTypes.0.label', 'Flyer & Banner')
+            ->where('contentTypes.0.types.0.key', 'other_flyer')
+            ->where('contentTypes.0.types.1.key', 'other_banner')
+            ->has('contentTypes.0.types', 2));
+
+        // Disabled "other" category falls back to social.
+        $this->get('/content-plans/create?category=other')->assertInertia(fn ($page) => $page
+            ->where('category', 'social')
+            ->where('showPillar', true)
+            ->has('contentTypes', 7));
     }
 
     public function test_create_page_can_preselect_a_brand_from_the_link(): void
     {
         $me = User::factory()->create();
         $brand = $this->brandOf($me);
+        $second = $this->brandOf($me);
         $foreign = $this->brandOf(User::factory()->create());
+        $publisherOnly = $this->brandOf(User::factory()->create());
+        $this->join($publisherOnly, $me, BrandRole::Publisher);
 
         $this->actingAs($me)->get("/content-plans/create?brand={$brand->id}")
             ->assertInertia(fn ($page) => $page->where('prefillBrandId', $brand->id));
         $this->get("/content-plans/create?brand={$foreign->id}")->assertInertia(fn ($page) => $page->where('prefillBrandId', null));
+
+        // Active brand workspace pre-selects that brand on create (including category=social).
+        $this->withSession(['workspace' => ['type' => 'brand', 'id' => $second->id]])
+            ->get('/content-plans/create?category=social')
+            ->assertInertia(fn ($page) => $page->where('prefillBrandId', $second->id));
+
+        // Explicit ?brand= query parameter takes precedence over the workspace.
+        $this->withSession(['workspace' => ['type' => 'brand', 'id' => $second->id]])
+            ->get("/content-plans/create?brand={$brand->id}")
+            ->assertInertia(fn ($page) => $page->where('prefillBrandId', $brand->id));
+
+        // Workspace brand the user cannot create content for is not pre-selected.
+        $this->withSession(['workspace' => ['type' => 'brand', 'id' => $publisherOnly->id]])
+            ->get('/content-plans/create?category=social')
+            ->assertInertia(fn ($page) => $page->where('prefillBrandId', null));
     }
 
     public function test_a_brands_content_manager_can_plan_for_it_but_other_roles_cannot(): void
@@ -222,12 +268,23 @@ class ContentPlanTest extends TestCase
     public function test_submitting_to_production_requires_a_complete_brief(): void
     {
         $me = User::factory()->create();
+        $brand = $this->brandOf($me);
 
         $this->actingAs($me)->post('/content-plans', [
-            'action' => 'production', 'brand_id' => $this->brandOf($me)->id, 'title' => 'Idea', 'deadline_mode' => 'auto',
-        ])->assertSessionHasErrors(['content_pillar_id', 'content_types', 'publish_at', 'brief']);
+            'action' => 'production', 'brand_id' => $brand->id, 'title' => 'Idea', 'deadline_mode' => 'auto',
+        ])->assertSessionHasErrors(['content_types', 'publish_at', 'brief']);
 
         $this->assertSame(0, ContentPlan::count());
+
+        // Content pillar is optional even when submitting to production.
+        $this->actingAs($me)->post('/content-plans', $this->payload($brand, [
+            'action' => 'production',
+            'content_pillar_ids' => [],
+        ]))->assertSessionHasNoErrors();
+
+        $plan = ContentPlan::firstOrFail();
+        $this->assertNull($plan->content_pillar_id);
+        $this->assertSame([], $plan->contentPillarIds());
     }
 
     public function test_submitting_to_production_stores_utc_times_auto_deadline_pillar_and_posts(): void
@@ -288,20 +345,29 @@ class ContentPlanTest extends TestCase
         $me = User::factory()->create();
         $brand = $this->brandOf($me);
         $other = $this->brandOf($me);
+        $activeA = $this->pillar($brand, 'Education');
+        $activeB = $this->pillar($brand, 'Promo');
         $archived = BrandContentPillar::factory()->archived()->create(['brand_id' => $brand->id]);
 
         $this->actingAs($me);
-        $this->post('/content-plans', $this->payload($brand, ['content_pillar_id' => $this->pillar($other)->id]))
-            ->assertSessionHasErrors('content_pillar_id');
-        $this->post('/content-plans', $this->payload($brand, ['content_pillar_id' => $archived->id]))
-            ->assertSessionHasErrors('content_pillar_id');
-        $this->post('/content-plans', $this->payload($brand, ['content_pillar_id' => 9999]))
-            ->assertSessionHasErrors('content_pillar_id');
+        $this->post('/content-plans', $this->payload($brand, ['content_pillar_ids' => [$this->pillar($other)->id]]))
+            ->assertSessionHasErrors('content_pillar_ids.0');
+        $this->post('/content-plans', $this->payload($brand, ['content_pillar_ids' => [$archived->id]]))
+            ->assertSessionHasErrors('content_pillar_ids.0');
+        $this->post('/content-plans', $this->payload($brand, ['content_pillar_ids' => [9999]]))
+            ->assertSessionHasErrors('content_pillar_ids.0');
 
-        // A plan that already uses a pillar keeps it after the pillar is archived.
-        $plan = $this->inProduction($me, $brand, ['content_pillar_id' => $archived->id]);
-        $this->put("/content-plans/{$plan->id}", $this->payload($brand, ['content_pillar_id' => $archived->id]))
+        // Multiple active pillars can be selected on create.
+        $this->post('/content-plans', $this->payload($brand, ['content_pillar_ids' => [$activeA->id, $activeB->id]]))
             ->assertSessionHasNoErrors();
+        $created = ContentPlan::firstOrFail();
+        $this->assertEqualsCanonicalizing([$activeA->id, $activeB->id], $created->contentPillarIds());
+
+        // A plan that already uses an archived pillar keeps it alongside newly added active pillars.
+        $plan = $this->inProduction($me, $brand, ['content_pillar_id' => $archived->id]);
+        $this->put("/content-plans/{$plan->id}", $this->payload($brand, ['content_pillar_ids' => [$archived->id, $activeA->id]]))
+            ->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([$archived->id, $activeA->id], $plan->fresh()->contentPillarIds());
     }
 
     public function test_people_are_assigned_from_the_brands_team_with_the_matching_role(): void
@@ -589,8 +655,12 @@ class ContentPlanTest extends TestCase
         $brand = $this->brandOf($me);
         $plan = $this->inProduction($me, $brand);
 
-        $this->actingAs($me)->put("/content-plans/{$plan->id}", $this->payload($brand, ['brief' => '', 'content_pillar_id' => null]))
-            ->assertSessionHasErrors(['brief', 'content_pillar_id']);
+        $this->actingAs($me)->put("/content-plans/{$plan->id}", $this->payload($brand, ['brief' => '', 'content_pillar_ids' => []]))
+            ->assertSessionHasErrors(['brief']);
+
+        $this->actingAs($me)->put("/content-plans/{$plan->id}", $this->payload($brand, ['content_pillar_ids' => []]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame([], $plan->fresh()->contentPillarIds());
     }
 
     // ---- references in the brief -----------------------------------------------------
@@ -1004,9 +1074,12 @@ class ContentPlanTest extends TestCase
             'title' => 'Archived Pillar Plan',
             'publish_at' => '2026-12-06 03:00:00',
         ]);
+        $p2->contentPillars()->syncWithoutDetaching([$active->id]);
 
         $this->actingAs($me)->get('/content-plans')->assertInertia(fn ($p) => $p
             ->has('plans.data', 2)
+            ->where('plans.data.0.content_pillars', ['Education', 'Legacy Promo'])
+            ->where('plans.data.0.content_pillar', 'Education, Legacy Promo')
             ->has('pillars', 2)
             ->where('pillars.0.id', $active->id)
             ->where('pillars.0.archived', false)
@@ -1015,9 +1088,8 @@ class ContentPlanTest extends TestCase
 
         $this->get('/content-plans?pillar='.$active->id)->assertInertia(fn ($p) => $p
             ->where('filters.pillar', $active->id)
-            ->where('counts.all', 1)
-            ->has('plans.data', 1)
-            ->where('plans.data.0.id', $p1->id));
+            ->where('counts.all', 2)
+            ->has('plans.data', 2));
 
         $this->get('/content-plans?pillar='.$usedArchived->id)->assertInertia(fn ($p) => $p
             ->where('filters.pillar', $usedArchived->id)
@@ -1027,8 +1099,7 @@ class ContentPlanTest extends TestCase
 
         $this->get('/content-plans?view=calendar&month=2026-12&pillar='.$active->id)->assertInertia(fn ($p) => $p
             ->where('filters.pillar', $active->id)
-            ->has('calendar.plans', 1)
-            ->where('calendar.plans.0.id', $p1->id));
+            ->has('calendar.plans', 2));
 
         $this->get('/content-plans?pillar=nope')->assertOk()->assertInertia(fn ($p) => $p
             ->where('filters.pillar', null)

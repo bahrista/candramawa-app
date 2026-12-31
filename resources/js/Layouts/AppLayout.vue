@@ -174,7 +174,6 @@ const rawGroups = computed(() => {
                     children: [
                         { label: 'Social Content', href: '/content-plans/create?category=social', dot: 'bg-orange-400', icon: 'content', active: (p, q) => p === '/content-plans/create' && (!q.get('category') || q.get('category') === 'social') },
                         { label: 'Flyer & Banner', href: '/content-plans/create?category=flyer_banner', dot: 'bg-sky-400', icon: 'content', active: (p, q) => p === '/content-plans/create' && q.get('category') === 'flyer_banner' },
-                        { label: 'Other', href: '/content-plans/create?category=other', dot: 'bg-emerald-400', icon: 'content', active: (p, q) => p === '/content-plans/create' && q.get('category') === 'other' },
                     ],
                 },
                 { label: 'Tasks', href: '/tasks', icon: 'tasks', match: '/tasks', badge: page.props.taskCount || 0 },

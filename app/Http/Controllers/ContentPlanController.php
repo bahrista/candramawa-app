@@ -22,6 +22,7 @@ use App\Support\Media;
 use App\Support\Present;
 use App\Support\RichText;
 use App\Support\Tasks;
+use App\Support\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,7 @@ class ContentPlanController extends Controller
     private const ROW_RELATIONS = [
         'brand',
         'contentPillar:id,name',
+        'contentPillars:id,name',
         'posts:id,content_plan_id,content_type',
         'contentManager:id,name,avatar_path,updated_at',
         'multimediaCreator:id,name,avatar_path,updated_at',
@@ -96,7 +98,9 @@ class ContentPlanController extends Controller
             ->whereIn('brand_id', $brands->pluck('id'))
             ->where(function ($q) use ($visiblePlans) {
                 $q->whereNull('archived_at')
-                    ->orWhereIn('id', (clone $visiblePlans)->whereNotNull('content_pillar_id')->select('content_pillar_id'));
+                    ->orWhereIn('id', DB::table('content_plan_pillars')
+                        ->whereIn('content_plan_id', (clone $visiblePlans)->select('id'))
+                        ->select('brand_content_pillar_id'));
             })
             ->orderByRaw('CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END')
             ->orderBy('name')
@@ -129,9 +133,19 @@ class ContentPlanController extends Controller
     public function create(Request $request): Response
     {
         $brand = $request->query('brand');
+        $prefillBrand = is_scalar($brand) && ctype_digit((string) $brand) ? (int) $brand : null;
+
+        if ($prefillBrand === null) {
+            $workspace = Workspace::current($request);
+            if ($workspace && $workspace['type'] === 'brand') {
+                $prefillBrand = (int) $workspace['id'];
+            }
+        }
+
+        $category = $request->query('category') === 'flyer_banner' ? 'flyer_banner' : 'social';
 
         return Inertia::render('ContentPlans/Editor', $this->editorProps(
-            $request->user(), null, null, is_scalar($brand) && ctype_digit((string) $brand) ? (int) $brand : null,
+            $request->user(), null, null, $prefillBrand, $category,
         ));
     }
 
@@ -342,11 +356,14 @@ class ContentPlanController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($request, $plan, $data) {
+            $pillarIds = [];
             if ($request->canEditBrief()) {
                 $plan->fill(collect($data)->only([
-                    'brand_id', 'title', 'content_pillar_id', 'brief', 'deadline_mode',
+                    'brand_id', 'title', 'brief', 'deadline_mode',
                     'multimedia_creator_id', 'copywriter_id', 'publisher_id',
                 ])->all());
+                $pillarIds = array_values(array_unique(array_map('intval', $data['content_pillar_ids'] ?? [])));
+                $plan->content_pillar_id = $pillarIds[0] ?? null;
                 $plan->brief_references = array_map(
                     fn (array $r) => $r['kind'] === 'link'
                         ? ['kind' => 'link', 'url' => $r['url']]
@@ -361,6 +378,10 @@ class ContentPlanController extends Controller
 
             $plan->applyAction($request->planAction());
             $plan->save();
+
+            if ($request->canEditBrief()) {
+                $plan->contentPillars()->sync($pillarIds);
+            }
 
             $types = $request->canEditBrief()
                 ? ContentTypes::order($data['content_types'] ?? [])
@@ -519,7 +540,7 @@ class ContentPlanController extends Controller
                     ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', $like)));
             })
             ->when($f['brand'], fn ($q, $id) => $q->where('brand_id', $id))
-            ->when($f['pillar'], fn ($q, $id) => $q->where('content_pillar_id', $id))
+            ->when($f['pillar'], fn ($q, $id) => $q->whereHas('contentPillars', fn ($p) => $p->where('brand_content_pillars.id', $id)))
             ->when($f['content_type'], fn ($q, $type) => $q->whereHas('posts', fn ($p) => $p->whereIn('content_type', $this->typeKeys($type))))
             ->when($f['from'], fn ($q, $day) => $q->where('publish_at', '>=', LocalTime::startOfDay($day)))
             ->when($f['to'], fn ($q, $day) => $q->where('publish_at', '<=', LocalTime::endOfDay($day)))
@@ -529,10 +550,13 @@ class ContentPlanController extends Controller
     /** @return array<string, mixed> */
     private function row(ContentPlan $plan, User $user): array
     {
+        $pillars = $plan->contentPillarNames();
+
         return [
             'id' => $plan->id,
             'title' => $plan->title,
-            'content_pillar' => $plan->contentPillar?->name,
+            'content_pillar' => $pillars !== [] ? implode(', ', $pillars) : null,
+            'content_pillars' => $pillars,
             'status' => $plan->status->value,
             'status_label' => $plan->status->label(),
             'brand' => Present::brand($plan->brand),
@@ -557,7 +581,7 @@ class ContentPlanController extends Controller
     // ---- editor page -----------------------------------------------------------------
 
     /** @return array<string, mixed> */
-    private function editorProps(User $user, ?ContentPlan $plan, ?string $view = null, ?int $prefillBrand = null): array
+    private function editorProps(User $user, ?ContentPlan $plan, ?string $view = null, ?int $prefillBrand = null, ?string $category = null): array
     {
         $brands = Brand::query()->creatableBy($user)->orderBy('name')->get();
 
@@ -568,6 +592,21 @@ class ContentPlanController extends Controller
         }
 
         $brands->load(['pillars', 'members.user', 'knowledgeItems', 'products']);
+
+        if ($plan !== null && $category === null) {
+            $categories = collect($plan->contentTypeKeys())
+                ->map(fn ($k) => ContentTypes::find($k)['category'] ?? 'social')
+                ->unique()
+                ->values();
+
+            if ($categories->count() === 1 && $categories->first() === 'flyer_banner') {
+                $category = 'flyer_banner';
+            } elseif ($categories->isEmpty() || ($categories->count() === 1 && $categories->first() === 'social')) {
+                $category = 'social';
+            }
+        }
+
+        $showPillar = $category !== 'flyer_banner' || ($plan !== null && $plan->contentPillarIds() !== []);
 
         $abilities = $plan === null
             ? ['editBrief' => true, 'editPosts' => true, 'actions' => ['save', 'production', 'review'], 'canDelete' => false]
@@ -587,8 +626,10 @@ class ContentPlanController extends Controller
             'plan' => $plan ? $this->present($plan) : null,
             'brands' => $brands->map(fn (Brand $b) => $this->editorBrand($b, $plan, $user))->values()->all(),
             'prefillBrandId' => $prefillBrand !== null && $brands->contains('id', $prefillBrand) ? $prefillBrand : null,
+            'category' => $category,
+            'showPillar' => $showPillar,
             'contentManager' => Present::person($plan?->contentManager ?? $user),
-            'contentTypes' => ContentTypes::tree(),
+            'contentTypes' => ContentTypes::tree($category),
             'abilities' => $abilities,
             'view' => $view,
             'limits' => ['tags' => config('content.max_tags'), 'references' => config('content.max_references'), 'media_mb' => Media::maxMb()],
@@ -606,11 +647,13 @@ class ContentPlanController extends Controller
             ->map(fn ($m) => Present::person($m->user))
             ->values()->all();
 
+        $selectedPillarIds = $plan?->contentPillarIds() ?? [];
+
         return Present::brand($brand) + [
             'can_manage' => $user->can('manageAssets', $brand),
             'media_upload' => (bool) $brand->content_media_upload,
             'pillars' => $brand->pillars
-                ->filter(fn ($p) => ! $p->isArchived() || $p->id === $plan?->content_pillar_id)
+                ->filter(fn ($p) => ! $p->isArchived() || in_array($p->id, $selectedPillarIds, true))
                 ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'archived' => $p->isArchived()])
                 ->values()->all(),
             'team' => [
@@ -626,7 +669,7 @@ class ContentPlanController extends Controller
     /** @return array<string, mixed> */
     private function present(ContentPlan $plan): array
     {
-        $plan->loadMissing('posts', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user', 'comments.user');
+        $plan->loadMissing('posts', 'contentPillars', 'multimediaCreator', 'copywriter', 'publisher', 'approvedBy', 'publishedBy', 'revisions.user', 'comments.user');
 
         $posts = [];
         foreach ($plan->posts as $post) {
@@ -646,6 +689,7 @@ class ContentPlanController extends Controller
             'brand_id' => $plan->brand_id,
             'title' => $plan->title,
             'content_pillar_id' => $plan->content_pillar_id,
+            'content_pillar_ids' => $plan->contentPillarIds(),
             'content_types' => $plan->contentTypeKeys(),
             'publish_at' => LocalTime::toInput($plan->publish_at) ?? '',
             'publish_label' => LocalTime::label($plan->publish_at),

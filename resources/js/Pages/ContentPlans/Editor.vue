@@ -17,6 +17,8 @@ const props = defineProps({
     plan: { type: Object, default: null },
     brands: Array,
     prefillBrandId: { type: Number, default: null },
+    category: { type: String, default: null },
+    showPillar: { type: Boolean, default: true },
     contentManager: Object,
     contentTypes: Array, // the tree: platforms with their content types
     abilities: Object,
@@ -43,7 +45,7 @@ for (const key of Object.keys(flat.value)) {
 const form = useForm({
     brand_id: props.plan?.brand_id ?? props.prefillBrandId ?? (props.brands.length === 1 ? props.brands[0].id : null),
     title: props.plan?.title ?? '',
-    content_pillar_id: props.plan?.content_pillar_id ?? null,
+    content_pillar_ids: [...(props.plan?.content_pillar_ids ?? (props.plan?.content_pillar_id ? [props.plan.content_pillar_id] : []))],
     content_types: [...(props.plan?.content_types ?? [])],
     publish_at: props.plan?.publish_at ?? '',
     deadline_mode: props.plan?.deadline_mode ?? 'auto',
@@ -57,6 +59,13 @@ const form = useForm({
 });
 
 const status = computed(() => props.plan?.status ?? 'draft');
+const createTitle = computed(() =>
+    props.category === 'flyer_banner'
+        ? 'Add Flyer & Banner'
+        : props.category === 'social'
+          ? 'Add Social Content'
+          : 'Add Content Plan',
+);
 const brand = computed(() => props.brands.find((b) => b.id === form.brand_id) ?? null);
 const selectedTypes = computed(() => form.content_types.map((k) => flat.value[k]).filter(Boolean));
 
@@ -70,7 +79,8 @@ const ROLES = [
 // Pillars and the team belong to the brand: drop what does not fit, and pre-fill a role that has exactly one person.
 function applyBrandDefaults(b) {
     if (!b) return;
-    if (!b.pillars.some((p) => p.id === form.content_pillar_id)) form.content_pillar_id = null;
+    const allowed = new Set(b.pillars.map((p) => p.id));
+    form.content_pillar_ids = form.content_pillar_ids.filter((id) => allowed.has(id));
 
     for (const [field, role] of ROLES) {
         const team = b.team[role];
@@ -87,6 +97,24 @@ watch(
     },
 );
 if (!props.plan) applyBrandDefaults(brand.value); // a brand chosen by the link, or the only one
+watch(
+    () => props.prefillBrandId,
+    (id) => {
+        if (!props.plan && id && form.brand_id !== id) form.brand_id = id;
+    },
+);
+watch(
+    () => props.category,
+    () => {
+        for (const key of Object.keys(flat.value)) {
+            if (!form.posts[key]) form.posts[key] = { media_links: [''], caption: '', tags: [], note: '', thread: [], variants: [] };
+        }
+        if (!props.plan) {
+            form.content_types = form.content_types.filter((k) => Boolean(flat.value[k]));
+            if (!props.showPillar) form.content_pillar_ids = [];
+        }
+    },
+);
 
 // ---- tabs & layout ---------------------------------------------------------------------
 const VIEW_TAB = { production: 'brief', approval: 'detail', publisher: 'kit', comment: 'comment' };
@@ -162,7 +190,7 @@ function clearErrorsFor(...prefixes) {
 }
 for (const key of Object.keys(form.data())) {
     if (key === 'posts') continue;
-    const related = key === 'publish_at' ? [key, 'deadline_at'] : key === 'brand_id' ? [key, 'content_pillar_id', 'brief_references'] : [key];
+    const related = key === 'publish_at' ? [key, 'deadline_at'] : key === 'brand_id' ? [key, 'content_pillar_ids', 'brief_references'] : [key];
     watch(() => form[key], () => clearErrorsFor(...related), { deep: true });
 }
 watch(
@@ -284,11 +312,11 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
 </script>
 
 <template>
-    <Head :title="plan ? plan.title : 'Add Content Plan'" />
+    <Head :title="plan ? plan.title : createTitle" />
     <AppLayout>
         <div class="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-semibold">{{ plan ? 'Content Plan' : 'Add Content Plan' }}</h1>
+                <h1 class="text-2xl font-semibold">{{ plan ? 'Content Plan' : createTitle }}</h1>
                 <StatusBadge :status="status" />
             </div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -341,6 +369,7 @@ const tabClass = (name) => (tab.value === name ? 'border-indigo-600 text-indigo-
                     :timezone="timezone"
                     :deadline-hours="deadlineHours"
                     :limits="limits"
+                    :show-pillar="showPillar"
                     :disabled="!abilities.editBrief"
                     @change-types="changeContentTypes"
                 />

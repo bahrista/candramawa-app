@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\BrandRole;
 use App\Enums\ContentStatus;
 use App\Models\Brand;
+use App\Models\BrandContentPillar;
 use App\Models\BrandMember;
 use App\Models\ContentPlan;
 use App\Models\User;
@@ -73,5 +74,29 @@ class ReportsTest extends TestCase
             ->where('report.summary.on_time_rate', fn ($v) => $v > 0 && $v < 100));
 
         $this->get('/reports/content?from=2026-09-01&to=2026-09-30')->assertOk();
+    }
+
+    public function test_content_report_counts_a_plan_for_every_assigned_pillar(): void
+    {
+        $brand = Brand::factory()->create();
+        $me = User::factory()->create();
+        BrandMember::create(['brand_id' => $brand->id, 'user_id' => $me->id, 'role' => BrandRole::ContentManager]);
+        $p1 = BrandContentPillar::factory()->create(['brand_id' => $brand->id, 'name' => 'Alpha']);
+        $p2 = BrandContentPillar::factory()->create(['brand_id' => $brand->id, 'name' => 'Beta']);
+
+        $plan = ContentPlan::factory()->create([
+            'brand_id' => $brand->id,
+            'content_manager_id' => $me->id,
+            'content_pillar_id' => $p1->id,
+            'approved_at' => now(),
+        ]);
+        $plan->contentPillars()->sync([$p1->id, $p2->id]);
+
+        $this->actingAs($me)->get('/reports/content')->assertInertia(fn (Assert $p) => $p
+            ->has('report.pillars', 2)
+            ->where('report.pillars.0.total', 1)
+            ->where('report.pillars.0.approved', 1)
+            ->where('report.pillars.1.total', 1)
+            ->where('report.pillars.1.approved', 1));
     }
 }

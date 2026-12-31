@@ -63,7 +63,7 @@ const cards = computed(() => [
                 </ul>
             </section>
 
-            <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By content pillar</h2><BarList :items="report.pillars" color="bg-indigo-600" /></section>
+            <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By content pillar</h2><BarList :items="report.pillars" color="bg-indigo-600" /><p class="mt-2 text-[11px] text-stone-text">A plan counts for every content pillar it belongs to.</p></section>
             <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By platform</h2><BarList :items="report.platforms" color="bg-slate-700" /><p class="mt-2 text-[11px] text-stone-text">A plan counts for every platform it has a post for.</p></section>
             <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By content type</h2><BarList :items="report.types" color="bg-sky-600" /><p class="mt-2 text-[11px] text-stone-text">A plan counts for every content type it has a post for.</p></section>
             <section class="rounded-lg border border-line bg-surface p-4"><h2 class="mb-3 text-base font-semibold">By brand</h2><BarList :items="report.brands" color="bg-emerald-600" /></section>

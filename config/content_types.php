@@ -93,8 +93,9 @@ return [
             'label' => 'Other',
             'prefix' => false,
             'types' => [
-                'other_flyer' => ['label' => 'Flyer', 'icon' => 'flyer', 'preview' => 'document', 'media' => [1, 5], 'caption' => ['required' => false, 'limit' => 2200], 'text' => false],
-                'other_sales_kit' => ['label' => 'Sales Kit', 'icon' => 'kit', 'preview' => 'document', 'media' => [1, 20], 'caption' => ['required' => false, 'limit' => 2200], 'text' => false],
+                'other_flyer' => ['label' => 'Flyer', 'icon' => 'flyer', 'preview' => 'document', 'media' => [1, 5], 'caption' => ['required' => false, 'limit' => 2200], 'text' => false, 'category' => 'flyer_banner'],
+                'other_banner' => ['label' => 'Banner', 'icon' => 'flyer', 'preview' => 'document', 'media' => [1, 5], 'caption' => ['required' => false, 'limit' => 2200], 'text' => false, 'category' => 'flyer_banner'],
+                'other_sales_kit' => ['label' => 'Sales Kit', 'icon' => 'kit', 'preview' => 'document', 'media' => [1, 20], 'caption' => ['required' => false, 'limit' => 2200], 'text' => false, 'category' => 'other'],
             ],
         ],
 

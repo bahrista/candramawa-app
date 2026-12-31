@@ -84,7 +84,16 @@ class ContentPlanRequest extends FormRequest
             ];
         }
 
+        $pillarIds = $this->has('content_pillar_ids')
+            ? $this->input('content_pillar_ids', [])
+            : (filled($this->input('content_pillar_id')) ? [$this->input('content_pillar_id')] : []);
+
+        if (is_array($pillarIds)) {
+            $pillarIds = array_values(array_filter($pillarIds, fn ($v) => $v !== null && $v !== ''));
+        }
+
         $this->merge([
+            'content_pillar_ids' => $pillarIds,
             'content_types' => $this->cleanList($this->input('content_types', [])),
             'brief' => RichText::clean(is_string($this->input('brief')) ? $this->input('brief') : null),
             'brief_references' => $this->cleanReferences($this->input('brief_references', [])),
@@ -127,7 +136,8 @@ class ContentPlanRequest extends FormRequest
                 }
             }],
             'title' => ['required', 'string', 'max:255'],
-            'content_pillar_id' => [$required, 'integer', function ($attribute, $value, $fail) {
+            'content_pillar_ids' => ['nullable', 'array'],
+            'content_pillar_ids.*' => ['distinct', 'integer', function ($attribute, $value, $fail) {
                 if (! $this->pillarIsAllowed((int) $value)) {
                     $fail('Choose one of this brand\'s content pillars.');
                 }
@@ -271,7 +281,7 @@ class ContentPlanRequest extends FormRequest
             return false;
         }
 
-        return ! $pillar->isArchived() || $this->plan()?->content_pillar_id === $pillar->id;
+        return ! $pillar->isArchived() || in_array($pillar->id, $this->plan()?->contentPillarIds() ?? [], true);
     }
 
     private function assigneeIsAllowed(string $field, BrandRole $role, int $userId): bool
@@ -392,7 +402,6 @@ class ContentPlanRequest extends FormRequest
         return [
             'brand_id.required' => 'Choose a brand.',
             'title.required' => 'Give the content a title.',
-            'content_pillar_id.required' => 'Choose a content pillar.',
             'content_types.required' => 'Choose at least one content type.',
             'content_types.min' => 'Choose at least one content type.',
             'publish_at.required' => 'Set the publish date and time.',
